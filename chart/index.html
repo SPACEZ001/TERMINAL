@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover: the app draws under the iPhone status bar / Dynamic Island; safe areas are handled in styles.css -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>SPACEZ Chart</title>
+  <meta name="description" content="SPACEZ TERMINAL Chart — กราฟราคาสด อินดิเคเตอร์ เครื่องมือวาดเส้น และนับคลื่นเอลเลียต">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <!-- installable on iPhone / iPad (Share → Add to Home Screen) -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SPACEZ Chart">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <!-- the SPACEZ logo font (same as the SPACEZ TERMINAL website); falls back to the system monospace font offline -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" data-tab="home">
+
+    <!-- ===================== top bar: market · timeframe | Dynamic Island | ƒx · settings · search ===================== -->
+    <header class="topbar">
+      <div class="tb-side tb-l" id="tbLeft">
+        <div class="tb-pill chart-only">
+          <button class="tb-sym" id="btnSym" type="button" data-i18n-al="searchH"><span class="tb-ic" id="symIc"></span><b id="symName">XAUUSD</b><span class="tb-src" id="symSrc"></span></button>
+          <button class="tb-tf" id="btnTF" type="button" data-i18n-al="tfL"><b id="tfName">1H</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+      </div>
+      <!-- the "Dynamic Island": SPACEZ logo + live price, grows when tapped and when something happens -->
+      <div id="island" class="island" role="button" tabindex="0" aria-live="polite" aria-label="SPACEZ">
+        <span class="island-ring" aria-hidden="true"></span>
+        <span class="island-compact">
+          <span class="isl-logo" data-isl="mark"></span>
+          <span class="isl-brand">SPACEZ</span>
+          <span class="isl-sep" aria-hidden="true"></span>
+          <span class="isl-sym" data-isl="sym">XAUUSD</span>
+          <span class="isl-px" data-isl="px">—</span>
+          <span class="isl-chg" data-isl="chg"></span>
+          <span class="isl-dot" data-isl="dot" aria-hidden="true"></span>
+        </span>
+        <span class="island-msg" data-isl="msg"><i data-isl="msgIcon"></i><span data-isl="msgText"></span></span>
+        <span class="island-full" data-isl="full"></span>
+      </div>
+      <div class="tb-side tb-r" id="tbRight">
+        <button class="tb-btn chart-only" id="btnInd" type="button" data-i18n-al="indH"><span class="fx">ƒx</span></button>
+        <button class="tb-btn chart-only" id="btnSet" type="button" data-i18n-al="setH"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M4 12h16M4 17h12"/><circle cx="18" cy="7" r="2"/></svg><i class="badge" id="treeCount">0</i></button>
+        <button class="tb-btn chart-only" id="btnShare" type="button" data-i18n-al="shareH"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+        <button class="tb-btn tb-search" id="btnSearch" type="button" data-i18n-al="searchH"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+        <button class="tb-btn tb-avatar" id="btnProfile" type="button" data-i18n-al="profileH"><span id="avatarIn"></span></button>
+      </div>
+    </header>
+
+    <!-- ===================== screen 1: explore (home) ===================== -->
+    <main class="screen" id="scrHome" data-screen="home">
+      <div class="scroll">
+        <div class="quick">
+          <button class="quick-card" type="button" data-go="chart"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 5-6"/></svg><span data-i18n="qChart">กราฟสด</span></button>
+          <button class="quick-card" type="button" data-go="wave"><svg viewBox="0 0 24 24"><path d="M3 17l4-8 3 5 4-9 3 6 4-4"/></svg><span data-i18n="qWave">นับคลื่น</span></button>
+          <button class="quick-card" type="button" data-go="file"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 14h6M10 17h4"/></svg><span data-i18n="qFile">ไฟล์ .spz</span></button>
+        </div>
+        <div class="chips" id="homeChips"></div>
+        <div class="cards" id="homeCards"></div>
+        <h2 class="sec-h"><span data-i18n="savedH">เลย์เอาต์ที่บันทึกไว้</span> <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></h2>
+        <div class="feed" id="homeFeed"></div>
+        <h2 class="sec-h"><span data-i18n="tipsH">เคล็ดลับ</span></h2>
+        <div class="feed" id="homeTips"></div>
+        <div class="foot-note" id="homeNote"></div>
+      </div>
+    </main>
+
+    <!-- ===================== screen 2: watchlist ===================== -->
+    <main class="screen" id="scrWatch" data-screen="watch">
+      <div class="scroll">
+        <h1 class="scr-title" data-i18n="watchH">รายการเฝ้าดู</h1>
+        <div class="wl" id="watchList"></div>
+        <p class="hint" data-i18n="watchHint">แตะรูปดาวในหน้าค้นหาเพื่อเพิ่มหรือเอาออก</p>
+      </div>
+    </main>
+
+    <!-- ===================== screen 3: chart ===================== -->
+    <main class="screen" id="scrChart" data-screen="chart">
+      <!-- chart tabs: several markets open at once -->
+      <div class="ctabs" id="ctabs"></div>
+      <div class="chart-body">
+        <!-- left rail on wide screens (on phones the tools sit in the bottom dock) -->
+        <nav class="tools" id="tools" aria-label="Drawing tools"></nav>
+        <!-- one chart, or 2 / 3 / 4 charts side by side; the interactive chart sits in the active box -->
+        <div class="lay-grid" id="layGrid">
+        <div class="chart-wrap" id="chartWrap">
+          <canvas id="bgfx" aria-hidden="true"></canvas>
+          <div id="chart"></div>
+          <canvas id="overlay"></canvas>
+          <div class="legend" id="legend"></div>
+          <!-- TradingView-style price scale buttons: A = auto scale, L = log scale -->
+          <div class="scale-btns" id="scaleBtns"><button type="button" data-sc="auto">A</button><button type="button" data-sc="log">L</button></div>
+          <div class="draw-hint" id="drawHint" hidden></div>
+          <!-- floating settings bar for the selected drawing (no pop-up window) -->
+          <div class="proppanel" id="propPanel" hidden></div>
+          <div class="propbar" id="propBar" hidden></div>
+          <button class="lock-chip" id="lockChip" type="button" hidden></button>
+          <!-- jumps back to the newest candle and its price when you scrolled away -->
+          <button class="go-latest" id="goLatest" type="button" hidden></button>
+          <!-- actions for "select area" -->
+          <div class="selbar" id="selBar" hidden></div>
+          <button class="focus-chip" id="focusChip" type="button" hidden></button>
+        </div>
+        </div>
+      </div>
+      <div class="toolpanel" id="toolPanel" hidden></div>
+    </main>
+
+    <!-- ===================== screen 4: menu ===================== -->
+    <main class="screen" id="scrMenu" data-screen="menu">
+      <div class="scroll">
+        <h1 class="scr-title" data-i18n="menuH">เมนู</h1>
+        <div class="menu-list" id="menuList"></div>
+        <div class="foot-note" id="aboutNote"></div>
+      </div>
+    </main>
+
+    <!-- ===================== bottom dock: pages (left) + drawing tools (right, chart page only) ===================== -->
+    <div class="toast" id="toast" hidden></div>
+    <nav class="dock" id="dock">
+      <div class="tabbar" id="tabbar">
+        <button type="button" data-tab="watch"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3.5"/></svg><span data-i18n="tWatch">เฝ้าดู</span></button>
+        <button type="button" data-tab="home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span data-i18n="tHome">สำรวจ</span></button>
+        <button type="button" data-tab="chart"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 6v12"/><rect x="5" y="8" width="4" height="7" rx="1.2"/><rect x="15" y="9" width="4" height="5" rx="1.2"/></svg><span data-i18n="tChart">กราฟ</span></button>
+        <button type="button" data-tab="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h16"/></svg><span data-i18n="tMenu">เมนู</span></button>
+      </div>
+      <!-- favourite tools (desktop) / all drawing tools (phone); drag the grip to float it anywhere -->
+      <div class="favbar" id="favBar" hidden></div>
+    </nav>
+
+    <!-- ===================== small menus ===================== -->
+    <div class="tfmenu" id="tfMenu" hidden></div>
+    <div class="minimenu" id="miniMenu" hidden></div>
+
+    <!-- ===================== sheets (search, indicators, settings + object tree) ===================== -->
+    <div class="scrim" id="scrim" hidden></div>
+    <section class="sheet" id="sheetSearch" hidden>
+      <div class="sheet-grab"></div>
+      <div class="sheet-h"><b id="searchH" data-i18n="searchH">ค้นหาสินทรัพย์</b><button class="x" type="button" data-close aria-label="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <input type="search" id="searchInput" class="search-in" autocomplete="off" spellcheck="false" data-i18n-ph="searchPh" placeholder="พิมพ์ชื่อ เช่น ทอง, BTC, SET">
+      <div class="search-list" id="searchList"></div>
+    </section>
+    <section class="sheet" id="sheetInd" hidden>
+      <div class="sheet-grab"></div>
+      <div class="sheet-h"><b data-i18n="indH">อินดิเคเตอร์</b><button class="x" type="button" data-close aria-label="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <input type="search" id="indSearch" class="search-in" autocomplete="off" spellcheck="false" data-i18n-ph="indPh" placeholder="ค้นหาอินดิเคเตอร์">
+      <div class="ind-list" id="indList"></div>
+    </section>
+    <section class="sheet" id="sheetSet" hidden>
+      <div class="sheet-grab"></div>
+      <div class="sheet-h"><b data-i18n="setH">ตั้งค่ากราฟ</b><button class="x" type="button" data-close aria-label="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="seg3"><button type="button" data-stab="look" data-i18n="stLook">หน้าตากราฟ</button><button type="button" data-stab="layout" data-i18n="stLayout">หลายกราฟ</button><button type="button" data-stab="tree" data-i18n="stTree">รายการวัตถุ</button></div>
+      <div class="set-body" id="setBody"></div>
+    </section>
+
+    <section class="sheet sheet-wide" id="sheetShare" hidden>
+      <div class="sheet-grab"></div>
+      <div class="sheet-h"><b data-i18n="shH">บันทึกภาพกราฟ</b><button class="x" type="button" data-close aria-label="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="share-body" id="shareBody"></div>
+    </section>
+    <section class="sheet" id="sheetProfile" hidden>
+      <div class="sheet-grab"></div>
+      <div class="sheet-h"><b data-i18n="profileH">โปรไฟล์</b><button class="x" type="button" data-close aria-label="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="set-body" id="profileBody"></div>
+    </section>
+
+    <input type="file" id="fileInput" hidden>
+  </div>
+
+  <!--
+    TradingView Lightweight Charts v5.3.0 (Apache-2.0) from the CDN.
+    If the CDN cannot be reached, app.js loads the same file from vendor/ (sw.js also keeps it for offline use).
+  -->
+  <script src="https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js" crossorigin="anonymous"></script>
+  <script src="app.js"></script>
+</body>
+</html>
