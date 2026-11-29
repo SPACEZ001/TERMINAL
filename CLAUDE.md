@@ -646,3 +646,5 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   (`npx esbuild assets/js/part-NN.js --minify --outfile=assets/js/min/part-NN.js`; 0.25.12+ reproduces the committed files byte for byte).
 - 2026-11-29 (evening): IC 60-day plan day pages show all their reading inline and open (`readBlock` → `.p60-rs`); no jump buttons; review days
   pull memory tips + traps (`chaptersOf`), formulas (`formulasOf`) and table cards (`refsOf`); day 59 shows the weakest phase (`weakHTML`).
+- 2026-11-29 (night): IC plan menu "สรุปก่อนสอบ" `#plan/cram` (`CRAM` data, `cramHTML`, white A4 `cramDoc()` printed in an iframe by `cramPrint()`);
+  ready PDF `assets/docs/IC_Plain_Cram_A4.pdf` is rendered by Playwright from `window.__SPZ_IC60.cramDoc()` — regenerate it after editing `CRAM`.
