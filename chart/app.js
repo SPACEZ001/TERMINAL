@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.3.0';
+  const APP_VERSION = '3.4.0';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -1624,6 +1624,7 @@
     if (T.fx && fxKey(d.fx)) out.fx = fxKey(d.fx);
     if (type === 'ewtri' && d.tl != null) out.tl = d.tl === false || d.tl === 'off' ? 'off' : d.tl === 'ext' ? 'ext' : 'short';
     if (T.ew && d.pin) out.pin = true;
+    if (type === 'ew5' && typeof d.chan === 'boolean') out.chan = d.chan;
     if (T.fib && typeof d.purpose === 'string' && FIB_PURPOSE[d.purpose]) out.purpose = d.purpose;
     if (typeof d.tpl === 'string') out.tpl = d.tpl.slice(0, 40);
     if (T.fib) {
@@ -3476,17 +3477,44 @@
     // version 3.1 "pivot": the highest high or lowest low in the area around the pointer (wave labels land on the turn)
     const ewNow = (D.creating && TOOLS[D.creating.tool] && TOOLS[D.creating.tool].ew) || (TOOLS[D.tool] && TOOLS[D.tool].ew && D.tool !== 'cursor') ||
       (D.drag && findD(D.drag.id) && TOOLS[findD(D.drag.id).type].ew && D.drag.idx >= 0);
-    if ((mode || ST.magnet) === 'pivot' || (ewNow && (mode || ST.magnet) !== 'off')) {
+    const md = mode || ST.magnet;
+    // above the candle under the pointer → its high, below it → its low, in between → the nearer one
+    const yb = Yp(bars[i].high), yw = Yp(bars[i].low);
+    const side = y < yb - 2 ? 'H' : y > yw + 2 ? 'L' : '';
+    if (md === 'pivot') {
+      // version 3.1 "pivot": the highest high or lowest low in the area around the pointer (wave labels land on the turn)
       const k = Math.max(3, Math.round(46 / Math.max(0.5, g.bs)));
       const a = clamp(i - k, 0, bars.length - 1), b = clamp(i + k, 0, bars.length - 1);
       let hi = a, lo = a;
       for (let j = a; j <= b; j++) { if (bars[j].high > bars[hi].high) hi = j; if (bars[j].low < bars[lo].low) lo = j; }
       const yh = Yp(bars[hi].high), yl = Yp(bars[lo].low);
-      // above the candle under the pointer → the high, below it → the low, in between → the nearer one
-      const yb = Yp(bars[i].high), yw = Yp(bars[i].low);
-      const useHi = y < yb - 2 ? true : y > yw + 2 ? false : Math.abs(y - yh) <= Math.abs(y - yl);
+      const useHi = side === 'H' ? true : side === 'L' ? false : Math.abs(y - yh) <= Math.abs(y - yl);
       const j = useHi ? hi : lo;
+      // version 3.4: only when the turn is reasonably close — far from it the point goes exactly where it is dropped
+      if (Math.abs((useHi ? yh : yl) - y) > (D.coarse ? 90 : 64)) return null;
       return { t: bars[j].time, p: useHi ? bars[j].high : bars[j].low, k: useHi ? 'H' : 'L' };
+    }
+    if (ewNow) {
+      // version 3.4: Elliott points take only highs / lows. strong = the candle under the pointer, always;
+      // weak = only when the pointer is close to a high / low of a candle right there (dragging a point stays free)
+      if (md === 'strong') {
+        const useHi = side === 'H' ? true : side === 'L' ? false : Math.abs(y - yb) <= Math.abs(y - yw);
+        return { t: bars[i].time, p: useHi ? bars[i].high : bars[i].low, k: useHi ? 'H' : 'L' };
+      }
+      const k = Math.max(1, Math.round(12 / Math.max(0.5, g.bs)));
+      const thr = D.coarse ? 30 : 16;
+      let best = null, bd = Infinity;
+      for (let j = clamp(i - k, 0, bars.length - 1); j <= clamp(i + k, 0, bars.length - 1); j++) {
+        const xj = g.x0 + j * g.bs;
+        [['H', bars[j].high], ['L', bars[j].low]].forEach(([kk, pv]) => {
+          if (side && kk !== side) return;
+          const dv = Math.abs(Yp(pv) - y);
+          if (dv > thr) return;
+          const sc = dv + Math.abs(xj - x) * 0.35;
+          if (sc < bd) { bd = sc; best = { t: bars[j].time, p: pv, k: kk }; }
+        });
+      }
+      return best;
     }
     const bx = g.x0 + i * g.bs;
     const strong = (mode || ST.magnet) === 'strong';
@@ -3720,7 +3748,7 @@
       drawWaveFib(focus, g);
       ewFocusDraw(focus, g);
       drawObj(focus, g, true, focus.id === D.hover, null);
-      if (focus.pin || ST.aw.on) drawProjection(focus, g);
+      // version 3.4: the focus view has its own guide / Fibonacci — the assistant's levels stay on the normal view
     }
     if (!clean) {
       if (D.creating) drawObj(D.creating.obj, g, true, false, D.creating);
@@ -4580,6 +4608,8 @@
           if (P.length >= 5) seg(P[2], along(P[2], P[4], Math.max(P[4].x, xe)));
           ctx.restore();
         }
+        // version 3.4: the impulse channel (0→2 with a parallel through 1; later 2→4 through 3)
+        if (d.type === 'ew5' && P.length >= 3 && (d.chan || sel || cr)) drawImpChan(d, P, g);
         const n = cr ? cr.committed : d.pts.length;
         if (ST.ewGuide && (sel || cr || d.guide)) drawGuide(d, n, g);
         break;
@@ -5418,6 +5448,7 @@
     if (T.ew) {
       d.deg = deg;
       d.ln = ST.ewLines || 'off';
+      if (type === 'ew5') d.chan = true;
       if (ST.wtpl && ST.wtpl !== 'all') d.vis = { min: '1m', max: ST.wtpl };
     }
     if (T.fib) {
@@ -7003,6 +7034,7 @@
       h += pbBtn('lines', svg(ln === 'off' ? 'eyeoff' : ln === 'solid' ? 'lines' : ln === 'dash' ? 'dash' : 'dot'), t('pbLines') + ': ' + t('ln' + ln[0].toUpperCase() + ln.slice(1)), ln !== 'off');
       h += pbBtn('guide', svg('guide'), t('pbGuide'), D.panel === 'guide' || !!d.guide);
       h += pbBtn('focus', svg('focus'), t('efOn'), ST.ewFocus !== false);
+      if (d.type === 'ew5') h += pbBtn('chan', svg('channel'), t('chanBtn') + ': ' + t(d.chan ? 'chanOn' : 'chanOff'), !!d.chan);
       if (d.type === 'ewtri') { const tm = d.tl === false || d.tl === 'off' ? 'off' : d.tl === 'ext' ? 'ext' : 'short'; h += pbBtn('tri', svg('channel'), t('triLines') + ': ' + t(tm === 'off' ? 'triOff' : tm === 'ext' ? 'triExt' : 'triShort'), tm !== 'off'); }
     } else {
       h += pbBtn('tpl', svg('tpl'), t('pbTpl'), D.panel === 'tpl');
@@ -7123,6 +7155,14 @@
     const k = b.dataset.pb;
     const panels = ['color', 'text', 'levels', 'deg', 'guide', 'vis', 'tpl'];
     if (k === 'focus') { ST.ewFocus = ST.ewFocus === false; saveState(false); Island.flash('focus', t(ST.ewFocus ? 'efOn' : 'efOff'), { ms: 1200 }); renderProps(); D.ver++; return; }
+    if (k === 'chan') {
+      pushUndo();
+      d.chan = !d.chan;
+      d.updated = Date.now();
+      changed();
+      Island.flash('info', t('chanBtn') + ': ' + t(d.chan ? 'chanOn' : 'chanOff'), { ms: 1300 });
+      return;
+    }
     if (k === 'tri') {
       pushUndo();
       const cur = d.tl === false || d.tl === 'off' ? 'off' : d.tl === 'ext' ? 'ext' : 'short';
@@ -8753,8 +8793,7 @@
       if (n <= 3) inval = { p: p[0], i: 0 };
       else if (n <= 5) inval = { p: p[1], i: 1 };
       else ext = { p: p[5], i: 5 };
-      if (n >= 3 && n <= 4) chans.push({ a: 0, b: 2, c: 1, w: 'efCh02' });
-      if (n >= 5) chans.push({ a: 2, b: 4, c: 3, w: 'efCh24' });
+      // (the impulse channels are drawn with the count itself since version 3.4 — drawImpChan)
     } else if (kind === 'abc') {
       if (n >= 3) { const r = L(2) / L(1); tags.push({ i: 2, txt: t('efRB', { p: pc(r) }), ok: r <= 0.9 ? good(r, 0.382, 0.786) : good(r, 0.9, 1.382) }); }
       if (n >= 4) { const r = L(3) / L(1); tags.push({ i: 3, txt: t('efRC', { x: x3(r) }), ok: Math.abs(r - 1) < 0.15 || Math.abs(r - 1.618) < 0.2 || Math.abs(r - 0.618) < 0.08 }); }
@@ -9425,7 +9464,8 @@
       if (i === 1) return null;
       if (i % 2 === 0) return { k: 'r', a: i - 2, b: i - 1, lv: R };
       if (i === 3) return { k: 'e', ra: 0, rb: 1, base: 2, lv: [1, 1.618, 2.618], ref: 'W1' };
-      return { k: 'e', ra: 0, rb: 1, base: 4, lv: [0.618, 1, 1.618], ref: 'W1' };
+      // wave 5: lengths of wave 1 and of the whole 0→3 move (when wave 3 is long, wave 5 is measured against both)
+      return { k: 'e', ra: 0, rb: 1, base: 4, lv: [0.618, 1, 1.618], ref: 'W1', ex: { ra: 0, rb: 3, lv: [0.618, 1], ref: '(0→3)' } };
     }
     if (kind === 'abc') return i === 2 ? { k: 'r', a: 0, b: 1, lv: R } : { k: 'e', ra: 0, rb: 1, base: 2, lv: [0.618, 1, 1.272, 1.618], ref: 'A' };
     if (kind === 'tri') return { k: 'r', a: i - 2, b: i - 1, lv: [0, 0.5, 0.618, 0.786, 1] };
@@ -9444,20 +9484,26 @@
     ctx.save();
     ctx.setLineDash([]);
     let x0, x1, levels, actual, actualTxt;
+    // version 3.4: the levels run only across the wave itself (from where it starts to where it ends)
     if (F.k === 'r') {
       const a = p[F.a], b = p[F.b];
-      x0 = P[F.a].x;
-      x1 = Math.min(g.w - 4, P[i].x + 60);
+      x0 = P[F.b].x;
+      x1 = Math.min(g.w - 4, Math.max(P[i].x, x0 + 70));
       levels = F.lv.map(v => ({ v, pr: b + (a - b) * v, txt: (v * 100).toFixed(1).replace('.0', '') + '%' }));
       actual = Math.abs(p[i] - b) / Math.abs(a - b);
       actualTxt = (labs[i - 1] || '') + ' = ' + (actual * 100).toFixed(1) + '%';
     } else {
       const ref = p[F.rb] - p[F.ra], base = p[F.base];
       x0 = P[F.base].x;
-      x1 = Math.min(g.w - 4, Math.max(P[i].x, x0) + 60);
+      x1 = Math.min(g.w - 4, Math.max(P[i].x, x0 + 70));
       levels = F.lv.map(v => ({ v, pr: base + ref * v, txt: (v * 100).toFixed(1).replace('.0', '') + '% ' + F.ref }));
       actual = Math.abs(p[i] - base) / Math.abs(ref);
       actualTxt = (labs[i - 1] || '') + ' = ' + actual.toFixed(2) + '× ' + F.ref;
+      if (F.ex && p.length > F.ex.rb) {
+        const r2 = p[F.ex.rb] - p[F.ex.ra];
+        F.ex.lv.forEach(v => levels.push({ v, ex: true, pr: base + r2 * v, txt: (v * 100).toFixed(1).replace('.0', '') + '% ' + F.ex.ref }));
+        actualTxt += ' · ' + (Math.abs(p[i] - base) / Math.abs(r2)).toFixed(2) + '× ' + F.ex.ref;
+      }
     }
     // the golden pocket (50–61.8%) softly filled
     const gp = levels.filter(l => l.v === 0.5 || l.v === 0.618);
@@ -9466,19 +9512,25 @@
       ctx.fillStyle = PAPER ? 'rgba(200,150,20,.1)' : 'rgba(245,185,66,.09)';
       ctx.fillRect(x0, Math.min(ya, yb), x1 - x0, Math.abs(yb - ya));
     }
+    // labels sit just above their line at the wave's start, inside the wave's span (nothing spills past its end and
+    // the guide's tags at the wave's end stay clear),
+    // pushed apart when two levels are close
+    const ly = [];
     levels.forEach(l => {
       const y = Yp(l.pr);
       if (!isFinite(y)) return;
-      const c = FIB_COL[l.v] || '#9aa4b5';
-      const edge = l.v === 0 || l.v === 1;
+      const c = l.ex ? '#c4b5fd' : (FIB_COL[l.v] || '#9aa4b5');
+      const edge = !l.ex && (l.v === 0 || l.v === 1);
       ctx.strokeStyle = rgba(inkC(c), edge ? 0.95 : 0.7);
       ctx.lineWidth = edge ? 1.2 : 1;
-      ctx.setLineDash(edge ? [] : [6, 4]);
+      ctx.setLineDash(edge ? [] : l.ex ? [2, 3] : [6, 4]);
       seg({ x: x0, y }, { x: x1, y });
       ctx.setLineDash([]);
-      ctx.font = '600 10px ' + FONT;
-      haloText(l.txt + '  ' + fmtPx(S, l.pr), x1 + 4 > g.w - 90 ? x1 - 4 : x1 + 4, y, inkC(c), x1 + 4 > g.w - 90 ? 'right' : 'left', '600 10px ' + FONT);
+      ly.push({ y, want: y - 7, l, c });
     });
+    ly.sort((u, v) => u.want - v.want);
+    for (let k = 1; k < ly.length; k++) if (ly[k].want - ly[k - 1].want < 13) ly[k].want = ly[k - 1].want + 13;
+    ly.forEach(o => haloText(o.l.txt + '  ' + fmtPx(S, o.l.pr), x0 + 4, o.want, inkC(o.c), 'left', '600 10px ' + FONT));
     // the measured wave as a thin diagonal
     ctx.strokeStyle = 'rgba(200,210,230,.45)';
     ctx.setLineDash([3, 4]);
@@ -9621,6 +9673,9 @@
     yTri: '61.8–78.6% ของขาก่อน', yThr: '≈ ความกว้าง A ของ Triangle', yTriInv: 'ขาถัดไปห้ามเกินจุดเริ่มขาก่อน',
     sHold: 'ราคายังยืนอยู่', sLost: 'ราคาหลุดแล้ว — {w} อาจยังไม่จบ', sPlan: '{w} ที่วางไว้ {px}', sPlanIn: 'อยู่ในโซน', sPlanOut: 'อยู่นอกโซน', sPlanCap: 'เกินเพดาน = ผิดกฎ',
     sMaybe: '{w} อาจยังไม่จบ — ข้างในนับได้แค่ {l}', sInner: 'ข้างใน {w}: นับได้ {l} → รอ {n}',
+    tAlt: 'ถ้า {w} ยืด', yAlt: '{r} × (0→{c})', yW5e3: '0.618–1.0 × {a} · {c} ยืดแล้ว → {w} มักใกล้เคียง {a}',
+    yW5e1: '0.618–1.0 × {c} · {a} ยืด → {w} มักสั้นกว่า {c}',
+    chanBtn: 'ช่อง 0–2 // 1', chanOn: 'แสดง', chanOff: 'ซ่อน', chBrk: 'เบรกช่อง', chNoBrk: 'ยังไม่เบรกช่อง',
     diHugSet: 'ครอบ Dynamic Island (iPhone แอปหน้าจอโฮม)', diHugNote: 'ปิดไว้ (แนะนำ): แคปซูลอยู่ใต้แถบเวลา/แบต กดง่ายเหมือนแอปทั่วไป'
   });
   Object.assign(I18N.en, {
@@ -9653,6 +9708,9 @@
     yTri: '61.8–78.6% of the last leg', yThr: '≈ the width of triangle leg A', yTriInv: 'the next leg may not pass the last leg\'s start',
     sHold: 'price holds', sLost: 'price has broken it — {w} may not be over', sPlan: 'your planned {w} {px}', sPlanIn: 'inside the zone', sPlanOut: 'outside the zone', sPlanCap: 'beyond the cap = breaks a rule',
     sMaybe: '{w} may not be over — inside only {l} is counted', sInner: 'inside {w}: {l} → next {n}',
+    tAlt: 'if {w} extends', yAlt: '{r} × (0→{c})', yW5e3: '0.618–1.0 × {a} · {c} extended → {w} tends to be close to {a}',
+    yW5e1: '0.618–1.0 × {c} · {a} extended → {w} tends to be shorter than {c}',
+    chanBtn: 'Channel 0–2 // 1', chanOn: 'shown', chanOff: 'hidden', chBrk: 'broke out', chNoBrk: 'not broken out yet',
     diHugSet: 'Hug the Dynamic Island (iPhone Home Screen app)', diHugNote: 'Off (recommended): the capsule sits under the status bar and is easy to tap'
   });
 
@@ -9847,6 +9905,21 @@
     const Z = (role, a, b, name, why, si, w) => out.push({ k: 'zone', role, a, b, name, why, si, w });
     const Ln = (role, v, name, why, si, w, brk) => out.push({ k: 'line', role, p: v, name, why, si, w, brk });
     const s0 = '0';
+    // version 3.4: the wave-5 target follows the guideline for whichever wave extended —
+    // wave 3 long → wave 5 near wave 1 (0.618–1.0 × wave 1) · wave 1 long → 0.618–1.0 × wave 3 · neither → wave 5 may extend
+    const w5Of = (base, est, si) => {
+      const L1 = L(1), L3 = L(3), A03 = Math.abs(p[3] - p[0]);
+      const nm = est ? t('tEst', { w: lb[4], v: lb[3] }) : t('tTgt', { w: lb[4] });
+      if (L3 >= 1.618 * L1) {
+        Z(est ? 'est' : 'tgt', base + dir * 0.618 * L1, base + dir * L1, nm, t('yW5e3', { a: lb[0], c: lb[2], w: lb[4] }), si, lb[4]);
+        Ln('alt', base + dir * 0.618 * A03, t('tAlt', { w: lb[4] }), t('yAlt', { r: '0.618', c: lb[2] }), si, lb[4]);
+      } else if (L1 >= 1.618 * L3) {
+        Z(est ? 'est' : 'tgt', base + dir * 0.618 * L3, base + dir * L3, nm, t('yW5e1', { a: lb[0], c: lb[2], w: lb[4] }), si, lb[4]);
+      } else {
+        Z(est ? 'est' : 'tgt', base + dir * L1, base + dir * 0.618 * A03, nm, t('yW5', { a: lb[0], s: s0, b: lb[2] }), si, lb[4]);
+        Ln('alt', base + dir * A03, t('tAlt', { w: lb[4] }), t('yAlt', { r: '1.0', c: lb[2] }), si, lb[4]);
+      }
+    };
     if (kind === 'imp') {
       if (n === 2) {
         Z(up ? 'sup' : 'res', p[1] - dir * 0.5 * L(1), p[1] - dir * 0.618 * L(1), t(up ? 'tSupZ' : 'tResZ', { w: lb[1] }), t('yW2', { a: lb[0] }), 1, lb[1]);
@@ -9858,11 +9931,11 @@
         const L3 = L(3), m4 = p[3] - dir * 0.309 * L3;
         Z(up ? 'sup' : 'res', p[3] - dir * 0.236 * L3, p[3] - dir * 0.382 * L3, t(up ? 'tSupZ' : 'tResZ', { w: lb[3] }), t('yW4', { a: lb[2] }), 3, lb[3]);
         Ln('inv', p[1], t('tInv'), t('yOver', { a: lb[0] }), 1, '', -dir);
-        Z('est', m4 + dir * L(1), m4 + dir * 0.618 * Math.abs(p[3] - p[0]), t('tEst', { w: lb[4], v: lb[3] }), t('yW5', { a: lb[0], s: s0, b: lb[2] }), 3, lb[4]);
+        w5Of(m4, true, 3);
       } else if (n === 5) {
         Ln(up ? 'sup' : 'res', p[4], t(up ? 'tSup' : 'tRes', { w: lb[3] }), t('yHold', { w: lb[3] }), 4, lb[3]);
         Ln('inv', p[1], t('tInv'), t('yOver', { a: lb[0] }), 1, '', -dir);
-        Z('tgt', p[4] + dir * L(1), p[4] + dir * 0.618 * Math.abs(p[3] - p[0]), t('tTgt', { w: lb[4] }), t('yW5', { a: lb[0], s: s0, b: lb[2] }), 4, lb[4]);
+        w5Of(p[4], false, 4);
         if (L(3) < L(1)) Ln('cap', p[4] + dir * L(3), t('tCap', { w: lb[4] }), t('yCap', { a: lb[2], b: lb[0], w: lb[4] }), 4, lb[4]);
       } else {
         const len = p[5] - p[0];
@@ -9918,69 +9991,81 @@
     return null;
   }
 
-  // ---------- on the chart: bands to the right of the newest candle, labels pushed apart so they never overlap ----------
-  const ROLE_COL = { tgt: '#f5b942', est: '#e6c27a', sup: '#26c6da', res: '#26c6da', inv: '#ff5c6c', cap: '#fb923c', after: '#a78bfa' };
+  // ---------- on the chart (version 3.4): a compact ladder just after the newest candle — every level is a short bar of
+  // the same width, the names sit in one column to its right, pushed apart so they never overlap ----------
+  const ROLE_COL = { tgt: '#f5b942', est: '#e6c27a', alt: '#e6c27a', sup: '#26c6da', res: '#26c6da', inv: '#ff5c6c', cap: '#fb923c', after: '#a78bfa' };
   function drawTargets(nodes, g) {
     const S = SYM[ST.symbol];
     if (!bars.length) return;
+    const phone = g.w < 600;
+    const WMAX = phone ? 58 : 118, LW = phone ? 150 : 205;
     const lastX = Xt(bars[bars.length - 1].time, g);
     const items = [];
     nodes.forEach(nd => {
       const P = nd.d.pts.map(pt => toXY(pt, g));
       const lr = P[Math.max(0, nd.nR - 1)];
-      let xa = Math.max(isFinite(lr.x) ? lr.x : -1e9, isFinite(lastX) ? lastX : -1e9) + 14;
-      if (!isFinite(xa) || xa < 0) xa = g.w * 0.7;
-      xa = Math.min(xa, g.w - 190);
-      const xb = g.w - 4;
+      let xa = Math.max(isFinite(lr.x) ? lr.x : -1e9, isFinite(lastX) ? lastX : -1e9) + 16;
+      if (!isFinite(xa) || xa < 8) xa = g.w * 0.6;
+      // the ladder always starts after the newest candle; when the space there is short it gets narrower, and when
+      // even that is too little the names go to its left instead of its right
+      const room = g.w - 4 - xa;
+      let W, left = false;
+      if (room >= LW + 44) W = Math.min(WMAX, room - LW);
+      else { W = Math.max(30, Math.min(WMAX, room)); if (xa + W > g.w - 4) xa = g.w - 4 - W; left = true; }
+      const xb = xa + W;
       targetsOf(nd).forEach(it => {
         const col = inkC(ROLE_COL[it.role] || '#c4b5fd');
         let y, y0, y1;
         if (it.k === 'zone') { y0 = Yp(Math.max(it.a, it.b)); y1 = Yp(Math.min(it.a, it.b)); if (!isFinite(y0) || !isFinite(y1)) return; y = (y0 + y1) / 2; }
         else { y = Yp(it.p); if (!isFinite(y)) return; }
         const sx = it.si != null && P[it.si] && isFinite(P[it.si].x) ? P[it.si].x : xa;
-        items.push({ it, nd, col, y, y0, y1, xa, xb, sx });
+        items.push({ it, nd, col, y, y0, y1, xa, xb, sx, left });
       });
     });
     if (!items.length) return;
     ctx.save();
     ctx.setLineDash([]);
-    // bands and lines first
     items.forEach(o => {
       const { it, col } = o;
       if (it.k === 'zone') {
-        const top = Math.min(o.y0, o.y1), h = Math.max(6, Math.abs(o.y1 - o.y0));
+        const top = Math.min(o.y0, o.y1), h = Math.max(5, Math.abs(o.y1 - o.y0));
+        if (top > g.h || top + h < 0) return;
         const gr = ctx.createLinearGradient(o.xa, 0, o.xb, 0);
-        gr.addColorStop(0, rgba(col, it.role === 'est' ? 0.03 : 0.05));
-        gr.addColorStop(1, rgba(col, it.role === 'est' ? 0.1 : 0.17));
+        gr.addColorStop(0, rgba(col, it.role === 'est' ? 0.06 : 0.1));
+        gr.addColorStop(1, rgba(col, it.role === 'est' ? 0.14 : 0.26));
+        roundRect(o.xa, top, o.xb - o.xa, h, Math.min(5, h / 2));
         ctx.fillStyle = gr;
-        ctx.fillRect(o.xa, top, o.xb - o.xa, h);
+        ctx.fill();
         ctx.lineWidth = 1;
-        ctx.strokeStyle = rgba(col, it.role === 'est' ? 0.4 : 0.7);
-        if (it.role === 'est') ctx.setLineDash([4, 4]);
-        seg({ x: o.xa, y: top }, { x: o.xb, y: top });
-        seg({ x: o.xa, y: top + h }, { x: o.xb, y: top + h });
+        ctx.strokeStyle = rgba(col, it.role === 'est' ? 0.45 : 0.8);
+        if (it.role === 'est') ctx.setLineDash([4, 3]);
+        ctx.stroke();
         ctx.setLineDash([]);
       } else {
-        ctx.lineWidth = it.role === 'inv' ? 1.1 : 1.2;
-        ctx.strokeStyle = rgba(col, 0.85);
-        ctx.setLineDash(it.role === 'inv' ? [2, 4] : it.role === 'cap' ? [6, 4] : []);
-        // the line starts at the wave point it comes from (not further back than about a third of the screen)
-        const x0 = Math.max(Math.min(o.sx, o.xa), o.xa - g.w * 0.35);
-        seg({ x: x0, y: o.y }, { x: o.xb, y: o.y });
-        ctx.setLineDash([]);
-        if (o.sx < o.xa && o.sx >= x0 - 0.5) {
+        if (o.y < -2 || o.y > g.h + 2) return;
+        // a faint dotted thread back to the wave point it comes from, when that point is not too far away
+        if (o.sx < o.xa - 6 && o.sx > o.xa - g.w * 0.45 && (it.role === 'sup' || it.role === 'res' || it.role === 'inv')) {
+          ctx.strokeStyle = rgba(col, 0.3);
+          ctx.lineWidth = 1;
+          ctx.setLineDash([1.5, 4]);
+          seg({ x: o.sx, y: o.y }, { x: o.xa, y: o.y });
+          ctx.setLineDash([]);
           ctx.beginPath();
-          ctx.arc(o.sx, o.y, 2.6, 0, Math.PI * 2);
+          ctx.arc(o.sx, o.y, 2.4, 0, Math.PI * 2);
           ctx.fillStyle = col;
           ctx.fill();
         }
+        ctx.strokeStyle = rgba(col, 0.9);
+        ctx.lineWidth = it.role === 'sup' || it.role === 'res' ? 1.6 : 1.2;
+        ctx.setLineDash(it.role === 'inv' ? [3, 3] : it.role === 'cap' || it.role === 'alt' ? [6, 4] : []);
+        seg({ x: o.xa, y: o.y }, { x: o.xb, y: o.y });
+        ctx.setLineDash([]);
       }
     });
-    // labels: sorted by height, pushed apart (gap 21 px), kept inside the pane
-    // (the top rows hold the legend: open / high / low / close)
+    // one column of names right of the ladder (21 px apart, kept inside the pane; the top rows hold the legend)
     const LH = 21, top0 = g.w < 600 ? 46 : 30, bot0 = g.h - 12;
     const labs = items.map(o => {
-      const txt = o.it.name + '  ' + (o.it.k === 'zone' ? fmtPx(S, Math.max(o.it.a, o.it.b)) + ' – ' + fmtPx(S, Math.min(o.it.a, o.it.b)) : fmtPx(S, o.it.p));
+      const txt = o.it.name + '  ' + (o.it.k === 'zone' ? fmtPx(S, Math.min(o.it.a, o.it.b)) + ' – ' + fmtPx(S, Math.max(o.it.a, o.it.b)) : fmtPx(S, o.it.p));
       return { o, txt, want: o.y, y: o.y };
     }).sort((a, b) => a.want - b.want);
     for (let k = 0; k < labs.length; k++) labs[k].y = Math.max(labs[k].want, k ? labs[k - 1].y + LH : top0);
@@ -9990,19 +10075,77 @@
     }
     labs.forEach(l => {
       const { o } = l;
-      // a level off the screen keeps its label on the edge, with an arrow pointing to where it is
       const txt = (o.y < 0 ? '↑ ' : o.y > g.h ? '↓ ' : '') + l.txt;
-      ctx.font = '600 10.5px ' + FONT;
-      const w = ctx.measureText(txt).width + 12;
-      const xr = o.xb - 2;
-      if (Math.abs(l.y - l.want) > 3) {
-        ctx.strokeStyle = rgba(o.col, 0.6);
-        ctx.lineWidth = 1;
-        seg({ x: xr - w - 2, y: l.y }, { x: xr - w - 12, y: l.want });
-      }
-      tag(txt, xr, l.y, o.col, 'right');
+      const xl = o.left ? o.xa - 10 : o.xb + 10;
+      ctx.strokeStyle = rgba(o.col, 0.55);
+      ctx.lineWidth = 1;
+      seg({ x: o.left ? o.xa : o.xb, y: clamp(l.want, 0, g.h) }, { x: xl, y: l.y });
+      tag(txt, xl, l.y, o.col, o.left ? 'right' : 'left');
     });
     ctx.restore();
+  }
+  // ---------- version 3.4: the impulse channel — base line 0→2 with a parallel through 1 (wave 3 normally breaks out of
+  // it); once wave 4 is in, 2→4 with a parallel through 3 (wave 5 tends to end near it) ----------
+  function drawImpChan(d, P, g) {
+    const c = inkC(PAPER ? '#5b46c8' : '#a78bfa');
+    const up = d.pts[1].p >= d.pts[0].p;
+    const lastX = bars.length ? Xt(bars[bars.length - 1].time, g) : g.w;
+    const one = (ia, ib, ic, xEnd, name, brkFrom, brkTo) => {
+      const A = P[ia], B = P[ib], C = P[ic];
+      if (!A || !B || !C || Math.abs(B.x - A.x) < 2) return;
+      const k = (B.y - A.y) / (B.x - A.x);
+      const yb = x => A.y + k * (x - A.x);
+      const dy = C.y - yb(C.x);
+      xEnd = Math.min(g.w - 2, Math.max(xEnd, B.x + 20));
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(A.x, yb(A.x));
+      ctx.lineTo(xEnd, yb(xEnd));
+      ctx.lineTo(xEnd, yb(xEnd) + dy);
+      ctx.lineTo(A.x, yb(A.x) + dy);
+      ctx.closePath();
+      ctx.fillStyle = rgba(c, 0.045);
+      ctx.fill();
+      ctx.strokeStyle = rgba(c, 0.8);
+      ctx.lineWidth = 1;
+      ctx.setLineDash([7, 5]);
+      seg({ x: A.x, y: yb(A.x) }, { x: xEnd, y: yb(xEnd) });
+      seg({ x: A.x, y: yb(A.x) + dy }, { x: xEnd, y: yb(xEnd) + dy });
+      ctx.setLineDash([]);
+      tag(t(name), xEnd - 2, clamp(yb(xEnd) + dy + (dy < 0 ? -12 : 12), 12, g.h - 12), c, 'right');
+      // did the price close outside the parallel line? (for 0–2 // 1: wave 3 breaking out = strength)
+      if (brkFrom != null && bars.length) {
+        const ia2 = barAt(brkFrom), ib2 = brkTo != null ? barAt(brkTo) : bars.length - 1;
+        let hit = -1;
+        for (let j = ia2 + 1; j <= ib2; j++) {
+          const xj = g.x0 + j * g.bs;
+          if (xj < A.x) continue;
+          const yc = Yp(bars[j].close), yl = yb(xj) + dy;
+          if (up ? yc < yl - 1 : yc > yl + 1) { hit = j; break; }
+        }
+        if (hit >= 0) {
+          const xj = g.x0 + hit * g.bs, yl = yb(xj) + dy;
+          if (xj > -10 && xj < g.w + 10) {
+            ctx.beginPath();
+            ctx.moveTo(xj, yl - 5); ctx.lineTo(xj + 5, yl); ctx.lineTo(xj, yl + 5); ctx.lineTo(xj - 5, yl); ctx.closePath();
+            ctx.fillStyle = '#2dd4bf';
+            ctx.fill();
+            tag(t('chBrk'), xj + 9, yl + (up ? -13 : 13), '#2dd4bf', 'left');
+          }
+        } else if (P.length === 3) {
+          tag(t('chNoBrk'), Math.min(g.w - 4, lastX + 8), clamp(yb(lastX) + dy + (up ? -13 : 13), 12, g.h - 12), c, 'left');
+        }
+      }
+      ctx.restore();
+    };
+    // 0–2 // 1: from wave 0 to a little past wave 3 (or past the newest candle while wave 3 is forming)
+    const end02 = P[3] ? P[3].x + Math.max(20, (P[3].x - P[2].x) * 0.25) : Math.max(P[2].x, lastX) + 40;
+    one(0, 2, 1, end02, 'efCh02', d.pts[2].t, d.pts[3] ? d.pts[3].t : null);
+    if (P.length >= 5) {
+      const span = P[4].x - P[0].x;
+      const end24 = P[5] ? P[5].x + Math.max(20, (P[5].x - P[4].x) * 0.25) : Math.max(P[4].x, lastX) + Math.max(60, span * 0.3);
+      one(2, 4, 3, end24, 'efCh24', null, null);
+    }
   }
 
   // ---------- the card ----------

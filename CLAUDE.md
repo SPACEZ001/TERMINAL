@@ -629,4 +629,4 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   the Mac** in `~/Documents/📈 SPACEZ CHART (แอปวิเคราะห์กราฟ)` (its own CLAUDE.md / README / WORK_LOG); `chart/` is only a copy —
   edit there, copy the files here, `git add chart` (do not `git add -A`), commit, push. Its service worker uses the cache prefix
   `spacez-chart-` because this site's `sw.js` deletes every other `spz-…` cache. It reads `data/market_lite.json` / `market.json`
-  for stock closes (same origin). No keys in it: OANDA / other paid feeds go through a Cloudflare Worker secret. Version 3.3.0.
+  for stock closes (same origin). No keys in it: OANDA / other paid feeds go through a Cloudflare Worker secret. Version 3.4.0.
