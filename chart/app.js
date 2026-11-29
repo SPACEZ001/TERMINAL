@@ -1,6 +1,6 @@
 /* =====================================================================
    SPACEZ TERMINAL Chart — app.js
-   Version 3.1.0 (2026-11-29)
+   Version 3.2.0 (2026-11-29)
 
    What this file does, top to bottom:
      0. settings + connection points (price Worker on Cloudflare, Firebase Firestore sync)
@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.1.0';
+  const APP_VERSION = '3.2.0';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -1122,6 +1122,113 @@
   });
 
   /* ===================================================================
+     2d. VERSION 3.2 — words, gold feeds, Fibonacci how-to + auto placing, price-label words
+     =================================================================== */
+  Object.assign(I18N.th, {
+    // projections from the owner's own counts
+    awBtn2: 'ผู้ช่วยคลื่น (เป้า · ตรวจโครงสร้าง)', awMine: 'จากคลื่นที่ฉันนับ', awSys: 'ระบบนับเอง', awSysOn: 'แสดงการนับของระบบด้วย',
+    awMineNone: 'ยังไม่มีคลื่นที่นับไว้บนไทม์เฟรมนี้ — วางป้ายคลื่น 1-2-3-4-5 หรือ A-B-C แล้วระบบจะคำนวณเป้าให้',
+    awNow: 'ตอนนี้', awWait: 'รอคลื่น', pjCap5s: 'เพดาน W5', awPin: 'ปักหมุดเป้าไว้บนกราฟ', awPinned: 'ปักหมุดแล้ว', awShowOnChart: 'ดูบนกราฟ', awWarn: 'ผิดกฎ', awNote2: 'ข้อสังเกต',
+    awInner: 'โครงสร้างภายใน', awInnerFew: '{w}: แท่งน้อยเกินไป ลองดูไทม์เฟรมย่อย', awInner5: '{w}: ข้างในมี {n} ช่วง ✓ แบบคลื่นแรงส่ง', awInner3: '{w}: ข้างในมี {n} ช่วง ✓ แบบคลื่นปรับฐาน',
+    awInnerOdd5: '{w}: ข้างในมี {n} ช่วง — คลื่นแรงส่งควรแบ่งเป็น 5', awInnerOdd3: '{w}: ข้างในมี {n} ช่วง — คลื่นปรับฐานควรแบ่งเป็น 3', awInner1: '{w}: เป็นช่วงเดียว (ดูไทม์เฟรมย่อย)',
+    awBroke: 'ราคาตอนนี้ {px} หลุดจุดยกเลิก {iv} แล้ว — การนับนี้ใช้ไม่ได้', awDist: 'ราคาตอนนี้ห่างจากโซนเป้า {p}', awInZone: 'ราคาอยู่ในโซนเป้าแล้ว',
+    pjW2: 'โซน W2 (ย่อ 50–61.8%)', pjW3: 'เป้า W3 (1.618–2.618 × W1)', pjW4: 'โซน W4 (ย่อ 23.6–38.2%)', pjW5: 'เป้า W5 (= W1 · 0.618 × 0→3)', pjAfter: 'โซนปรับฐานหลังจบ 5 (38.2–61.8%)',
+    pjB: 'โซน B (ย่อ 50–61.8% ของ A)', pjC: 'เป้า C (1.0–1.618 × A)', pjAfterC: 'โซนย้อนกลับหลังจบ C (61.8–100%)', pjX: 'โซน X (ย่อ 50–78.6% ของ W)', pjY: 'เป้า Y (0.618–1.0 × W)', pjZ: 'เป้า Z (0.618–1.0 × W)',
+    pjTri: 'ขาถัดไป (61.8–78.6% ของขาก่อน)', pjThrust: 'แรงพุ่งหลัง Triangle (≈ ความกว้าง A)', pjCap5: 'เพดาน W5 = ยาวไม่เกิน W3 (W3 สั้นกว่า W1)', pjInv: 'จุดยกเลิก',
+    // focus fib
+    efFibPick: 'Fibonacci ของคลื่น', efFibHint: 'แตะป้ายคลื่นเพื่อดู Fibonacci ของคลื่นนั้น', efFibNone: 'คลื่นแรกไม่มีคลื่นให้เทียบ',
+    // fib how-to + auto
+    fibPreH: 'ชุดที่จะวาง', fibAuto: 'วางให้จากคลื่นที่นับ', fibAutoNone: 'ยังไม่มีคลื่นที่นับไว้ที่ใช้กับชุดนี้ได้', fibAutoDone: 'วาง {n} จากคลื่นที่นับแล้ว',
+    fibPt: 'จุด {i}/{n}: {s}', foSnap: 'ดูดราคาเข้าจุดสูง/ต่ำของแท่ง', fibHowH: 'วิธีวาง',
+    // drawing
+    keepDraw: 'วาดต่อเนื่อง', keepOn: 'วาดต่อเนื่อง: เปิด (คลิกขวาหรือแตะสองนิ้ว = หยุด)', keepOff: 'วาดต่อเนื่อง: ปิด',
+    triOff: 'ไม่แสดง', triShort: 'A–C · B–D พอดี', triExt: 'ต่ออีกนิด', triLinesM: 'เส้นกรอบ Triangle: {m}',
+    scaleBack: 'กราฟเลื่อนหลุดจอ — พากลับมาที่ราคาแล้ว',
+    // gold feeds
+    goldNote: 'XAUUSD = สปอต (PAXG ปรับราคา) · XAUT = โทเคนทอง Tether · GC = ฟิวเจอร์ส COMEX · OANDA = ราคาโบรกเกอร์'
+  });
+  Object.assign(I18N.en, {
+    awBtn2: 'Wave assistant (targets · structure check)', awMine: 'From my counts', awSys: 'System count', awSysOn: 'Also show the system\'s own count',
+    awMineNone: 'No count on this timeframe yet — place a 1-2-3-4-5 or A-B-C and the targets are worked out for you',
+    awNow: 'Now', awWait: 'waiting for wave', pjCap5s: 'W5 cap', awPin: 'Pin the target on the chart', awPinned: 'Pinned', awShowOnChart: 'Show on chart', awWarn: 'Rule broken', awNote2: 'Note',
+    awInner: 'Inside the waves', awInnerFew: '{w}: too few bars, check a lower timeframe', awInner5: '{w}: {n} swings inside ✓ like a motive wave', awInner3: '{w}: {n} swings inside ✓ like a correction',
+    awInnerOdd5: '{w}: {n} swings inside — a motive wave should split into 5', awInnerOdd3: '{w}: {n} swings inside — a correction should split into 3', awInner1: '{w}: a single swing (check a lower timeframe)',
+    awBroke: 'Price {px} has broken the invalidation {iv} — this count no longer works', awDist: 'Price is {p} away from the target zone', awInZone: 'Price is inside the target zone',
+    pjW2: 'W2 zone (50–61.8% retrace)', pjW3: 'W3 target (1.618–2.618 × W1)', pjW4: 'W4 zone (23.6–38.2% retrace)', pjW5: 'W5 target (= W1 · 0.618 × 0→3)', pjAfter: 'Correction after 5 (38.2–61.8%)',
+    pjB: 'B zone (50–61.8% of A)', pjC: 'C target (1.0–1.618 × A)', pjAfterC: 'Retrace after C (61.8–100%)', pjX: 'X zone (50–78.6% of W)', pjY: 'Y target (0.618–1.0 × W)', pjZ: 'Z target (0.618–1.0 × W)',
+    pjTri: 'Next leg (61.8–78.6% of the last)', pjThrust: 'Thrust after the triangle (≈ width of A)', pjCap5: 'W5 cap = no longer than W3 (W3 is shorter than W1)', pjInv: 'Invalidation',
+    efFibPick: 'Fibonacci of wave', efFibHint: 'Tap a wave label to see its Fibonacci', efFibNone: 'The first wave has nothing to compare with',
+    fibPreH: 'Set to draw', fibAuto: 'Place it from my count', fibAutoNone: 'No count yet that this set can use', fibAutoDone: '{n} placed from your count',
+    fibPt: 'Point {i}/{n}: {s}', foSnap: 'Snap prices to the bar high / low', fibHowH: 'How to place',
+    keepDraw: 'Keep drawing', keepOn: 'Keep drawing: on (right-click or two-finger tap = stop)', keepOff: 'Keep drawing: off',
+    triOff: 'Hidden', triShort: 'A–C · B–D only', triExt: 'A little longer', triLinesM: 'Triangle lines: {m}',
+    scaleBack: 'The chart had slid off screen — brought back to the price',
+    goldNote: 'XAUUSD = spot (PAXG adjusted) · XAUT = Tether gold token · GC = COMEX futures · OANDA = broker price'
+  });
+
+  // ---------- more gold feeds (like the several XAUUSD charts on TradingView) ----------
+  [
+    { id: 'XAUTUSD', nm: { en: 'Gold · XAUT', th: 'ทองคำ · XAUT' }, full: { en: 'Tether Gold token (Binance, live)', th: 'โทเคนทอง Tether (Binance สด)' }, cat: 'metal', src: 'binance', bn: 'XAUTUSDT', ic: 'Au', col: '#e6c27a', dp: 2, ccy: 'USDT', seed: 3650, vol: 0.16, vb: 900 },
+    { id: 'GC1', nm: { en: 'Gold futures', th: 'ทองฟิวเจอร์ส' }, full: { en: 'COMEX gold futures (GC)', th: 'ทองฟิวเจอร์ส COMEX (GC)' }, cat: 'metal', src: 'api', yh: 'GC=F', ic: 'GC', col: '#d4a72c', dp: 1, ccy: 'USD', seed: 3660, vol: 0.16, vb: 9000 },
+    { id: 'XAUUSD_OANDA', oa: 'XAU_USD', nm: { en: 'Gold · OANDA', th: 'ทองคำ · OANDA' }, full: { en: 'Gold spot, OANDA broker price', th: 'ทองสปอต ราคาโบรกเกอร์ OANDA' }, cat: 'metal', src: 'api', yh: 'GC=F', ic: 'OA', col: '#f5b942', dp: 2, ccy: 'USD', seed: 3650, vol: 0.16, vb: 9000 }
+  ].forEach(S => {
+    // gold sits together at the top of the metals
+    const at = SYMBOLS.findIndex(x => x.id === 'XAUUSD');
+    SYMBOLS.splice(at + 1, 0, S);
+    SYM[S.id] = S;
+  });
+
+  // ---------- Fibonacci: what each point of a set is, and where it comes from in an Elliott count ----------
+  // k = which count it reads (imp = 1-2-3-4-5, abc, tri, wxy, any = the last waves of any count), i = the pivots used
+  const FIB_MAP = {
+    basic: { k: 'any', i: [-2, -1] }, golden: { k: 'any', i: [-2, -1] }, full: { k: 'any', i: [-2, -1] },
+    w2: { k: 'imp', i: [0, 1] }, w4: { k: 'imp', i: [2, 3] }, w5t: { k: 'imp', i: [3, 4] },
+    zzb: { k: 'abc', i: [0, 1] }, flatb: { k: 'abc', i: [0, 1] }, expb: { k: 'abc', i: [0, 1] }, xw: { k: 'wxy', i: [0, 1] }, trib: { k: 'tri', i: [-2, -1] },
+    ebasic: { k: 'any', i: [-3, -2, -1] }, efull: { k: 'any', i: [-3, -2, -1] },
+    w3t: { k: 'imp', i: [0, 1, 2] }, w5e: { k: 'imp', i: [0, 1, 4] }, w5x: { k: 'imp', i: [0, 3, 4] }, w5ext: { k: 'imp', i: [0, 3, 4] },
+    tpc: { k: 'abc', i: [0, 1, 2] }, cflat: { k: 'abc', i: [0, 1, 2] }, cexp: { k: 'abc', i: [0, 1, 2] }, yt: { k: 'wxy', i: [0, 1, 2] }, thrust: { k: 'tri', i: [0, 1, 5] },
+    tseq: { k: 'imp', i: [0, 1] }, teven: { k: 'imp', i: [0, 1] }, tratio: { k: 'any', i: [-2, -1] }
+  };
+  const S2 = (th, en) => ({ th, en });
+  const FIB_STEPS = {
+    retr: [S2('100% · ต้นคลื่นที่วัด', '100% · start of the wave you measure'), S2('0% · ปลายคลื่นที่วัด', '0% · end of the wave you measure')],
+    w2: [S2('100% · ต้นคลื่น 1 (จุด 0)', '100% · start of wave 1 (point 0)'), S2('0% · ปลายคลื่น 1', '0% · end of wave 1')],
+    w4: [S2('100% · ต้นคลื่น 3 (ปลายคลื่น 2)', '100% · start of wave 3 (end of wave 2)'), S2('0% · ปลายคลื่น 3', '0% · end of wave 3')],
+    w5t: [S2('100% · ต้นคลื่น 4 (ปลายคลื่น 3)', '100% · start of wave 4 (end of wave 3)'), S2('0% · ปลายคลื่น 4', '0% · end of wave 4')],
+    zzb: [S2('100% · ต้นคลื่น A', '100% · start of wave A'), S2('0% · ปลายคลื่น A', '0% · end of wave A')],
+    xw: [S2('100% · ต้นคลื่น W', '100% · start of wave W'), S2('0% · ปลายคลื่น W', '0% · end of wave W')],
+    trib: [S2('100% · ต้นขาก่อนหน้า', '100% · start of the previous leg'), S2('0% · ปลายขาก่อนหน้า', '0% · end of the previous leg')],
+    ext: [S2('ต้นคลื่นที่ใช้วัด', 'start of the wave you measure'), S2('ปลายคลื่นที่ใช้วัด', 'end of the wave you measure'), S2('จุดเริ่มของคลื่นใหม่', 'where the new wave starts')],
+    w3t: [S2('ต้นคลื่น 1 (จุด 0)', 'start of wave 1 (point 0)'), S2('ปลายคลื่น 1', 'end of wave 1'), S2('ปลายคลื่น 2 → เป้า W3 วัดจากตรงนี้', 'end of wave 2 → the W3 target is measured from here')],
+    w5e: [S2('ต้นคลื่น 1 (จุด 0)', 'start of wave 1 (point 0)'), S2('ปลายคลื่น 1', 'end of wave 1'), S2('ปลายคลื่น 4 → เป้า W5 วัดจากตรงนี้', 'end of wave 4 → the W5 target is measured from here')],
+    w5x: [S2('ต้นคลื่น 1 (จุด 0)', 'start of wave 1 (point 0)'), S2('ปลายคลื่น 3', 'end of wave 3'), S2('ปลายคลื่น 4 → เป้า W5 วัดจากตรงนี้', 'end of wave 4 → the W5 target is measured from here')],
+    tpc: [S2('ต้นคลื่น A', 'start of wave A'), S2('ปลายคลื่น A', 'end of wave A'), S2('ปลายคลื่น B → เป้า C วัดจากตรงนี้', 'end of wave B → the C target is measured from here')],
+    yt: [S2('ต้นคลื่น W', 'start of wave W'), S2('ปลายคลื่น W', 'end of wave W'), S2('ปลายคลื่น X → เป้า Y วัดจากตรงนี้', 'end of wave X → the Y target is measured from here')],
+    thrust: [S2('ต้นขา A', 'start of leg A'), S2('ปลายขา A', 'end of leg A'), S2('ปลายขา E → แรงพุ่งวัดจากตรงนี้', 'end of leg E → the thrust is measured from here')],
+    time: [S2('จุดเริ่มนับ (เช่น ต้นคลื่น 1)', 'where counting starts (e.g. the start of wave 1)'), S2('ยาว 1 รอบ (เช่น ปลายคลื่น 1)', 'one cycle long (e.g. the end of wave 1)')],
+    tratio: [S2('ต้นคลื่นที่ใช้วัดเวลา', 'start of the wave you time'), S2('ปลายคลื่นที่ใช้วัดเวลา', 'end of the wave you time')]
+  };
+  Object.assign(FIB_STEPS, { flatb: FIB_STEPS.zzb, expb: FIB_STEPS.zzb, w5ext: FIB_STEPS.w5x, cflat: FIB_STEPS.tpc, cexp: FIB_STEPS.tpc, tseq: FIB_STEPS.time, teven: FIB_STEPS.time });
+  function fibSteps(type, purpose) {
+    const kind = TOOLS[type].fib;
+    return FIB_STEPS[purpose] || (kind === 'ext' ? FIB_STEPS.ext : kind === 'time' ? FIB_STEPS.time : FIB_STEPS.retr);
+  }
+
+  // ---------- price label words (Invalidation, Key Level, targets …) ----------
+  const PL_PRESETS = [
+    { t: 'Invalidation', c: '#f23645' }, { t: 'W.C Invalid', c: '#f23645' }, { t: 'Key Level', c: '#f5b942' }, { t: 'KEY SUPPORT', c: '#22ab94' }, { t: 'KEY RESISTANCE', c: '#f23645' },
+    { t: 'Target W3', c: '#26c6da' }, { t: 'Target W5', c: '#26c6da' }, { t: 'Target C', c: '#a78bfa' }, { t: 'Target Y', c: '#a78bfa' }, { t: 'End of W4?', c: '#a78bfa' }, { t: 'Top W5?', c: '#a78bfa' },
+    { t: 'Entry', c: '#2f7bff' }, { t: 'TP', c: '#22ab94' }, { t: 'SL', c: '#f23645' }, { t: 'Confirm Level', c: '#26c6da' }, { t: 'Bullish Level', c: '#22ab94' }, { t: 'Bearish Level', c: '#f23645' },
+    { t: 'Breakout', c: '#22ab94' }, { t: 'Retest', c: '#9aa4b5' }, { t: 'Liquidity', c: '#26c6da' }, { t: 'ATH', c: '#f5b942' }
+  ];
+  TOOLS.plabel.presets = 'pl';
+
+  Object.assign(ICON, {
+    loop: '<path d="M4 12a8 8 0 0113.7-5.6L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 01-13.7 5.6L4 15"/><path d="M4 20v-5h5"/>',
+    pin: '<path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/>'
+  });
+
+  /* ===================================================================
      3. HELPERS
      =================================================================== */
   const $ = (s, r) => (r || document).querySelector(s);
@@ -1290,6 +1397,8 @@
       focus: null,
       // version 3.1
       ewFocus: true, aw: { on: false, size: 'both', card: true }, clock: 'both', dfmt: 'local', stk: {},
+      // version 3.2
+      keepDraw: false, fibPre: { fib: 'basic', fibext: 'w3t', fibtime: 'tseq' },
       savedAt: 0
     };
   }
@@ -1354,7 +1463,9 @@
       }
       // version 3.1 preferences
       d.ewFocus = s.ewFocus !== false;
-      if (s.aw && typeof s.aw === 'object') d.aw = { on: !!s.aw.on, size: ['both', 'big', 'small'].indexOf(s.aw.size) >= 0 ? s.aw.size : 'both', card: s.aw.card !== false };
+      if (s.aw && typeof s.aw === 'object') d.aw = { on: !!s.aw.on, size: ['both', 'big', 'small'].indexOf(s.aw.size) >= 0 ? s.aw.size : 'both', card: s.aw.card !== false, sys: !!s.aw.sys, mine: s.aw.mine !== false };
+      d.keepDraw = !!s.keepDraw;
+      if (s.fibPre && typeof s.fibPre === 'object') ['fib', 'fibext', 'fibtime'].forEach(k => { const p = FIB_PRESETS.find(x => x.id === s.fibPre[k]); if (p && p.for === TOOLS[k].fib) d.fibPre[k] = p.id; });
       if (['off', 'time', 'both'].indexOf(s.clock) >= 0) d.clock = s.clock;
       if (s.dfmt === 'iso' || s.dfmt === 'local') d.dfmt = s.dfmt;
       if (s.focus && Array.isArray(s.focus.ids)) d.focus = { sym: String(s.focus.sym || ''), ids: s.focus.ids.filter(x => typeof x === 'string').slice(0, 2000) };
@@ -1471,6 +1582,7 @@
     if (['l', 'c', 'r'].indexOf(fo.lp) >= 0) o.lp = fo.lp;
     if (fo.trend === false) o.trend = false;
     if (fo.date === false) o.date = false;
+    if (fo.snap === false) o.snap = false;
     return o;
   }
   function cleanDrawing(d) {
@@ -1507,7 +1619,8 @@
       if (isFinite(+d.fa)) out.fa = clamp(+d.fa, 0, 0.8);
     }
     if (T.fx && fxKey(d.fx)) out.fx = fxKey(d.fx);
-    if (type === 'ewtri' && d.tl === false) out.tl = false;
+    if (type === 'ewtri' && d.tl != null) out.tl = d.tl === false || d.tl === 'off' ? 'off' : d.tl === 'ext' ? 'ext' : 'short';
+    if (T.ew && d.pin) out.pin = true;
     if (T.fib && typeof d.purpose === 'string' && FIB_PURPOSE[d.purpose]) out.purpose = d.purpose;
     if (typeof d.tpl === 'string') out.tpl = d.tpl.slice(0, 40);
     if (T.fib) {
@@ -2999,6 +3112,7 @@
     if (!chart) return;
     let S = SYM[ST.symbol], tf = TF[ST.tf];
     const keepView = opt.keepView && (S.id + '|' + tf.id) === loadedKey;
+    if (!keepView && (S.id + '|' + tf.id) !== loadedKey) resetPaneScales();
     const view = keepView ? chart.timeScale().getVisibleLogicalRange() : null;
     const my = ++feed.token;
     const newSym = loadedKey.split('|')[0] !== S.id;
@@ -3357,13 +3471,17 @@
     const l = (x - g.x0) / g.bs;
     const i = clamp(Math.round(l), 0, bars.length - 1);
     // version 3.1 "pivot": the highest high or lowest low in the area around the pointer (wave labels land on the turn)
-    if ((mode || ST.magnet) === 'pivot') {
+    const ewNow = (D.creating && TOOLS[D.creating.tool] && TOOLS[D.creating.tool].ew) || (TOOLS[D.tool] && TOOLS[D.tool].ew && D.tool !== 'cursor') ||
+      (D.drag && findD(D.drag.id) && TOOLS[findD(D.drag.id).type].ew && D.drag.idx >= 0);
+    if ((mode || ST.magnet) === 'pivot' || (ewNow && (mode || ST.magnet) !== 'off')) {
       const k = Math.max(3, Math.round(46 / Math.max(0.5, g.bs)));
       const a = clamp(i - k, 0, bars.length - 1), b = clamp(i + k, 0, bars.length - 1);
       let hi = a, lo = a;
       for (let j = a; j <= b; j++) { if (bars[j].high > bars[hi].high) hi = j; if (bars[j].low < bars[lo].low) lo = j; }
       const yh = Yp(bars[hi].high), yl = Yp(bars[lo].low);
-      const useHi = Math.abs(y - yh) <= Math.abs(y - yl);
+      // above the candle under the pointer → the high, below it → the low, in between → the nearer one
+      const yb = Yp(bars[i].high), yw = Yp(bars[i].low);
+      const useHi = y < yb - 2 ? true : y > yw + 2 ? false : Math.abs(y - yh) <= Math.abs(y - yl);
       const j = useHi ? hi : lo;
       return { t: bars[j].time, p: useHi ? bars[j].high : bars[j].low, k: useHi ? 'H' : 'L' };
     }
@@ -3475,7 +3593,10 @@
     lastAnim = now || 0;
     render(g);
     if (g) checkLatest(g);
-    if (ST.aw.on) AW.check();
+    if (ST.aw.on && ST.aw.sys) AW.check();
+    // the wave card keeps the distance to the target up to date
+    if (ST.aw.on && performance.now() - (D.awAt || 0) > 1500) { D.awAt = performance.now(); renderAwCard(); }
+    ScaleGuard.check();
   }
   // the "latest price" button appears when the newest candle or its price is off screen
   function checkLatest(g) {
@@ -3582,8 +3703,9 @@
     const fd = !clean && D.sel ? list.find(d => d.id === D.sel) : null;
     const focus = fd && ewFocusOn(fd) ? fd : null;
     if (focus) ctx.globalAlpha = 0.28;
-    drawAutoWave(g);
+    if (ST.aw.sys) drawAutoWave(g);
     ctx.globalAlpha = 1;
+    drawProjections(g, !!focus);
     for (const d of list) {
       if (focus && d === focus) continue;
       if (focus) ctx.globalAlpha = 0.28;
@@ -3592,8 +3714,10 @@
     }
     if (focus) {
       ewVeil(focus, g);
+      drawWaveFib(focus, g);
       ewFocusDraw(focus, g);
       drawObj(focus, g, true, focus.id === D.hover, null);
+      if (focus.pin || ST.aw.on) drawProjection(focus, g);
     }
     if (!clean) {
       if (D.creating) drawObj(D.creating.obj, g, true, false, D.creating);
@@ -4439,8 +4563,11 @@
           ctx.stroke();
         }
         D.lbox[d.id] = boxes;
-        if (d.type === 'ewtri' && d.tl !== false && P.length >= 4) {
-          const xe = P[P.length - 1].x;
+        const tlm = d.tl === false || d.tl === 'off' ? 'off' : d.tl === 'ext' ? 'ext' : 'short';
+        if (d.type === 'ewtri' && tlm !== 'off' && P.length >= 4) {
+          // short = exactly A→C and B→D · ext = carried on a little past the last point
+          const last = P[P.length - 1].x;
+          const xe = tlm === 'ext' ? last + Math.max(18, (last - P[0].x) * 0.18) : -Infinity;
           const along = (U, V, xx) => ({ x: xx, y: Math.abs(V.x - U.x) < 1e-6 ? V.y : U.y + (V.y - U.y) * (xx - U.x) / (V.x - U.x) });
           ctx.save();
           ctx.setLineDash([]);
@@ -4876,8 +5003,8 @@
         const prev = p[n - 1] - p[n - 2];
         marks.push({ k: 'zone', a: p[n - 1] - prev * 0.618, b: p[n - 1] - prev * 0.786, label: t('zTriNext'), col: G1 });
       }
-      if (d.tl === false && n >= 4) marks.push({ k: 'tline', i: 1, j: 3, label: 'A–C', col: WARN });
-      if (d.tl === false && n >= 5) marks.push({ k: 'tline', i: 2, j: 4, label: 'B–D', col: WARN });
+      if ((d.tl === false || d.tl === 'off') && n >= 4) marks.push({ k: 'tline', i: 1, j: 3, label: 'A–C', col: WARN });
+      if ((d.tl === false || d.tl === 'off') && n >= 5) marks.push({ k: 'tline', i: 2, j: 4, label: 'B–D', col: WARN });
       if (n === 6) marks.push({ k: 'line', a: p[5] - (p[1] - p[0]), label: t('zThrust'), col: GOOD, main: true });
     } else {
       name = t(kind === 'wxy' ? 'ewWxy' : 'ewWxyxz');
@@ -5016,6 +5143,7 @@
   }
   function changed() {
     D.ver++;
+    if (ST.aw.on) renderAwCard();
     saveState(true);
     updateTreeBadge();
     if (!$('#sheetSet').hidden && setTabNow === 'tree') renderSettings();
@@ -5039,7 +5167,7 @@
     try { if (e && wrap.hasPointerCapture(e.pointerId)) wrap.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
   }
   function onOverlayUI(e) {
-    return !!(e.target && e.target.closest && e.target.closest('#drawHint, #lockChip, #legend, #scaleBtns, #propBar, #propPanel, #goLatest, #selBar, #focusChip'));
+    return !!(e.target && e.target.closest && e.target.closest('#drawHint, #lockChip, #legend, #scaleBtns, #propBar, #propPanel, #goLatest, #selBar, #focusChip, #ewCard, #awCard, #awChip'));
   }
   function blockChartEvent(e) {
     if (!D.gesture && onOverlayUI(e)) return;
@@ -5101,6 +5229,7 @@
     if (hit) {
       takeGesture(e);
       if (D.sel !== hit.d.id) { D.sel = hit.d.id; D.panel = null; }
+      if (TOOLS[hit.d.type].ew) D.lastEw = hit.d.id;
       if (!hit.d.locked) {
         pushUndo();
         D.drag = {
@@ -5190,8 +5319,13 @@
     }
     if (D.drag) {
       const d = findD(D.drag.id);
-      if (D.drag.moved && d) { d.updated = Date.now(); changed(); }
+      if (D.drag.moved && d) { if (D.drag.idx >= 0) fibSnap(d); d.updated = Date.now(); changed(); }
       else if (!D.drag.noUndo) popUndo();
+      // a tap on a wave label of the picked count shows that wave's Fibonacci
+      if (d && !D.drag.moved && TOOLS[d.type].ew && g) {
+        const bx = (D.lbox[d.id] || []).find(b => x >= b.x - 3 && x <= b.x + b.w + 3 && y >= b.y - 3 && y <= b.y + b.h + 3);
+        if (bx && bx.i != null) { D.efw = { id: d.id, i: bx.i }; renderEwCard(); }
+      }
       D.drag = null;
       D.snap = null;
       D.ver++;
@@ -5283,7 +5417,12 @@
       d.ln = ST.ewLines || 'off';
       if (ST.wtpl && ST.wtpl !== 'all') d.vis = { min: '1m', max: ST.wtpl };
     }
-    if (T.fib) { d.lv = defLevels(T.fib); d.fo = { price: true, pct: false, ext: false, fill: true, rev: false }; }
+    if (T.fib) {
+      d.lv = defLevels(T.fib);
+      d.fo = { price: true, pct: false, ext: false, fill: true, rev: false };
+      const pre = ST.fibPre && ST.fibPre[type];
+      if (pre && FIB_PRESETS.some(p => p.id === pre && p.for === T.fib)) { d.lv = presetLevels(pre, d.lv); d.purpose = pre; }
+    }
     if (type === 'text') { d.text = t('textDefault'); d.fs = 16; }
     if (type === 'path' || type === 'arrow') d.arrow = type === 'arrow';
     if (type === 'plabel') d.fx = 'glow';
@@ -5380,10 +5519,20 @@
     const d = cr.obj;
     d.pts = pts.map(p => ({ t: Math.round(p.t), p: p.p }));
     if (d.type === 'channel' && d.pts.length >= 3) { const g = G(); if (g) chNormalize(d, g, chDy(d.pts.map(pt => toXY(pt, g)))); }
+    fibSnap(d);
     d.created = d.updated = Date.now();
     dList().push(d);
     D.creating = null;
     D.down = null;
+    if (TOOLS[d.type].ew) D.lastEw = d.id;
+    // keep drawing: the tool stays picked for the next one (right-click / two-finger tap / Esc stops)
+    if (ST.keepDraw && d.type !== 'select') {
+      D.sel = null;
+      changed();
+      updateHint();
+      Island.flash('check', t('islDone', { n: t(TOOLS[d.type].w) }), { ms: 900 });
+      return;
+    }
     D.sel = d.id;
     setTool('cursor');
     changed();
@@ -6450,7 +6599,8 @@
       let a = '<span class="tool-sep" aria-hidden="true"></span>';
       const mg = ST.magnet;
       a += '<button type="button" class="tool tog' + (mg !== 'off' ? ' on' : '') + (mg === 'strong' || mg === 'pivot' ? ' strong' : '') + '" data-act="magnet" title="' + esc(t('tMagnet') + ': ' + t('mag_' + mg)) + '" aria-label="' + esc(t('tMagnet')) + '">' + svg('magnet') + (mg === 'strong' ? '<i class="tool-badge">S</i>' : mg === 'weak' ? '<i class="tool-badge">W</i>' : mg === 'pivot' ? '<i class="tool-badge">P</i>' : '') + '</button>';
-      a += '<button type="button" class="tool tog aw' + (ST.aw.on ? ' on' : '') + '" data-act="autowave" title="' + esc(t('awBtn')) + '" aria-label="' + esc(t('awBtn')) + '">' + svg('autowave') + '</button>';
+      a += '<button type="button" class="tool tog keep' + (ST.keepDraw ? ' on' : '') + '" data-act="keep" title="' + esc(t(ST.keepDraw ? 'keepOn' : 'keepDraw')) + '" aria-label="' + esc(t('keepDraw')) + '">' + svg('loop') + '</button>';
+      a += '<button type="button" class="tool tog aw' + (ST.aw.on ? ' on' : '') + '" data-act="autowave" title="' + esc(t('awBtn2')) + '" aria-label="' + esc(t('awBtn2')) + '">' + svg('autowave') + '</button>';
       a += '<button type="button" class="tool tog lock' + (ST.lock ? ' on' : '') + '" data-act="lock" title="' + esc(t('tLock')) + '" aria-label="' + esc(t('tLock')) + '">' + svg(ST.lock ? 'lock' : 'unlock') + '</button>';
       a += '<button type="button" class="tool' + (D.tool === 'select' ? ' on' : '') + '" data-tool="select" title="' + esc(t('tSelect')) + '" aria-label="' + esc(t('tSelect')) + '">' + svg('select') + '</button>';
       a += '<button type="button" class="tool" data-act="undo" title="' + esc(t('tUndo')) + '" aria-label="' + esc(t('tUndo')) + '">' + svg('undo') + '</button>';
@@ -6579,6 +6729,12 @@
     } else if (a === 'autowave') {
       AW.toggle();
       return;
+    } else if (a === 'keep') {
+      ST.keepDraw = !ST.keepDraw;
+      saveState(false);
+      Island.flash('loop', t(ST.keepDraw ? 'keepOn' : 'keepOff'), { ms: 2200 });
+      renderTools();
+      return;
     } else if (a === 'favdock') {
       ST.favPos = null;
       saveState(false);
@@ -6659,7 +6815,11 @@
     let text;
     const cr = D.creating;
     if (tool === 'select') text = cr ? t('hPt2') : t('hSelect');
-    else if (!cr) text = tool === 'plabel' ? t('hPlabel') : t('hPlace', { n: t(T.w) });
+    else if (T.fib) {
+      const steps = fibSteps(tool, cr ? cr.obj.purpose : ST.fibPre[tool]);
+      const k = cr ? cr.committed : 0;
+      text = t('fibPt', { i: Math.min(k + 1, steps.length), n: steps.length, s: tn(steps[Math.min(k, steps.length - 1)]) });
+    } else if (!cr) text = tool === 'plabel' ? t('hPlabel') : t('hPlace', { n: t(T.w) });
     else if (T.ew) {
       const labs = ewLabels(tool, cr.obj.deg);
       text = t('hNext', { l: labs[cr.committed - 1] || '', i: cr.committed + 1, n: cr.n });
@@ -6680,6 +6840,10 @@
       const dk = cr ? cr.obj.deg : ewDegNow();
       const tpl = ST.wtpl !== 'all' ? ST.wtpl : '';
       h += '<button type="button" class="dg" data-h="tpl" style="color:' + DEG[dk].col + '">' + esc(ewLabels(tool, dk)[0]) + (tpl ? ' · ' + esc(tpl) : '') + svg('chev') + '</button>';
+    } else if (T.fib && !cr) {
+      const pre = FIB_PRESETS.find(p => p.id === ST.fibPre[tool]);
+      h += '<button type="button" class="dg" data-h="fpre">' + svg('levels') + esc(pre ? t(pre.w) : t('presets')) + svg('chev') + '</button>';
+      if (pre && FIB_MAP[pre.id] && fibPtsFromCount(tool, pre.id)) h += '<button type="button" class="ok" data-h="fauto">' + svg('autowave') + esc(t('fibAuto')) + '</button>';
     } else if (!cr && (builtinTpl(tool).length || (ST.myTpl[tool] || []).length)) {
       const cur = ST.tdef[tool] ? findTpl(tool, ST.tdef[tool]) : null;
       h += '<button type="button" class="dg" data-h="ttpl">' + svg('tpl') + esc(cur ? tplName(cur) : t('pbTpl')) + svg('chev') + '</button>';
@@ -6834,7 +6998,7 @@
       h += pbBtn('lines', svg(ln === 'off' ? 'eyeoff' : ln === 'solid' ? 'lines' : ln === 'dash' ? 'dash' : 'dot'), t('pbLines') + ': ' + t('ln' + ln[0].toUpperCase() + ln.slice(1)), ln !== 'off');
       h += pbBtn('guide', svg('guide'), t('pbGuide'), D.panel === 'guide' || !!d.guide);
       h += pbBtn('focus', svg('focus'), t('efOn'), ST.ewFocus !== false);
-      if (d.type === 'ewtri') h += pbBtn('tri', svg('channel'), t('triLines'), d.tl !== false);
+      if (d.type === 'ewtri') { const tm = d.tl === false || d.tl === 'off' ? 'off' : d.tl === 'ext' ? 'ext' : 'short'; h += pbBtn('tri', svg('channel'), t('triLines') + ': ' + t(tm === 'off' ? 'triOff' : tm === 'ext' ? 'triExt' : 'triShort'), tm !== 'off'); }
     } else {
       h += pbBtn('tpl', svg('tpl'), t('pbTpl'), D.panel === 'tpl');
     }
@@ -6878,7 +7042,7 @@
           '<button type="button" data-fx="' + k + '" class="fx-tile' + (fx === k ? ' on' : '') + '" style="--fc:' + lc + ';--fi:' + icText(lc) + '"><i class="fxp fx-' + k + '">1,234.5</i><span>' + esc(t('fx' + k[0].toUpperCase() + k.slice(1))) + '</span></button>').join('') + '</div>';
       }
     } else if (D.panel === 'text') {
-      const presets = T.presets === 'hl' ? HL_PRESETS : T.presets === 'zone' ? ZONE_PRESETS : TEXT_PRESETS.map(x => ({ t: x }));
+      const presets = T.presets === 'hl' ? HL_PRESETS : T.presets === 'zone' ? ZONE_PRESETS : T.presets === 'pl' ? PL_PRESETS : TEXT_PRESETS.map(x => ({ t: x }));
       h += '<div class="pp-h">' + esc(t('pbText')) + '</div><div class="pp-text"><input type="text" maxlength="80" data-pp="text" value="' + esc(d.text || '') + '" placeholder="' + esc(t('textPh')) + '"><button type="button" data-pp="clear" aria-label="clear">' + svg('close') + '</button></div>';
       h += '<div class="pp-h">' + esc(t('presets')) + '</div><div class="pp-chips">' + presets.map(p =>
         '<button type="button" data-ptx="' + esc(p.t) + '"' + (p.c ? ' data-pcol="' + p.c + '"' : '') + (p.pc ? ' data-ppc="' + p.pc + '"' : '') + ' class="' + (d.text === p.t ? 'on' : '') + '">' + (p.c ? '<i style="background:' + p.c + '"></i>' : '') + esc(p.t) + '</button>').join('') + '</div>';
@@ -6892,6 +7056,11 @@
       h += '<div class="pp-h">' + esc(t('levelsH')) + '</div><div class="pp-lv">' + (d.lv || []).map((l, i) =>
         '<label class="lv-row"><input type="checkbox" data-lvon="' + i + '"' + (l.on ? ' checked' : '') + '><i style="background:' + fibColor(d, l.v) + '"></i><input type="number" step="0.001" data-lvv="' + i + '" value="' + l.v + '"></label>').join('') +
         '<button type="button" class="lv-add" data-lvadd>' + svg('plus') + esc(t('addLevel')) + '</button></div>';
+      {
+        const steps = fibSteps(d.type, d.purpose);
+        h += '<div class="pp-h">' + esc(t('fibHowH')) + '</div><ol class="fib-steps">' + steps.map(s => '<li>' + esc(tn(s)) + '</li>').join('') + '</ol>';
+        if (d.purpose && FIB_MAP[d.purpose]) h += '<button type="button" class="pp-wide" data-fauto="1">' + svg('autowave') + esc(t('fibAuto')) + '</button>';
+      }
       if (d.purpose && FIB_PURPOSE[d.purpose]) {
         const fp = FIB_PURPOSE[d.purpose];
         h += '<div class="pp-h">' + esc(t('fpurH')) + '</div><div class="pp-guide"><div class="g-row info">' + svg('info') + '<span>' + esc(tn(fp)) + '<br><small>' + esc(t('fpurHow', { h: tn(fp.h) })) + '</small></span></div>';
@@ -6910,7 +7079,7 @@
         const lp = fo.lp || (kind === 'ext' ? 'r' : 'l');
         h += '<div class="pp-h">' + esc(t('foLp')) + '</div><div class="pp-seg">' + ['l', 'c', 'r'].map(k => '<button type="button" data-fol="' + k + '" class="' + (lp === k ? 'on' : '') + '">' + esc(t('lp' + k.toUpperCase())) + '</button>').join('') + '</div>';
         h += '<div class="pp-h">' + esc(t('options')) + '</div><div class="pp-chips">' + opt('price', t('foPrice'), true) + opt('pct', t('foPct'), false) + opt('extL', t('foExtL'), false) + opt('ext', t('foExtR'), false) +
-          opt('fill', t('foFill'), true) + opt('trend', t('foTrend'), true) + (kind === 'retr' ? opt('rev', t('foRev'), false) : '') + '</div>';
+          opt('fill', t('foFill'), true) + opt('trend', t('foTrend'), true) + (kind === 'retr' ? opt('rev', t('foRev'), false) : '') + opt('snap', t('foSnap'), true) + '</div>';
       }
     } else if (D.panel === 'deg') {
       h += degHTML('pp', d);
@@ -6949,7 +7118,15 @@
     const k = b.dataset.pb;
     const panels = ['color', 'text', 'levels', 'deg', 'guide', 'vis', 'tpl'];
     if (k === 'focus') { ST.ewFocus = ST.ewFocus === false; saveState(false); Island.flash('focus', t(ST.ewFocus ? 'efOn' : 'efOff'), { ms: 1200 }); renderProps(); D.ver++; return; }
-    if (k === 'tri') { pushUndo(); d.tl = d.tl === false; if (d.tl) delete d.tl; d.updated = Date.now(); changed(); return; }
+    if (k === 'tri') {
+      pushUndo();
+      const cur = d.tl === false || d.tl === 'off' ? 'off' : d.tl === 'ext' ? 'ext' : 'short';
+      d.tl = cur === 'short' ? 'ext' : cur === 'ext' ? 'off' : 'short';
+      d.updated = Date.now();
+      changed();
+      Island.flash('info', t('triLinesM', { m: t(d.tl === 'off' ? 'triOff' : d.tl === 'ext' ? 'triExt' : 'triShort') }), { ms: 1500 });
+      return;
+    }
     if (k === 'lines') { pushUndo(); d.ln = EW_LINES[(EW_LINES.indexOf(d.ln || 'solid') + 1) % EW_LINES.length]; d.updated = Date.now(); changed(); Island.flash('lines', t('pbLines') + ': ' + t('ln' + d.ln[0].toUpperCase() + d.ln.slice(1)), { ms: 1100 }); return; }
     if (panels.indexOf(k) >= 0) { D.panel = D.panel === k ? null : k; panelUndoKey = ''; renderProps(); if (k === 'text' && D.panel) setTimeout(() => { const i = $('#propPanel input[data-pp="text"]'); if (i && !isPhone()) i.focus(); }, 50); return; }
     if (k === 'close') { D.sel = null; D.panel = null; renderProps(); D.ver++; return; }
@@ -7007,7 +7184,8 @@
       if (ds.pcol) d.color = ds.pcol;
       if (ds.ppc) d.tcol = ds.ppc; else delete d.tcol;
     } else if (ds.pp === 'clear') { propUndo(d); delete d.text; }
-    else if (ds.lvp) { propUndo(d); d.lv = presetLevels(ds.lvp, d.lv); d.purpose = ds.lvp; }
+    else if (ds.lvp) { propUndo(d); d.lv = presetLevels(ds.lvp, d.lv); d.purpose = ds.lvp; ST.fibPre[d.type] = ds.lvp; saveState(false); }
+    else if (ds.fauto) { fibAutoPlace(d.type, d.purpose, d); renderPropPanel(); return; }
     else if (b.hasAttribute('data-lvadd')) {
       propUndo(d);
       const vals = (d.lv || []).map(l => l.v);
@@ -7017,7 +7195,7 @@
     } else if (ds.fo) {
       propUndo(d);
       d.fo = Object.assign({ price: true, pct: false, ext: false, fill: true, rev: false }, d.fo);
-      const def = ds.fo === 'trend' || ds.fo === 'date';
+      const def = ds.fo === 'trend' || ds.fo === 'date' || ds.fo === 'snap';
       d.fo[ds.fo] = !(d.fo[ds.fo] == null ? def : d.fo[ds.fo]);
     } else if (ds.fol) { propUndo(d); d.fo = Object.assign({ price: true, pct: false, ext: false, fill: true, rev: false }, d.fo); d.fo.lp = ds.fol; }
     else if (ds.deg) {
@@ -7324,6 +7502,14 @@
       const row = e.target.closest('[data-tool]');
       if (row) setTool(row.dataset.tool);
     });
+    $('#chartWrap').addEventListener('contextmenu', e => {
+      if (D.creating || D.tool !== 'cursor') {
+        e.preventDefault();
+        if (D.creating) cancelCreate();
+        setTool('cursor');
+        Island.flash('info', t('cancel'), { ms: 900 });
+      }
+    });
     $('#drawHint').addEventListener('click', e => {
       const b = e.target.closest('[data-h]');
       if (!b) return;
@@ -7340,6 +7526,20 @@
         updateHint();
         D.ver++;
       }
+      if (hk === 'fpre') {
+        const tool = D.tool, kind = TOOLS[tool].fib;
+        let mh = '';
+        FIB_GROUPS.forEach(gr => {
+          const list = FIB_PRESETS.filter(p => p.for === kind && p.g === gr.k);
+          if (!list.length) return;
+          mh += '<div class="mm-h">' + esc(t(kind === 'time' ? 'presets' : gr.w)) + '</div>' + list.map(p => {
+            const fp = FIB_PURPOSE[p.id];
+            return '<button type="button" class="mm-r fp-row' + (ST.fibPre[tool] === p.id ? ' on' : '') + '" data-mv="fp:' + p.id + '"><b>' + esc(t(p.w)) + '</b>' + (fp ? '<small>' + esc(tn(fp)) + '</small>' : '') + '</button>';
+          }).join('');
+        });
+        openMini(b, mh, v => { ST.fibPre[tool] = v.slice(3); saveState(false); updateHint(); }, 'wide');
+      }
+      if (hk === 'fauto') fibAutoPlace(D.tool, ST.fibPre[D.tool]);
       if (hk === 'ttpl') {
         const tool = D.tool;
         openMini(b, '<div class="mm-h">' + esc(t('tplPick', { n: t(TOOLS[tool].w) })) + '</div>' + tplCardsHTML(tool, 'data-mv', ST.tdef[tool], 'tt:'), v => {
@@ -8643,6 +8843,7 @@
         const b = e.target.closest('[data-ef]');
         if (!b) return;
         if (b.dataset.ef === 'off') { ST.ewFocus = false; saveState(false); Island.flash('focus', t('efOff'), { ms: 1200 }); }
+        else if (b.dataset.ef.indexOf('w:') === 0 && D.sel) D.efw = { id: D.sel, i: +b.dataset.ef.slice(2) };
         renderEwCard();
         D.ver++;
       });
@@ -8653,6 +8854,11 @@
     const dg = DEG[d.deg] || DEG.int;
     let h = '<div class="ewc-h">' + svg('focus') + '<span><b>' + esc(A.name) + '</b><small>' + esc(tn(dg.nm)) + ' · ' + esc(ewLabels(d.type, d.deg).slice(0, d.pts.length - 1).join(' ')) + '</small></span>' +
       '<button type="button" data-ef="off" title="' + esc(t('efOff')) + '">' + svg('close') + '</button></div>';
+    // which wave's Fibonacci is drawn (tap a wave label on the chart does the same)
+    const wv = efWaveOf(d), labs = ewLabels(d.type, d.deg);
+    const opts = [];
+    for (let i = 1; i < d.pts.length; i++) if (waveFib(d, i)) opts.push(i);
+    if (opts.length) h += '<div class="ewc-fib"><span>' + esc(t('efFibPick')) + '</span>' + opts.map(i => '<button type="button" data-ef="w:' + i + '" class="' + (wv === i ? 'on' : '') + '">' + esc(labs[i - 1] || String(i)) + '</button>').join('') + '</div>';
     if (F.tags.length) h += '<div class="ewc-chips">' + F.tags.map(tg => '<span class="' + (tg.ok ? 'ok' : 'wa') + '">' + esc(tg.txt) + '</span>').join('') + '</div>';
     if (F.inval) h += '<div class="ewc-row bad">' + svg('warn') + '<span>' + esc(t('efInval')) + '</span><b>' + esc(fmtPx(S, F.inval.p)) + '</b></div>';
     if (F.ext) h += '<div class="ewc-row wa">' + svg('info') + '<span>' + esc(t('efExtend')) + '</span><b>' + esc(fmtPx(S, F.ext.p)) + '</b></div>';
@@ -8677,7 +8883,7 @@
       ST.aw.on = !ST.aw.on;
       saveState(false);
       Island.flash('autowave', t(ST.aw.on ? 'awOnMsg' : 'awOffMsg'), { ms: 1400 });
-      if (ST.aw.on) this.run(); else this.res = null;
+      if (ST.aw.on && ST.aw.sys) this.run(); else this.res = null;
       renderTools();
       this.card();
       D.ver++;
@@ -8889,6 +9095,7 @@
       ctx.restore();
     });
   }
+  let awCardKey = '';
   function renderAwCard() {
     let el = $('#awCard');
     const on = ST.tab === 'chart' && ST.aw.on && ST.aw.card !== false;
@@ -8918,11 +9125,15 @@
     const S = SYM[ST.symbol];
     const R = AW.res;
     const sz = ST.aw.size;
-    let h = '<div class="awc-h">' + svg('autowave') + '<b>' + esc(t('awBtn')) + '</b>' +
+    let h = '<div class="awc-h">' + svg('autowave') + '<b>' + esc(t('awBtn2')) + '</b>' +
       '<button type="button" data-aw="hide" title="' + esc(t('awHide')) + '">' + svg('chev') + '</button>' +
       '<button type="button" data-aw="off" title="' + esc(t('awOffMsg')) + '">' + svg('close') + '</button></div>';
-    h += '<div class="awc-seg">' + [['both', t('awBoth')], ['big', t('awBig')], ['small', t('awSmall')]].map(([k, w]) => '<button type="button" data-aw="size:' + k + '" class="' + (sz === k ? 'on' : '') + '">' + esc(w) + '</button>').join('') + '</div>';
+    // version 3.2: first what the owner's own counts point to, then (if wanted) the system's own count
+    h += mineCardHTML();
+    h += '<button type="button" class="awc-sys' + (ST.aw.sys ? ' on' : '') + '" data-aw="sys">' + svg(ST.aw.sys ? 'check' : 'plus') + esc(t('awSysOn')) + '</button>';
+    if (ST.aw.sys) h += '<div class="awc-seg">' + [['both', t('awBoth')], ['big', t('awBig')], ['small', t('awSmall')]].map(([k, w]) => '<button type="button" data-aw="size:' + k + '" class="' + (sz === k ? 'on' : '') + '">' + esc(w) + '</button>').join('') + '</div>';
     ['big', 'small'].forEach(k => {
+      if (!ST.aw.sys) return;
       if (sz !== 'both' && sz !== k) return;
       const L = R && R[k] ? R[k].list : [];
       h += '<div class="awc-sec"><div class="awc-t"><i class="' + k + '"></i>' + esc(t(k === 'big' ? 'awBig' : 'awSmall')) + '</div>';
@@ -8953,6 +9164,9 @@
     if (v[0] === 'off') { AW.toggle(); return; }
     if (v[0] === 'hide') { ST.aw.card = false; saveState(false); renderAwCard(); return; }
     if (v[0] === 'size') { ST.aw.size = v[1]; saveState(false); }
+    else if (v[0] === 'sys') { ST.aw.sys = !ST.aw.sys; saveState(false); if (ST.aw.sys) AW.run(); }
+    else if (v[0] === 'pin') { const d = findD(v[1]); if (d) { pushUndo(); d.pin = !d.pin; if (!d.pin) delete d.pin; d.updated = Date.now(); changed(); } }
+    else if (v[0] === 'show') { const d = findD(v[1]); if (d) { D.sel = d.id; D.lastEw = d.id; D.panel = null; renderProps(); } }
     else if (v[0] === 'pick') AW.pick[v[1]] = +v[2];
     else if (v[0] === 'save') {
       const r = AW.res && AW.res[v[1]] && AW.res[v[1]].list[AW.pick[v[1]]];
@@ -8972,6 +9186,381 @@
     }
     renderAwCard();
     D.ver++;
+  }
+
+  /* ===================================================================
+     9d. VERSION 3.2 — targets from the owner's own counts (zones, invalidation, rule warnings, the swings inside each
+         wave, pins) · Fibonacci of a picked wave in focus mode · Fibonacci placed from a count / snapped to highs-lows ·
+         the price scale can never be left off the candles
+     =================================================================== */
+  function lastPx() { return bars.length ? bars[bars.length - 1].close : NaN; }
+  function barAt(tm) {
+    // the bar that starts at (or just before) this time
+    let lo = 0, hi = times.length - 1;
+    if (hi < 0) return -1;
+    if (tm <= times[0]) return 0;
+    if (tm >= times[hi]) return hi;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (times[m] <= tm) lo = m; else hi = m; }
+    return lo;
+  }
+
+  // ---------- what comes next for one of the owner's counts ----------
+  function pjFacts(d) {
+    const p = d.pts.map(x => x.p), n = p.length;
+    const kind = TOOLS[d.type].ew;
+    const dir = p[1] >= p[0] ? 1 : -1;
+    const L = i => Math.abs(p[i] - p[i - 1]);
+    const zones = [], lines = [];
+    let inval = null, brkUp = dir === -1; // brkUp: the count breaks when price goes ABOVE the invalidation
+    const Z = (a, b, w, main) => zones.push({ a, b, w, main: !!main });
+    if (kind === 'imp') {
+      if (n === 2) { Z(p[1] - dir * 0.5 * L(1), p[1] - dir * 0.618 * L(1), 'pjW2', 1); inval = p[0]; }
+      else if (n === 3) { Z(p[2] + dir * 1.618 * L(1), p[2] + dir * 2.618 * L(1), 'pjW3', 1); inval = p[0]; }
+      else if (n === 4) { Z(p[3] - dir * 0.236 * L(3), p[3] - dir * 0.382 * L(3), 'pjW4', 1); inval = p[1]; }
+      else if (n === 5) {
+        Z(p[4] + dir * L(1), p[4] + dir * 0.618 * Math.abs(p[3] - p[0]), 'pjW5', 1);
+        if (L(3) < L(1)) lines.push({ p: p[4] + dir * L(3), w: 'pjCap5' });
+        inval = p[1];
+      } else if (n >= 6) { const len = p[5] - p[0]; Z(p[5] - len * 0.382, p[5] - len * 0.618, 'pjAfter', 1); }
+    } else if (kind === 'abc') {
+      if (n === 2) { Z(p[1] - dir * 0.5 * L(1), p[1] - dir * 0.618 * L(1), 'pjB', 1); inval = p[0]; }
+      else if (n === 3) { Z(p[2] + dir * L(1), p[2] + dir * 1.618 * L(1), 'pjC', 1); if (L(2) < L(1)) inval = p[0]; }
+      else if (n >= 4) { const len = p[0] - p[3]; Z(p[3] + len * 0.618, p[3] + len, 'pjAfterC', 1); }
+    } else if (kind === 'tri') {
+      if (n >= 2 && n < 6) {
+        const nd = p[n - 1] >= p[n - 2] ? -1 : 1; // the next leg turns back
+        Z(p[n - 1] + nd * 0.618 * L(n - 1), p[n - 1] + nd * 0.786 * L(n - 1), 'pjTri', 1);
+        if (n >= 3) { inval = p[n - 2]; brkUp = nd === 1; }
+      } else if (n >= 6) {
+        const td = p[1] >= p[0] ? -1 : 1; // the thrust goes the way leg B went
+        Z(p[5] + td * 0.75 * L(1), p[5] + td * 1.25 * L(1), 'pjThrust', 1);
+      }
+    } else {
+      // W-X-Y (and W-X-Y-X-Z)
+      if (n === 2) Z(p[1] - dir * 0.5 * L(1), p[1] - dir * 0.786 * L(1), 'pjX', 1);
+      else if (n === 3) Z(p[2] + dir * 0.618 * L(1), p[2] + dir * L(1), 'pjY', 1);
+      else if (n === 4 && d.type === 'ewwxyxz') Z(p[3] - dir * 0.5 * L(3), p[3] - dir * 0.786 * L(3), 'pjX', 1);
+      else if (n === 5) Z(p[4] + dir * 0.618 * L(1), p[4] + dir * L(1), 'pjZ', 1);
+      else { const len = p[0] - p[n - 1]; Z(p[n - 1] + len * 0.618, p[n - 1] + len, 'pjAfterC', 1); }
+    }
+    const A = ewAnalyze(d);
+    const warn = A.rows.filter(r => r.cls === 'bad').map(r => r.txt);
+    const px = lastPx();
+    const broke = inval != null && isFinite(px) && (brkUp ? px > inval : px < inval);
+    const z = zones.find(q => q.main) || zones[0];
+    let dist = null, inZone = false;
+    if (z && isFinite(px)) {
+      const lo = Math.min(z.a, z.b), hi = Math.max(z.a, z.b);
+      if (px >= lo && px <= hi) inZone = true;
+      else dist = Math.min(Math.abs(px - lo), Math.abs(px - hi)) / px * 100;
+    }
+    const labs = ewLabels(d.type, d.deg);
+    return { kind, n, zones, lines, inval, broke, warn, inZone, dist, name: A.name, next: labs[n - 1] || '', labs };
+  }
+  // the swings inside each wave of a count (a sub-wave = a move of at least ~18% of the wave)
+  function innerLegs(ia, ib, pa, pb) {
+    const dir = pb >= pa ? 1 : -1;
+    const R = Math.abs(pb - pa) * 0.18;
+    let legs = 1, cur = dir, ext = pa;
+    for (let i = ia + 1; i <= ib; i++) {
+      const hi = bars[i].high, lo = bars[i].low;
+      if (cur === 1) { if (hi > ext) ext = hi; else if (ext - lo >= R) { legs++; cur = -1; ext = lo; } }
+      else { if (lo < ext) ext = lo; else if (hi - ext >= R) { legs++; cur = 1; ext = hi; } }
+    }
+    return legs;
+  }
+  function innerCheck(d) {
+    const kind = TOOLS[d.type].ew;
+    const labs = ewLabels(d.type, d.deg);
+    const out = [];
+    for (let i = 1; i < d.pts.length; i++) {
+      const a = d.pts[i - 1], b = d.pts[i];
+      const ia = barAt(Math.min(a.t, b.t)), ib = barAt(Math.max(a.t, b.t));
+      const w = labs[i - 1] || String(i);
+      // what kind of wave this is: 5 = motive, 3 = corrective, 0 = could be either (wave A)
+      const exp = kind === 'imp' ? (i % 2 ? 5 : 3) : kind === 'abc' ? (i === 1 ? 0 : i === 2 ? 3 : 5) : 3;
+      if (ia < 0 || ib - ia < 6) { out.push({ cls: 'info', txt: t('awInnerFew', { w }) }); continue; }
+      const n = innerLegs(ia, ib, a.p, b.p);
+      if (n <= 1) out.push({ cls: 'info', txt: t('awInner1', { w }) });
+      else if (exp === 5) out.push(n >= 5 ? { cls: 'ok', txt: t('awInner5', { w, n }) } : { cls: 'wa', txt: t('awInnerOdd5', { w, n }) });
+      else if (exp === 3) out.push(n === 3 ? { cls: 'ok', txt: t('awInner3', { w, n }) } : n >= 5 ? { cls: 'wa', txt: t('awInnerOdd3', { w, n }) } : { cls: 'info', txt: t('awInner3', { w, n }) });
+      else out.push({ cls: 'ok', txt: (n >= 5 ? t('awInner5', { w, n }) : t('awInner3', { w, n })) });
+    }
+    return out;
+  }
+  function myCounts() {
+    return dList().filter(d => TOOLS[d.type] && TOOLS[d.type].ew && visibleD(d) && d.pts.length >= 2).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  }
+  // the target zone(s) of a count, drawn ahead of its last point
+  function drawProjection(d, g) {
+    const F = pjFacts(d);
+    if (!F.zones.length && F.inval == null) return;
+    const S = SYM[ST.symbol];
+    const P = d.pts.map(pt => toXY(pt, g));
+    const last = P[P.length - 1];
+    if (!isFinite(last.x)) return;
+    const span = Math.max(60, last.x - P[0].x);
+    const col0 = colorOf(d);
+    const col = isHex(col0) ? col0 : '#a78bfa';
+    const xa = Math.min(g.w - 40, last.x + 10), xb = Math.min(g.w - 2, last.x + Math.max(130, span * 0.45));
+    ctx.save();
+    ctx.setLineDash([]);
+    F.zones.forEach(z => {
+      const ya = Yp(z.a), yb = Yp(z.b);
+      if (!isFinite(ya) || !isFinite(yb)) return;
+      const y0 = Math.min(ya, yb), h = Math.max(2, Math.abs(yb - ya));
+      const gr = ctx.createLinearGradient(xa, 0, xb, 0);
+      gr.addColorStop(0, rgba(col, 0.04));
+      gr.addColorStop(1, rgba(col, 0.2));
+      ctx.fillStyle = gr;
+      roundRect(xa, y0, xb - xa, h, 4);
+      ctx.fill();
+      ctx.strokeStyle = rgba(col, 0.75);
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // the middle of the zone
+      ctx.strokeStyle = rgba(col, 0.5);
+      seg({ x: xa, y: y0 + h / 2 }, { x: xb, y: y0 + h / 2 });
+      tag(t(z.w), xb - 2, y0 - 11, inkC(col), 'right');
+      tag(fmtPx(S, Math.max(z.a, z.b)) + ' – ' + fmtPx(S, Math.min(z.a, z.b)), xb - 2, y0 + h + 11, inkC(col), 'right');
+    });
+    F.lines.forEach(l => {
+      const y = Yp(l.p);
+      if (!isFinite(y)) return;
+      ctx.strokeStyle = 'rgba(245,185,66,.85)';
+      ctx.setLineDash([3, 3]);
+      seg({ x: xa, y }, { x: xb, y });
+      ctx.setLineDash([]);
+      tag(t(l.w + 's'), xb - 2, y - 11, '#f5b942', 'right');
+    });
+    if (F.inval != null) {
+      const y = Yp(F.inval);
+      if (isFinite(y)) {
+        ctx.strokeStyle = rgba(DN, 0.9);
+        ctx.setLineDash([2, 4]);
+        seg({ x: last.x, y }, { x: xb, y });
+        ctx.setLineDash([]);
+        tag(t('pjInv') + ' ' + fmtPx(S, F.inval), xb - 2, y + 12, F.broke ? '#ff4d5e' : '#ff7b86', 'right');
+      }
+    }
+    // a small pin mark when the count is pinned
+    if (d.pin) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(xa + 6, (Yp(F.zones[0] ? F.zones[0].a : F.inval) || 0) - 4, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawProjections(g, dim) {
+    const list = myCounts().filter(d => d.pin || (ST.aw.on && ST.aw.mine !== false));
+    if (!list.length) return;
+    if (dim) ctx.globalAlpha = 0.3;
+    list.slice(0, 6).forEach(d => drawProjection(d, g));
+    ctx.globalAlpha = 1;
+  }
+  function mineCardHTML() {
+    const S = SYM[ST.symbol];
+    const list = myCounts().slice(0, 4);
+    let h = '<div class="awc-sec mine"><div class="awc-t"><i class="mine"></i>' + esc(t('awMine')) + '</div>';
+    if (!list.length) return h + '<div class="awc-none">' + esc(t('awMineNone')) + '</div></div>';
+    list.forEach(d => {
+      const F = pjFacts(d);
+      const dg = DEG[d.deg] || DEG.int;
+      const z = F.zones.find(q => q.main) || F.zones[0];
+      h += '<div class="awm"><div class="awm-h"><i style="background:' + dg.col + '"></i><b>' + esc(F.name) + '</b><small>' + esc(tn(dg.nm)) + ' · ' + esc(F.labs.slice(0, F.n - 1).join(' ')) + '</small></div>';
+      if (F.next) h += '<div class="awm-s">' + esc(t('awNow')) + ': ' + esc(t('awWait')) + ' <b>' + esc(F.next) + '</b></div>';
+      if (z) {
+        h += '<div class="awm-z"><span>' + esc(t(z.w)) + '</span><b>' + esc(fmtPx(S, Math.max(z.a, z.b)) + ' – ' + fmtPx(S, Math.min(z.a, z.b))) + '</b>' +
+          (F.inZone ? '<em class="ok">' + esc(t('awInZone')) + '</em>' : F.dist != null ? '<em>' + esc(t('awDist', { p: F.dist.toFixed(2) + '%' })) + '</em>' : '') + '</div>';
+      }
+      if (F.inval != null) h += '<div class="awm-r ' + (F.broke ? 'bad' : 'iv') + '">' + svg('warn') + '<span>' + esc(F.broke ? t('awBroke', { px: fmtPx(S, lastPx()), iv: fmtPx(S, F.inval) }) : t('pjInv') + ' ' + fmtPx(S, F.inval)) + '</span></div>';
+      F.lines.forEach(l => { h += '<div class="awm-r wa">' + svg('info') + '<span>' + esc(t(l.w)) + ' · ' + esc(fmtPx(S, l.p)) + '</span></div>'; });
+      F.warn.forEach(w => { h += '<div class="awm-r bad">' + svg('warn') + '<span>' + esc(t('awWarn')) + ': ' + esc(w) + '</span></div>'; });
+      const inner = innerCheck(d);
+      if (inner.length) h += '<div class="awm-in"><div class="awm-it">' + esc(t('awInner')) + '</div>' + inner.map(r => '<span class="' + r.cls + '">' + esc(r.txt) + '</span>').join('') + '</div>';
+      h += '<div class="awm-b"><button type="button" data-aw="pin:' + d.id + '" class="' + (d.pin ? 'on' : '') + '">' + svg('pin') + esc(d.pin ? t('awPinned') : t('awPin')) + '</button>' +
+        '<button type="button" data-aw="show:' + d.id + '">' + svg('focus') + esc(t('awShowOnChart')) + '</button></div></div>';
+    });
+    return h + '</div>';
+  }
+
+  // ---------- focus mode: the Fibonacci of one wave of the picked count ----------
+  function efWaveOf(d) {
+    const n = d.pts.length;
+    const w = D.efw && D.efw.id === d.id ? D.efw.i : n - 1;
+    return clamp(w, 1, n - 1);
+  }
+  function waveFib(d, i) {
+    const p = d.pts.map(x => x.p);
+    const kind = TOOLS[d.type].ew;
+    const R = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+    if (i < 2 && !(kind === 'imp' && i === 1)) return null;
+    if (kind === 'imp') {
+      if (i === 1) return null;
+      if (i % 2 === 0) return { k: 'r', a: i - 2, b: i - 1, lv: R };
+      if (i === 3) return { k: 'e', ra: 0, rb: 1, base: 2, lv: [1, 1.618, 2.618], ref: 'W1' };
+      return { k: 'e', ra: 0, rb: 1, base: 4, lv: [0.618, 1, 1.618], ref: 'W1' };
+    }
+    if (kind === 'abc') return i === 2 ? { k: 'r', a: 0, b: 1, lv: R } : { k: 'e', ra: 0, rb: 1, base: 2, lv: [0.618, 1, 1.272, 1.618], ref: 'A' };
+    if (kind === 'tri') return { k: 'r', a: i - 2, b: i - 1, lv: [0, 0.5, 0.618, 0.786, 1] };
+    if (i % 2 === 0) return { k: 'r', a: i - 2, b: i - 1, lv: R };
+    return { k: 'e', ra: 0, rb: 1, base: i - 1, lv: [0.618, 1, 1.618], ref: 'W' };
+    void p;
+  }
+  function drawWaveFib(d, g) {
+    const i = efWaveOf(d);
+    const F = waveFib(d, i);
+    if (!F) return;
+    const S = SYM[ST.symbol];
+    const P = d.pts.map(pt => toXY(pt, g));
+    const p = d.pts.map(x => x.p);
+    const labs = ewLabels(d.type, d.deg);
+    ctx.save();
+    ctx.setLineDash([]);
+    let x0, x1, levels, actual, actualTxt;
+    if (F.k === 'r') {
+      const a = p[F.a], b = p[F.b];
+      x0 = P[F.a].x;
+      x1 = Math.min(g.w - 4, P[i].x + 60);
+      levels = F.lv.map(v => ({ v, pr: b + (a - b) * v, txt: (v * 100).toFixed(1).replace('.0', '') + '%' }));
+      actual = Math.abs(p[i] - b) / Math.abs(a - b);
+      actualTxt = (labs[i - 1] || '') + ' = ' + (actual * 100).toFixed(1) + '%';
+    } else {
+      const ref = p[F.rb] - p[F.ra], base = p[F.base];
+      x0 = P[F.base].x;
+      x1 = Math.min(g.w - 4, Math.max(P[i].x, x0) + 60);
+      levels = F.lv.map(v => ({ v, pr: base + ref * v, txt: (v * 100).toFixed(1).replace('.0', '') + '% ' + F.ref }));
+      actual = Math.abs(p[i] - base) / Math.abs(ref);
+      actualTxt = (labs[i - 1] || '') + ' = ' + actual.toFixed(2) + '× ' + F.ref;
+    }
+    // the golden pocket (50–61.8%) softly filled
+    const gp = levels.filter(l => l.v === 0.5 || l.v === 0.618);
+    if (gp.length === 2) {
+      const ya = Yp(gp[0].pr), yb = Yp(gp[1].pr);
+      ctx.fillStyle = PAPER ? 'rgba(200,150,20,.1)' : 'rgba(245,185,66,.09)';
+      ctx.fillRect(x0, Math.min(ya, yb), x1 - x0, Math.abs(yb - ya));
+    }
+    levels.forEach(l => {
+      const y = Yp(l.pr);
+      if (!isFinite(y)) return;
+      const c = FIB_COL[l.v] || '#9aa4b5';
+      const edge = l.v === 0 || l.v === 1;
+      ctx.strokeStyle = rgba(inkC(c), edge ? 0.95 : 0.7);
+      ctx.lineWidth = edge ? 1.2 : 1;
+      ctx.setLineDash(edge ? [] : [6, 4]);
+      seg({ x: x0, y }, { x: x1, y });
+      ctx.setLineDash([]);
+      ctx.font = '600 10px ' + FONT;
+      haloText(l.txt + '  ' + fmtPx(S, l.pr), x1 + 4 > g.w - 90 ? x1 - 4 : x1 + 4, y, inkC(c), x1 + 4 > g.w - 90 ? 'right' : 'left', '600 10px ' + FONT);
+    });
+    // the measured wave as a thin diagonal
+    ctx.strokeStyle = 'rgba(200,210,230,.45)';
+    ctx.setLineDash([3, 4]);
+    if (F.k === 'r') seg(P[F.a], P[F.b]); else seg(P[F.ra], P[F.rb]);
+    ctx.setLineDash([]);
+    // where the wave really ended
+    const q = P[i];
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = colorOf(d) || '#a78bfa';
+    ctx.stroke();
+    fxPill(actualTxt, q.x + 10, q.y, isHex(colorOf(d)) ? colorOf(d) : '#a78bfa', 'glass', 'left', 10.5);
+    ctx.restore();
+  }
+
+  // ---------- Fibonacci from a count, and prices snapped to the bar highs / lows ----------
+  function countFor(kind) {
+    const want = { imp: ['ew5'], abc: ['ewabc'], tri: ['ewtri'], wxy: ['ewwxy', 'ewwxyxz'], any: ['ew5', 'ewabc', 'ewtri', 'ewwxy', 'ewwxyxz'] }[kind] || [];
+    const list = dList().filter(d => want.indexOf(d.type) >= 0 && visibleD(d));
+    if (D.lastEw) { const d = list.find(x => x.id === D.lastEw); if (d) return d; }
+    list.sort((a, b) => (b.updated || 0) - (a.updated || 0));
+    return list[0] || null;
+  }
+  function fibPtsFromCount(type, purpose) {
+    const m = FIB_MAP[purpose];
+    if (!m) return null;
+    const d = countFor(m.k);
+    if (!d) return null;
+    const n = d.pts.length;
+    const idx = m.i.map(i => (i < 0 ? n + i : i));
+    if (idx.some(i => i < 0 || i >= n)) return null;
+    if (TOOLS[type].fib !== 'time' && idx.length !== (TOOLS[type].fib === 'ext' ? 3 : 2)) return null;
+    return { pts: idx.map(i => ({ t: d.pts[i].t, p: d.pts[i].p })), src: d };
+  }
+  function fibAutoPlace(type, purpose, d) {
+    const r = fibPtsFromCount(type, purpose);
+    if (!r) { Island.flash('info', t('fibAutoNone'), { ms: 2400 }); return false; }
+    pushUndo();
+    if (d) {
+      d.pts = r.pts;
+      d.updated = Date.now();
+    } else {
+      d = newDrawing(type, r.pts);
+      d.purpose = purpose;
+      d.lv = presetLevels(purpose, defLevels(TOOLS[type].fib));
+      dList().push(d);
+    }
+    D.sel = d.id;
+    setTool('cursor');
+    changed();
+    Island.flash('check', t('fibAutoDone', { n: t((FIB_PRESETS.find(p => p.id === purpose) || {}).w || TOOLS[type].w) }), { ms: 1800 });
+    return true;
+  }
+  // keep where the points were put in time, move their prices onto the swing high / low of those bars
+  function fibSnap(d) {
+    const T = TOOLS[d.type];
+    if (!T || !T.fib || T.fib === 'time' || (d.fo && d.fo.snap === false) || !bars.length) return;
+    const up = d.pts[1].p >= d.pts[0].p;
+    d.pts.forEach((pt, k) => {
+      // the candle nearest to where the point was put (it lands on that candle's middle)
+      const l = lOf(pt.t);
+      if (!isFinite(l) || l < -0.5 || l > bars.length - 0.5) return;
+      const b = bars[clamp(Math.round(l), 0, bars.length - 1)];
+      const wantHigh = (k % 2 === 1) === up; // 0: start, 1: end, 2: start of the next move
+      pt.t = b.time;
+      pt.p = wantHigh ? b.high : b.low;
+    });
+  }
+
+  // ---------- the price scale can never be left off the candles ----------
+  const ScaleGuard = {
+    at: 0,
+    check() {
+      const now = performance.now();
+      if (now - this.at < 600 || !chart || !bars.length || ST.scale.auto) return;
+      this.at = now;
+      let r = null, vr = null;
+      try { r = mainS.priceScale().getVisibleRange(); vr = chart.timeScale().getVisibleLogicalRange(); } catch (e) { return; }
+      if (!r || !vr) return;
+      const a = clamp(Math.floor(vr.from), 0, bars.length - 1), b = clamp(Math.ceil(vr.to), 0, bars.length - 1);
+      let lo = Infinity, hi = -Infinity;
+      for (let i = a; i <= b; i++) { if (bars[i].low < lo) lo = bars[i].low; if (bars[i].high > hi) hi = bars[i].high; }
+      if (!isFinite(lo)) return;
+      // nothing of the candles on screen any more → back to auto scale
+      if (r.to < lo || r.from > hi) {
+        ST.scale.auto = true;
+        applyScale();
+        syncScaleBtns();
+        saveState(false);
+        Island.flash('info', t('scaleBack'), { ms: 1800 });
+      }
+    }
+  };
+  // a new market / timeframe always starts with every pane on auto scale (a stretched scale from the last market
+  // made the new chart look empty)
+  function resetPaneScales() {
+    try {
+      ST.scale.auto = true;
+      applyScale();
+      Object.keys(indInst).forEach(k => ((indInst[k] && indInst[k].series) || []).forEach(s => { try { s.priceScale().applyOptions({ autoScale: true }); } catch (e) { /* ignore */ } }));
+      syncScaleBtns();
+    } catch (e) { /* ignore */ }
   }
 
   /* ===================================================================
@@ -9071,6 +9660,8 @@
       aw: () => AW, awRun: () => { AW.run(); return AW.res; }, stocks: () => STK, focus: id => { const d = findD(id); return d ? ewFocusFacts(d) : null; },
       island: () => ({ di: IslandFx.di, mode: Island.mode }), hist: () => HIST,
       snapAt: (x, y, mode) => { const g = G(); return g ? snap(x, y, g, mode) : null; },
+      pj: id => { const d = findD(id); return d ? Object.assign(pjFacts(d), { inner: innerCheck(d) }) : null; },
+      fibFrom: (type, purpose) => fibPtsFromCount(type, purpose),
       xy: (tm, p) => { const g = G(); return g ? toXY({ t: tm, p }, g) : null; }
     };
   }

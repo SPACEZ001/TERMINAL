@@ -130,7 +130,8 @@ only when she says yes ("สำรอง") refresh the full mirror
 (needs the Documents folder connected). The daily 🚀 automation also runs it.
 
 **Always mask credentials in shell output:** pipe anything that could print the
-remote URL through `sed 's/github_pat_[A-Za-z0-9_]*/***/g'`.
+remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]*/***/g'` (the remote holds a classic
+`ghp_` token, so the old `github_pat_` pattern alone did not hide it).
 
 ## Added 2026-11-07
 
@@ -620,3 +621,12 @@ remote URL through `sed 's/github_pat_[A-Za-z0-9_]*/***/g'`.
   (localStorage `spz.cert.co`, not sent to the certificate server); class `.pr-cert.co2`.
 - **Student evaluation (part-49):** new option `parSign` = parent / guardian signature line (`.pr-ev-signs.three` when the student
   line is on too).
+
+## Added 2026-11-29
+
+- **SPACEZ Chart app lives in `chart/`** → https://spacez001.github.io/TERMINAL/chart/ (TradingView-style chart with Elliott
+  Wave tools, own PWA: `chart/index.html`, `app.js`, `styles.css`, `sw.js`, `manifest.json`, `icons/`, `vendor/`). The **source is on
+  the Mac** in `~/Documents/📈 SPACEZ CHART (แอปวิเคราะห์กราฟ)` (its own CLAUDE.md / README / WORK_LOG); `chart/` is only a copy —
+  edit there, copy the files here, `git add chart` (do not `git add -A`), commit, push. Its service worker uses the cache prefix
+  `spacez-chart-` because this site's `sw.js` deletes every other `spz-…` cache. It reads `data/market_lite.json` / `market.json`
+  for stock closes (same origin). No keys in it: OANDA / other paid feeds go through a Cloudflare Worker secret. Version 3.2.0.
