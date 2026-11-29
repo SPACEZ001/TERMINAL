@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.2.0';
+  const APP_VERSION = '3.3.0';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -1399,6 +1399,8 @@
       ewFocus: true, aw: { on: false, size: 'both', card: true }, clock: 'both', dfmt: 'local', stk: {},
       // version 3.2
       keepDraw: false, fibPre: { fib: 'basic', fibext: 'w3t', fibtime: 'tseq' },
+      // version 3.3: hugging the iPhone Dynamic Island is now a choice (off: the capsule sits under the status bar)
+      diHug: false,
       savedAt: 0
     };
   }
@@ -1463,8 +1465,9 @@
       }
       // version 3.1 preferences
       d.ewFocus = s.ewFocus !== false;
-      if (s.aw && typeof s.aw === 'object') d.aw = { on: !!s.aw.on, size: ['both', 'big', 'small'].indexOf(s.aw.size) >= 0 ? s.aw.size : 'both', card: s.aw.card !== false, sys: !!s.aw.sys, mine: s.aw.mine !== false };
+      if (s.aw && typeof s.aw === 'object') d.aw = { on: !!s.aw.on, size: ['both', 'big', 'small'].indexOf(s.aw.size) >= 0 ? s.aw.size : 'both', card: s.aw.card !== false, sys: !!s.aw.sys, mine: s.aw.mine !== false, lead: typeof s.aw.lead === 'string' ? s.aw.lead : '' };
       d.keepDraw = !!s.keepDraw;
+      d.diHug = s.diHug === true;
       if (s.fibPre && typeof s.fibPre === 'object') ['fib', 'fibext', 'fibtime'].forEach(k => { const p = FIB_PRESETS.find(x => x.id === s.fibPre[k]); if (p && p.for === TOOLS[k].fib) d.fibPre[k] = p.id; });
       if (['off', 'time', 'both'].indexOf(s.clock) >= 0) d.clock = s.clock;
       if (s.dfmt === 'iso' || s.dfmt === 'local') d.dfmt = s.dfmt;
@@ -6413,6 +6416,7 @@
       ['off', 'time', 'both'].map(k => chip('data-clk', k, ST.clock === k, esc(t(k === 'off' ? 'clkOff' : k === 'time' ? 'clkTime' : 'clkBoth')))).join('') + '</div>' +
       '<div class="set-h sub">' + esc(t('dfH')) + '</div><div class="chips2">' + chip('data-dfmt', 'local', ST.dfmt !== 'iso', esc(t('dfLocal'))) + chip('data-dfmt', 'iso', ST.dfmt === 'iso', esc(t('dfIso'))) + '</div></div>';
     h += '<div class="set-sec">' + tg('ewGuide', ST.ewGuide, t('ewGuideAll')) + tg('ewFocus', ST.ewFocus !== false, t('efFocusSet')) + '</div>';
+    if (/iPhone/.test(navigator.userAgent) || /[?&]di=1/.test(location.search)) h += '<div class="set-sec">' + tg('diHug', !!ST.diHug, t('diHugSet')) + '<div class="pp-note">' + esc(t('diHugNote')) + '</div></div>';
     h += '<button type="button" class="set-reset" data-lreset>' + esc(t('lookReset')) + '</button>';
     h += '<a class="attrib" href="https://www.tradingview.com/" target="_blank" rel="noopener">' + esc(t('attrib')) + '</a>';
     $('#setBody').innerHTML = h;
@@ -6450,6 +6454,7 @@
       else if (k === 'ewGuide') { ST.ewGuide = !ST.ewGuide; saveState(false); D.ver++; }
       else if (k === 'ewFocus') { ST.ewFocus = ST.ewFocus === false; saveState(false); D.ver++; }
       else if (k === 'countdown') { ST.countdown = !ST.countdown; saveState(false); D.ver++; }
+      else if (k === 'diHug') { ST.diHug = !ST.diHug; saveState(false); IslandFx.detect(); Island.fit(); }
       else if (k.indexOf('leg:') === 0) { const lk = k.slice(4); ST.leg[lk] = !ST.leg[lk]; saveState(false); renderLegend(); }
       else { ST.look[k] = !ST.look[k]; lookChanged(false); }
       renderSettings();
@@ -8596,7 +8601,9 @@
       } catch (e) { top = 0; }
       const force = /[?&]di=1/.test(location.search);
       const iphone = /iPhone/.test(navigator.userAgent);
-      this.di = force || (iphone && isStandalone() && top >= 51 && window.innerWidth <= 500);
+      // version 3.3: off unless chosen in Settings — touches on the real island go to iOS, not to the page, so a capsule
+      // hugging it was hard to tap; by default the capsule sits under the status bar like other apps
+      this.di = force || (!!ST.diHug && iphone && isStandalone() && top >= 51 && window.innerWidth <= 500);
       const app = $('#app');
       app.classList.toggle('di', this.di);
       if (this.di) {
@@ -9125,11 +9132,13 @@
     const S = SYM[ST.symbol];
     const R = AW.res;
     const sz = ST.aw.size;
-    let h = '<div class="awc-h">' + svg('autowave') + '<b>' + esc(t('awBtn2')) + '</b>' +
+    let h = '<div class="awc-h">' + svg('autowave') + '<b>' + esc(t('awBtn3')) + '</b>' +
       '<button type="button" data-aw="hide" title="' + esc(t('awHide')) + '">' + svg('chev') + '</button>' +
       '<button type="button" data-aw="off" title="' + esc(t('awOffMsg')) + '">' + svg('close') + '</button></div>';
     // version 3.2: first what the owner's own counts point to, then (if wanted) the system's own count
-    h += mineCardHTML();
+    // version 3.3: the main count's levels, then the check of the whole structure (every degree)
+    const T3 = stBuild();
+    h += leadCardHTML(T3, stLead(T3)) + treeHTML(T3);
     h += '<button type="button" class="awc-sys' + (ST.aw.sys ? ' on' : '') + '" data-aw="sys">' + svg(ST.aw.sys ? 'check' : 'plus') + esc(t('awSysOn')) + '</button>';
     if (ST.aw.sys) h += '<div class="awc-seg">' + [['both', t('awBoth')], ['big', t('awBig')], ['small', t('awSmall')]].map(([k, w]) => '<button type="button" data-aw="size:' + k + '" class="' + (sz === k ? 'on' : '') + '">' + esc(w) + '</button>').join('') + '</div>';
     ['big', 'small'].forEach(k => {
@@ -9165,6 +9174,13 @@
     if (v[0] === 'hide') { ST.aw.card = false; saveState(false); renderAwCard(); return; }
     if (v[0] === 'size') { ST.aw.size = v[1]; saveState(false); }
     else if (v[0] === 'sys') { ST.aw.sys = !ST.aw.sys; saveState(false); if (ST.aw.sys) AW.run(); }
+    else if (v[0] === 'lead') {
+      const T3 = stBuild(), ids = T3.roots.map(n => n.id), cur = stLead(T3);
+      if (!ST.aw.lead) ST.aw.lead = ids.length > 1 ? ids[(ids.indexOf(cur ? cur.id : '') + 1) % ids.length] : '';
+      else { const i = ids.indexOf(ST.aw.lead); ST.aw.lead = i < 0 || i + 1 >= ids.length ? '' : ids[i + 1]; }
+      if (ST.aw.lead && cur && ST.aw.lead === cur.id && ids.length > 1) ST.aw.lead = ids[(ids.indexOf(cur.id) + 1) % ids.length];
+      saveState(false);
+    }
     else if (v[0] === 'pin') { const d = findD(v[1]); if (d) { pushUndo(); d.pin = !d.pin; if (!d.pin) delete d.pin; d.updated = Date.now(); changed(); } }
     else if (v[0] === 'show') { const d = findD(v[1]); if (d) { D.sel = d.id; D.lastEw = d.id; D.panel = null; renderProps(); } }
     else if (v[0] === 'pick') AW.pick[v[1]] = +v[2];
@@ -9293,6 +9309,10 @@
   }
   // the target zone(s) of a count, drawn ahead of its last point
   function drawProjection(d, g) {
+    const nd = stBuild().nodes.find(n => n.id === d.id);
+    if (nd) drawTargets([nd], g);
+  }
+  function drawProjection32(d, g) {
     const F = pjFacts(d);
     if (!F.zones.length && F.inval == null) return;
     const S = SYM[ST.symbol];
@@ -9354,12 +9374,15 @@
     }
     ctx.restore();
   }
+  // version 3.3: only the main count (assistant on) + pinned counts, one clean set of bands; in focus mode only the
+  // picked count shows its levels (drawn by render after the focus veil)
   function drawProjections(g, dim) {
-    const list = myCounts().filter(d => d.pin || (ST.aw.on && ST.aw.mine !== false));
-    if (!list.length) return;
-    if (dim) ctx.globalAlpha = 0.3;
-    list.slice(0, 6).forEach(d => drawProjection(d, g));
-    ctx.globalAlpha = 1;
+    if (dim) return;
+    const T = stBuild();
+    const list = T.nodes.filter(n => n.d.pin && visibleD(n.d));
+    const lead = ST.aw.on ? stLead(T) : null;
+    if (lead && list.indexOf(lead) < 0 && visibleD(lead.d)) list.unshift(lead);
+    if (list.length) drawTargets(list, g);
   }
   function mineCardHTML() {
     const S = SYM[ST.symbol];
@@ -9564,6 +9587,502 @@
   }
 
   /* ===================================================================
+     9e. VERSION 3.3 — the whole structure the owner counted, every degree, checked inside every wave
+         (a smaller count that sits inside a wave of a bigger count is that wave's inside) · only the main count
+         projects on the chart: wave-4 support, invalidation, wave-5 target — the labels never overlap
+     =================================================================== */
+  Object.assign(I18N.th, {
+    awBtn3: 'ผู้ช่วยคลื่น', stH: 'ตรวจโครงสร้างทั้งหมด', stSumOk: 'ผ่าน {n}', stSumWa: 'ควรดู {n}', stSumBad: 'ผิด {n}',
+    stNone: 'ยังไม่มีคลื่นที่นับไว้ — วางป้ายคลื่นชุดใหญ่ก่อน แล้ววางชุดเล็กข้างในแต่ละคลื่น ระบบจะตรวจทั้งต้นไม้ให้',
+    stHow: 'ชุดเล็กที่อยู่ในช่วงเวลาของคลื่นใดของชุดใหญ่ = โครงสร้างข้างในของคลื่นนั้น',
+    stNeed5: '{w} ต้องเป็นคลื่นแรงส่ง 5 ช่วง แต่นับเป็น {k}',
+    stNeed3: '{w} ต้องเป็นคลื่นปรับฐาน (3 ช่วง หรือชุดซ้อน) แต่นับเป็น 5 ช่วง',
+    stNoTri: '{w} เป็น Triangle ไม่ได้ (Triangle อยู่ได้แค่คลื่น 4, B, X หรือตัวสุดท้ายของชุดซ้อน)',
+    stDir: 'ทิศของชุดนี้สวนกับคลื่น {w} ของชุดใหญ่',
+    stShort: 'ข้างในยังนับไม่ครบ ({l}) แต่ชุดใหญ่วาง {w} จบไปแล้ว — {w} อาจยังไม่จบ',
+    stEndOff: 'ปลายชุดนี้ไม่ตรงจุด {w} ของชุดใหญ่',
+    stStartOff: 'จุดเริ่มชุดนี้ไม่ตรงจุดเริ่มของคลื่น {w}',
+    stDegSame: 'ดีกรีเดียวกับชุดที่ครอบอยู่ — ชุดข้างในควรใช้ดีกรีเล็กลง',
+    stDegUp: 'ดีกรีใหญ่กว่าชุดที่ครอบอยู่ — สลับดีกรีหรือเปล่า',
+    stZzA: 'A นับเป็น 5 ช่วง (ซิกแซก) แต่ B ย้อน {p} — ซิกแซก B ไม่ควรเกิน ~78.6% (ถ้าเป็นฟแลต A ต้องเป็น 3 ช่วง)',
+    stFlatA: 'A นับเป็น 3 ช่วง (ฟแลต) แต่ B ย้อนแค่ {p} — ฟแลต B ควรย้อน 90% ขึ้นไป (ถ้าเป็นซิกแซก A ต้องเป็น 5 ช่วง)',
+    stRule: 'ผิด · {r}', stForm: '{w} กำลังเกิด', stFormIn: '{w} กำลังเกิด · ข้างในนับได้ {l} → รอ {n}',
+    stFormDone: 'ข้างใน {w} ครบแล้ว ({l}) — {w} อาจจบแล้ว',
+    stNoIn: 'ยังไม่ได้นับข้างใน', stGuess: 'จากราคา', stLegs: '~{n} ช่วง',
+    kZz: 'ซิกแซก', kFlat: 'ฟแลต', kExp: 'ฟแลตขยาย', kImp: 'คลื่นแรงส่ง', kAbc: 'ปรับฐาน A-B-C', kWxy: 'ปรับฐานซ้อน', kTri: 'Triangle', k5: '5 ช่วง', k3: 'ABC',
+    ldH: 'ชุดหลัก', ldNext: 'เปลี่ยนชุด', ldAuto: 'อัตโนมัติ', ldNow: 'ตอนนี้', ldDone: 'ครบชุดแล้ว — ดูโซนพักตัว',
+    tTgt: 'เป้า {w}', tEst: 'เป้า {w} (ถ้า {v} จบในโซน)', tSup: 'แนวรับ {w}', tRes: 'แนวต้าน {w}', tSupZ: 'โซนแนวรับ {w}', tResZ: 'โซนแนวต้าน {w}',
+    tZone: 'โซน {w}', tInv: 'จุดยกเลิก', tCap: 'เพดาน {w}', tAfter: 'โซนพักตัวหลังจบ {w}', tBack: 'โซนย้อนกลับหลังจบ {w}', tPrev4: 'ปลาย {w} (เป้าพักตัวที่พบบ่อย)',
+    tBext: 'ถ้าเกิน {w} = {w} ยังไม่จบ',
+    yW2: 'ย่อ 50–61.8% ของ {a}', yW3: '1.618–2.618 × {a}', yW4: 'ย่อ 23.6–38.2% ของ {a}', yW5: '= {a} · 0.618 × ({s}→{b})',
+    yInv1: 'ราคาต่ำกว่าจุดเริ่ม {a} = การนับผิด', yInv1d: 'ราคาสูงกว่าจุดเริ่ม {a} = การนับผิด',
+    yOver: 'คลื่น 4 ห้ามซ้อนเข้าเขต {a}', yHold: 'ต้องยืนได้ — หลุด = {w} ยังไม่จบ', yCap: '{a} สั้นกว่า {b} → {w} ยาวไม่เกิน {a}',
+    yC: '1.0–1.618 × A', yB: 'ย่อ 50–61.8% ของ A', yX: 'ย่อ 50–78.6% ของ W', yY: '0.618–1.0 × W', yAfter: 'ย่อ 38.2–61.8% ของทั้งชุด', yBack: 'ย้อน 61.8–100% ของทั้งชุด',
+    yTri: '61.8–78.6% ของขาก่อน', yThr: '≈ ความกว้าง A ของ Triangle', yTriInv: 'ขาถัดไปห้ามเกินจุดเริ่มขาก่อน',
+    sHold: 'ราคายังยืนอยู่', sLost: 'ราคาหลุดแล้ว — {w} อาจยังไม่จบ', sPlan: '{w} ที่วางไว้ {px}', sPlanIn: 'อยู่ในโซน', sPlanOut: 'อยู่นอกโซน', sPlanCap: 'เกินเพดาน = ผิดกฎ',
+    sMaybe: '{w} อาจยังไม่จบ — ข้างในนับได้แค่ {l}', sInner: 'ข้างใน {w}: นับได้ {l} → รอ {n}',
+    diHugSet: 'ครอบ Dynamic Island (iPhone แอปหน้าจอโฮม)', diHugNote: 'ปิดไว้ (แนะนำ): แคปซูลอยู่ใต้แถบเวลา/แบต กดง่ายเหมือนแอปทั่วไป'
+  });
+  Object.assign(I18N.en, {
+    awBtn3: 'Wave assistant', stH: 'Whole-structure check', stSumOk: '{n} fine', stSumWa: '{n} to look at', stSumBad: '{n} wrong',
+    stNone: 'No counts yet — label the big count first, then a smaller count inside each wave, and the whole tree is checked',
+    stHow: 'A smaller count that sits in the time of one wave of a bigger count = that wave\'s inside',
+    stNeed5: '{w} must be a 5-wave motive move, but it is counted as {k}',
+    stNeed3: '{w} must be corrective (3 waves or a combination), but it is counted as 5 waves',
+    stNoTri: '{w} cannot be a triangle (only wave 4, B, X or the last part of a combination)',
+    stDir: 'this count runs against wave {w} of the bigger count',
+    stShort: 'the inside is not finished ({l}) but the bigger count already ends {w} — {w} may not be over',
+    stEndOff: 'this count does not end on {w} of the bigger count',
+    stStartOff: 'this count does not start where wave {w} starts',
+    stDegSame: 'same degree as the count around it — the inside should use a smaller degree',
+    stDegUp: 'bigger degree than the count around it — are the degrees swapped?',
+    stZzA: 'A is counted as 5 waves (zigzag) but B retraced {p} — a zigzag B rarely goes past ~78.6% (in a flat, A is 3 waves)',
+    stFlatA: 'A is counted as 3 waves (flat) but B retraced only {p} — a flat B retraces 90% or more (in a zigzag, A is 5 waves)',
+    stRule: 'Broken · {r}', stForm: '{w} is forming', stFormIn: '{w} is forming · inside: {l} → next {n}',
+    stFormDone: 'the inside of {w} is complete ({l}) — {w} may be over',
+    stNoIn: 'not counted inside', stGuess: 'from price', stLegs: '~{n} swings',
+    kZz: 'zigzag', kFlat: 'flat', kExp: 'expanded flat', kImp: 'impulse', kAbc: 'A-B-C correction', kWxy: 'combination', kTri: 'triangle', k5: '5 waves', k3: 'ABC',
+    ldH: 'Main count', ldNext: 'Switch', ldAuto: 'auto', ldNow: 'Now', ldDone: 'Pattern complete — see the pull-back zone',
+    tTgt: '{w} target', tEst: '{w} target (if {v} ends in its zone)', tSup: '{w} support', tRes: '{w} resistance', tSupZ: '{w} support zone', tResZ: '{w} resistance zone',
+    tZone: '{w} zone', tInv: 'Invalidation', tCap: '{w} cap', tAfter: 'Pull-back after {w}', tBack: 'Retrace after {w}', tPrev4: 'End of {w} (usual pull-back target)',
+    tBext: 'beyond {w} = {w} not over',
+    yW2: '50–61.8% of {a}', yW3: '1.618–2.618 × {a}', yW4: '23.6–38.2% of {a}', yW5: '= {a} · 0.618 × ({s}→{b})',
+    yInv1: 'below the start of {a} = the count is wrong', yInv1d: 'above the start of {a} = the count is wrong',
+    yOver: 'wave 4 may not enter the {a} area', yHold: 'must hold — a break means {w} is not over', yCap: '{a} shorter than {b} → {w} no longer than {a}',
+    yC: '1.0–1.618 × A', yB: '50–61.8% of A', yX: '50–78.6% of W', yY: '0.618–1.0 × W', yAfter: '38.2–61.8% of the whole pattern', yBack: '61.8–100% of the whole pattern',
+    yTri: '61.8–78.6% of the last leg', yThr: '≈ the width of triangle leg A', yTriInv: 'the next leg may not pass the last leg\'s start',
+    sHold: 'price holds', sLost: 'price has broken it — {w} may not be over', sPlan: 'your planned {w} {px}', sPlanIn: 'inside the zone', sPlanOut: 'outside the zone', sPlanCap: 'beyond the cap = breaks a rule',
+    sMaybe: '{w} may not be over — inside only {l} is counted', sInner: 'inside {w}: {l} → next {n}',
+    diHugSet: 'Hug the Dynamic Island (iPhone Home Screen app)', diHugNote: 'Off (recommended): the capsule sits under the status bar and is easy to tap'
+  });
+
+  const EW_KIND_OF = { ew5: 'M', ewabc: 'C', ewwxy: 'C', ewwxyxz: 'C', ewtri: 'T' };
+  function ewFull(d) { return (EW_SEQ[d.type] || '').length + 1; }
+  // points placed after the last candle are the owner's plan (where she expects the waves to go), not finished waves
+  function nRealOf(d) {
+    if (!times.length) return d.pts.length;
+    const lim = times[times.length - 1] + tfSec() * 0.5;
+    let n = 0;
+    for (let i = 0; i < d.pts.length; i++) { if (d.pts[i].t <= lim) n = i + 1; else break; }
+    return n;
+  }
+  function allCounts() {
+    return dList().filter(d => TOOLS[d.type] && TOOLS[d.type].ew && !d.hidden && d.pts && d.pts.length >= 2);
+  }
+  function degRank(d) { const i = DEG_ORDER.indexOf(d.deg); return i < 0 ? 3 : i; }
+  function abcShape(p) {
+    // from how far B went back: zz = zigzag, flat, exp = expanded flat, '' = not sure yet
+    if (p.length < 3) return '';
+    const r = Math.abs(p[2] - p[1]) / (Math.abs(p[1] - p[0]) || 1);
+    return r <= 0.786 ? 'zz' : r < 0.9 ? '' : r <= 1.05 ? 'flat' : 'exp';
+  }
+  function kindName(nd) {
+    if (nd.kind === 'M') return t('kImp');
+    if (nd.kind === 'T') return t('kTri');
+    if (nd.d.type === 'ewabc') { const s = abcShape(nd.d.pts.map(x => x.p)); return s === 'zz' ? t('kZz') : s === 'flat' ? t('kFlat') : s === 'exp' ? t('kExp') : t('kAbc'); }
+    return t('kWxy');
+  }
+  function labRange(nd, upto) {
+    const k = Math.max(1, Math.min(upto == null ? nd.n - 1 : upto, nd.labs.length));
+    return nd.labs.slice(0, k).join('–');
+  }
+
+  // ---------- the tree of counts ----------
+  let stCache = { key: '', res: null };
+  function stKey(list) {
+    return ST.symbol + '|' + ST.tf + '|' + ST.lang + '|' + bars.length + '|' + (bars.length ? bars[bars.length - 1].time : 0) + '|' +
+      list.map(d => d.id + ':' + d.type + ':' + d.deg + ':' + d.pts.map(q => q.t + ',' + q.p).join(';')).join('|');
+  }
+  function stBuild() {
+    const list = allCounts();
+    const key = stKey(list);
+    if (stCache.key === key && stCache.res) return stCache.res;
+    const bt = tfSec() * 2.5;
+    const N = list.map(d => {
+      const ts = d.pts.map(q => q.t);
+      return {
+        d, id: d.id, kind: EW_KIND_OF[d.type] || 'C', rank: degRank(d), t0: Math.min.apply(null, ts), t1: Math.max.apply(null, ts),
+        n: d.pts.length, full: ewFull(d), nR: nRealOf(d), labs: ewLabels(d.type, d.deg), kids: {}, parent: null, seg: 0, msgs: [], guess: []
+      };
+    });
+    // the parent of a count = the count with the shortest wave whose time holds the whole of it
+    N.forEach(c => {
+      let best = null;
+      const spanC = c.t1 - c.t0;
+      N.forEach(p => {
+        if (p === c) return;
+        const spanP = p.t1 - p.t0;
+        if (!(spanC < spanP * 0.985)) return;
+        const segs = p.n - 1 + (p.n < p.full ? 1 : 0); // waves 1 … n-1, + the wave forming after the last point
+        for (let i = 1; i <= segs; i++) {
+          const a = p.d.pts[i - 1].t, b = i < p.n ? p.d.pts[i].t : Infinity;
+          const tl = Math.max(bt, (isFinite(b) ? b - a : spanP) * 0.04);
+          if (!isFinite(b) && Math.abs(c.d.pts[0].t - a) > Math.max(tl, spanP * 0.05)) continue; // the forming wave: must start at its start
+          // inside the wave (with a little slack) and most of it really overlaps the wave — a count that only touches the
+          // wave's end belongs to the next wave
+          const ov = Math.min(c.t1, b) - Math.max(c.t0, a);
+          if (c.t0 >= a - tl && c.t1 <= b + tl && (spanC <= 0 || ov >= spanC * 0.6)) {
+            const w = isFinite(b) ? b - a : 1e15;
+            if (!best || w < best.w) best = { p, i, w };
+            break;
+          }
+        }
+      });
+      if (best) {
+        c.parent = best.p;
+        c.seg = best.i;
+        (best.p.kids[best.i] = best.p.kids[best.i] || []).push(c);
+      }
+    });
+    N.forEach(nd => Object.keys(nd.kids).forEach(k => nd.kids[k].sort((a, b) => a.t0 - b.t0 || a.rank - b.rank)));
+    N.forEach(nd => stCheck(nd));
+    const roots = N.filter(nd => !nd.parent).sort((a, b) => a.rank - b.rank || b.t1 - a.t1);
+    const sum = { ok: 0, wa: 0, bad: 0 };
+    N.forEach(nd => {
+      const w = stWorst(nd.msgs);
+      sum[w === 'bad' ? 'bad' : w === 'wa' ? 'wa' : 'ok']++;
+    });
+    const res = { nodes: N, roots, sum };
+    stCache = { key, res };
+    return res;
+  }
+  function stWorst(msgs) {
+    let w = 'ok';
+    msgs.forEach(m => { if (m.cls === 'bad') w = 'bad'; else if (m.cls === 'wa' && w !== 'bad') w = 'wa'; });
+    return w;
+  }
+  // what wave i of a count has to look like inside: M = motive (5), C = corrective (3 / combination), A = either
+  function stExpect(p, i) {
+    const k = TOOLS[p.d.type].ew;
+    if (k === 'imp') return { need: i % 2 ? 'M' : 'C', tri: i === 4 };
+    if (k === 'abc') {
+      if (i === 1) { const s = abcShape(p.d.pts.map(x => x.p)); return { need: s === 'zz' ? 'M' : (s === 'flat' || s === 'exp') ? 'C' : 'A', tri: false, a: true }; }
+      return i === 2 ? { need: 'C', tri: true } : { need: 'M', tri: false };
+    }
+    if (k === 'tri') return { need: 'C', tri: i === 5 };
+    // W-X-Y(-X-Z): W never a triangle, X can be, the last one can be
+    const last = p.full - 1;
+    return { need: 'C', tri: i % 2 === 0 || i === last };
+  }
+  function stCheck(c) {
+    const add = (cls, txt) => c.msgs.push({ cls, txt });
+    // its own rules
+    try { ewAnalyze(c.d).rows.filter(r => r.cls === 'bad').forEach(r => add('bad', t('stRule', { r: r.txt }))); } catch (e) { /* ignore */ }
+    const p = c.parent;
+    if (p) {
+      const i = c.seg;
+      const w = p.labs[i - 1] || String(i);
+      const E = stExpect(p, i);
+      const knd = c.kind;
+      const kname = knd === 'M' ? t('k5') : knd === 'T' ? t('kTri') : t('k3');
+      if (E.a) {
+        // wave A of a correction: 5 = zigzag, 3 = flat — and B has to agree
+        const sh = abcShape(p.d.pts.map(x => x.p));
+        const rB = p.n >= 3 ? Math.abs(p.d.pts[2].p - p.d.pts[1].p) / (Math.abs(p.d.pts[1].p - p.d.pts[0].p) || 1) : null;
+        if (knd === 'T') add('bad', t('stNoTri', { w }));
+        else if (knd === 'M' && (sh === 'flat' || sh === 'exp')) add('wa', t('stZzA', { p: (rB * 100).toFixed(1) + '%' }));
+        else if (knd !== 'M' && sh === 'zz') add('wa', t('stFlatA', { p: (rB * 100).toFixed(1) + '%' }));
+      } else if (E.need === 'M') {
+        if (knd !== 'M') add('bad', t('stNeed5', { w, k: kname }));
+      } else {
+        if (knd === 'M') add('bad', t('stNeed3', { w }));
+        else if (knd === 'T' && !E.tri) add('bad', t('stNoTri', { w }));
+      }
+      // direction: the first leg of the inside goes the way the wave goes
+      const pp = p.d.pts;
+      let segDir;
+      if (i < p.n) segDir = Math.sign(pp[i].p - pp[i - 1].p);
+      else segDir = -Math.sign(pp[p.n - 1].p - pp[p.n - 2].p);
+      const cDir = Math.sign(c.d.pts[1].p - c.d.pts[0].p);
+      if (knd !== 'T' && segDir && cDir && segDir !== cDir) add('bad', t('stDir', { w }));
+      // start and end on the bigger count's points
+      const tl = Math.max(tfSec() * 2.5, (i < p.n ? Math.abs(pp[i].t - pp[i - 1].t) : (c.t1 - c.t0)) * 0.04);
+      const segLen = i < p.n ? Math.abs(pp[i].p - pp[i - 1].p) : Math.abs(c.d.pts[c.n - 1].p - c.d.pts[0].p);
+      const tolP = Math.max(segLen * 0.04, Math.abs(pp[i - 1].p) * 0.0015);
+      const s0 = c.d.pts[0];
+      if (Math.abs(s0.t - pp[i - 1].t) > tl || Math.abs(s0.p - pp[i - 1].p) > tolP) add('wa', t('stStartOff', { w }));
+      const forming = i >= p.n || i >= p.nR; // the wave after the last finished point of the bigger count
+      if (!forming) {
+        const e = c.d.pts[c.n - 1];
+        if (c.n < c.full) add('wa', t('stShort', { l: labRange(c), w }));
+        else if (Math.abs(e.t - pp[i].t) > tl || Math.abs(e.p - pp[i].p) > tolP) add('wa', t('stEndOff', { w }));
+      }
+      // degrees
+      if (c.rank === p.rank) add('wa', t('stDegSame'));
+      else if (c.rank < p.rank) add('wa', t('stDegUp'));
+    }
+    // waves of this count that nobody counted inside: a rough guess from the price swings
+    const segs = c.nR;
+    for (let i = 1; i < segs; i++) {
+      if (c.kids[i]) continue;
+      const a = c.d.pts[i - 1], b = c.d.pts[i];
+      if (!times.length || a.t < times[0]) { c.guess.push({ w: c.labs[i - 1], n: 0 }); continue; }
+      const ia = barAt(Math.min(a.t, b.t)), ib = barAt(Math.max(a.t, b.t));
+      // a guess above 9 swings means the points do not sit on the price (or the wave needs a smaller timeframe)
+      const g = ib - ia >= 8 ? innerLegs(ia, ib, a.p, b.p) : 0;
+      c.guess.push({ w: c.labs[i - 1], n: g > 1 && g <= 9 ? g : 0 });
+    }
+  }
+
+  // ---------- the main count: the top-level count that holds the newest finished point (or the one picked) ----------
+  function stLead(T) {
+    T = T || stBuild();
+    if (ST.aw.lead) { const n = T.nodes.find(x => x.id === ST.aw.lead); if (n) return n; }
+    if (!T.roots.length) return null;
+    let best = null;
+    const tol = tfSec() * 2;
+    T.roots.forEach(n => {
+      const lr = n.d.pts[Math.max(0, n.nR - 1)].t;
+      if (!best || lr > best.lr + tol || (Math.abs(lr - best.lr) <= tol && n.rank < best.n.rank)) best = { n, lr };
+    });
+    return best ? best.n : null;
+  }
+  // the levels that matter next for a count: role = tgt / est / sup / res / inv / cap / after
+  function targetsOf(nd) {
+    const d = nd.d, p = d.pts.map(x => x.p), n = nd.nR, lb = nd.labs, kind = TOOLS[d.type].ew;
+    const out = [];
+    if (n < 2) return out;
+    const dir = p[1] >= p[0] ? 1 : -1, up = dir === 1;
+    const L = i => Math.abs(p[i] - p[i - 1]);
+    const Z = (role, a, b, name, why, si, w) => out.push({ k: 'zone', role, a, b, name, why, si, w });
+    const Ln = (role, v, name, why, si, w, brk) => out.push({ k: 'line', role, p: v, name, why, si, w, brk });
+    const s0 = '0';
+    if (kind === 'imp') {
+      if (n === 2) {
+        Z(up ? 'sup' : 'res', p[1] - dir * 0.5 * L(1), p[1] - dir * 0.618 * L(1), t(up ? 'tSupZ' : 'tResZ', { w: lb[1] }), t('yW2', { a: lb[0] }), 1, lb[1]);
+        Ln('inv', p[0], t('tInv'), t(up ? 'yInv1' : 'yInv1d', { a: lb[0] }), 0, '', -dir);
+      } else if (n === 3) {
+        Z('tgt', p[2] + dir * 1.618 * L(1), p[2] + dir * 2.618 * L(1), t('tTgt', { w: lb[2] }), t('yW3', { a: lb[0] }), 2, lb[2]);
+        Ln('inv', p[0], t('tInv'), t(up ? 'yInv1' : 'yInv1d', { a: lb[0] }), 0, '', -dir);
+      } else if (n === 4) {
+        const L3 = L(3), m4 = p[3] - dir * 0.309 * L3;
+        Z(up ? 'sup' : 'res', p[3] - dir * 0.236 * L3, p[3] - dir * 0.382 * L3, t(up ? 'tSupZ' : 'tResZ', { w: lb[3] }), t('yW4', { a: lb[2] }), 3, lb[3]);
+        Ln('inv', p[1], t('tInv'), t('yOver', { a: lb[0] }), 1, '', -dir);
+        Z('est', m4 + dir * L(1), m4 + dir * 0.618 * Math.abs(p[3] - p[0]), t('tEst', { w: lb[4], v: lb[3] }), t('yW5', { a: lb[0], s: s0, b: lb[2] }), 3, lb[4]);
+      } else if (n === 5) {
+        Ln(up ? 'sup' : 'res', p[4], t(up ? 'tSup' : 'tRes', { w: lb[3] }), t('yHold', { w: lb[3] }), 4, lb[3]);
+        Ln('inv', p[1], t('tInv'), t('yOver', { a: lb[0] }), 1, '', -dir);
+        Z('tgt', p[4] + dir * L(1), p[4] + dir * 0.618 * Math.abs(p[3] - p[0]), t('tTgt', { w: lb[4] }), t('yW5', { a: lb[0], s: s0, b: lb[2] }), 4, lb[4]);
+        if (L(3) < L(1)) Ln('cap', p[4] + dir * L(3), t('tCap', { w: lb[4] }), t('yCap', { a: lb[2], b: lb[0], w: lb[4] }), 4, lb[4]);
+      } else {
+        const len = p[5] - p[0];
+        Z('after', p[5] - len * 0.382, p[5] - len * 0.618, t('tAfter', { w: lb[4] }), t('yAfter'), 5);
+        Ln('tgt', p[4], t('tPrev4', { w: lb[3] }), '', 4);
+      }
+    } else if (kind === 'abc') {
+      if (n === 2) Z(up ? 'sup' : 'res', p[1] - dir * 0.5 * L(1), p[1] - dir * 0.618 * L(1), t('tZone', { w: lb[1] }), t('yB'), 1, lb[1]);
+      else if (n === 3) {
+        Z('tgt', p[2] + dir * L(1), p[2] + dir * 1.618 * L(1), t('tTgt', { w: lb[2] }), t('yC'), 2, lb[2]);
+        Ln('inv', p[2], t('tBext', { w: lb[1] }), '', 2, '', -dir);
+      } else {
+        const len = p[0] - p[3];
+        Z('after', p[3] + len * 0.618, p[3] + len, t('tBack', { w: lb[2] }), t('yBack'), 3);
+      }
+    } else if (kind === 'tri') {
+      if (n < 6) {
+        const nd2 = p[n - 1] >= p[n - 2] ? -1 : 1;
+        Z('tgt', p[n - 1] + nd2 * 0.618 * L(n - 1), p[n - 1] + nd2 * 0.786 * L(n - 1), t('tZone', { w: lb[n - 1] }), t('yTri'), n - 1, lb[n - 1]);
+        if (n >= 3) Ln('inv', p[n - 2], t('tInv'), t('yTriInv'), n - 2, '', nd2);
+      } else {
+        const td = p[1] >= p[0] ? -1 : 1;
+        Z('tgt', p[5] + td * 0.75 * L(1), p[5] + td * 1.25 * L(1), t('pjThrust'), t('yThr'), 5);
+      }
+    } else {
+      const last = nd.full;
+      if (n === 2) Z(up ? 'sup' : 'res', p[1] - dir * 0.5 * L(1), p[1] - dir * 0.786 * L(1), t('tZone', { w: lb[1] }), t('yX'), 1, lb[1]);
+      else if (n === 3) Z('tgt', p[2] + dir * 0.618 * L(1), p[2] + dir * L(1), t('tTgt', { w: lb[2] }), t('yY'), 2, lb[2]);
+      else if (n === 4 && last === 6) Z(up ? 'sup' : 'res', p[3] - dir * 0.5 * L(3), p[3] - dir * 0.786 * L(3), t('tZone', { w: lb[3] }), t('yX'), 3, lb[3]);
+      else if (n === 5 && last === 6) Z('tgt', p[4] + dir * 0.618 * L(1), p[4] + dir * L(1), t('tTgt', { w: lb[4] }), t('yY'), 4, lb[4]);
+      else { const len = p[0] - p[n - 1]; Z('after', p[n - 1] + len * 0.618, p[n - 1] + len, t('tBack', { w: lb[n - 2] }), t('yBack'), n - 1); }
+    }
+    return out;
+  }
+  // how the live price stands against one level
+  function tStatus(nd, it) {
+    const px = lastPx();
+    if (!isFinite(px)) return null;
+    const up = nd.d.pts[1].p >= nd.d.pts[0].p;
+    if (it.k === 'zone') {
+      const lo = Math.min(it.a, it.b), hi = Math.max(it.a, it.b);
+      if (px >= lo && px <= hi) return { cls: 'ok', txt: t('awInZone') };
+      if (it.role === 'tgt' || it.role === 'est' || it.role === 'after') return { cls: '', txt: t('awDist', { p: (Math.min(Math.abs(px - lo), Math.abs(px - hi)) / px * 100).toFixed(2) + '%' }) };
+      return null;
+    }
+    if (it.role === 'inv') {
+      // brk = +1: broken when the price goes above it, -1: below it
+      const bad = it.brk === 1 ? px > it.p : it.brk === -1 ? px < it.p : false;
+      return bad ? { cls: 'bad', txt: t('awBroke', { px: fmtPx(SYM[ST.symbol], px), iv: fmtPx(SYM[ST.symbol], it.p) }) } : null;
+    }
+    if (it.role === 'sup') return px >= it.p ? { cls: 'ok', txt: t('sHold') } : { cls: 'bad', txt: t('sLost', { w: it.w || '' }) };
+    if (it.role === 'res') return px <= it.p ? { cls: 'ok', txt: t('sHold') } : { cls: 'bad', txt: t('sLost', { w: it.w || '' }) };
+    return null;
+  }
+
+  // ---------- on the chart: bands to the right of the newest candle, labels pushed apart so they never overlap ----------
+  const ROLE_COL = { tgt: '#f5b942', est: '#e6c27a', sup: '#26c6da', res: '#26c6da', inv: '#ff5c6c', cap: '#fb923c', after: '#a78bfa' };
+  function drawTargets(nodes, g) {
+    const S = SYM[ST.symbol];
+    if (!bars.length) return;
+    const lastX = Xt(bars[bars.length - 1].time, g);
+    const items = [];
+    nodes.forEach(nd => {
+      const P = nd.d.pts.map(pt => toXY(pt, g));
+      const lr = P[Math.max(0, nd.nR - 1)];
+      let xa = Math.max(isFinite(lr.x) ? lr.x : -1e9, isFinite(lastX) ? lastX : -1e9) + 14;
+      if (!isFinite(xa) || xa < 0) xa = g.w * 0.7;
+      xa = Math.min(xa, g.w - 190);
+      const xb = g.w - 4;
+      targetsOf(nd).forEach(it => {
+        const col = inkC(ROLE_COL[it.role] || '#c4b5fd');
+        let y, y0, y1;
+        if (it.k === 'zone') { y0 = Yp(Math.max(it.a, it.b)); y1 = Yp(Math.min(it.a, it.b)); if (!isFinite(y0) || !isFinite(y1)) return; y = (y0 + y1) / 2; }
+        else { y = Yp(it.p); if (!isFinite(y)) return; }
+        const sx = it.si != null && P[it.si] && isFinite(P[it.si].x) ? P[it.si].x : xa;
+        items.push({ it, nd, col, y, y0, y1, xa, xb, sx });
+      });
+    });
+    if (!items.length) return;
+    ctx.save();
+    ctx.setLineDash([]);
+    // bands and lines first
+    items.forEach(o => {
+      const { it, col } = o;
+      if (it.k === 'zone') {
+        const top = Math.min(o.y0, o.y1), h = Math.max(6, Math.abs(o.y1 - o.y0));
+        const gr = ctx.createLinearGradient(o.xa, 0, o.xb, 0);
+        gr.addColorStop(0, rgba(col, it.role === 'est' ? 0.03 : 0.05));
+        gr.addColorStop(1, rgba(col, it.role === 'est' ? 0.1 : 0.17));
+        ctx.fillStyle = gr;
+        ctx.fillRect(o.xa, top, o.xb - o.xa, h);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = rgba(col, it.role === 'est' ? 0.4 : 0.7);
+        if (it.role === 'est') ctx.setLineDash([4, 4]);
+        seg({ x: o.xa, y: top }, { x: o.xb, y: top });
+        seg({ x: o.xa, y: top + h }, { x: o.xb, y: top + h });
+        ctx.setLineDash([]);
+      } else {
+        ctx.lineWidth = it.role === 'inv' ? 1.1 : 1.2;
+        ctx.strokeStyle = rgba(col, 0.85);
+        ctx.setLineDash(it.role === 'inv' ? [2, 4] : it.role === 'cap' ? [6, 4] : []);
+        // the line starts at the wave point it comes from (not further back than about a third of the screen)
+        const x0 = Math.max(Math.min(o.sx, o.xa), o.xa - g.w * 0.35);
+        seg({ x: x0, y: o.y }, { x: o.xb, y: o.y });
+        ctx.setLineDash([]);
+        if (o.sx < o.xa && o.sx >= x0 - 0.5) {
+          ctx.beginPath();
+          ctx.arc(o.sx, o.y, 2.6, 0, Math.PI * 2);
+          ctx.fillStyle = col;
+          ctx.fill();
+        }
+      }
+    });
+    // labels: sorted by height, pushed apart (gap 21 px), kept inside the pane
+    // (the top rows hold the legend: open / high / low / close)
+    const LH = 21, top0 = g.w < 600 ? 46 : 30, bot0 = g.h - 12;
+    const labs = items.map(o => {
+      const txt = o.it.name + '  ' + (o.it.k === 'zone' ? fmtPx(S, Math.max(o.it.a, o.it.b)) + ' – ' + fmtPx(S, Math.min(o.it.a, o.it.b)) : fmtPx(S, o.it.p));
+      return { o, txt, want: o.y, y: o.y };
+    }).sort((a, b) => a.want - b.want);
+    for (let k = 0; k < labs.length; k++) labs[k].y = Math.max(labs[k].want, k ? labs[k - 1].y + LH : top0);
+    if (labs.length && labs[labs.length - 1].y > bot0) {
+      labs[labs.length - 1].y = bot0;
+      for (let k = labs.length - 2; k >= 0; k--) labs[k].y = Math.min(labs[k].y, labs[k + 1].y - LH);
+    }
+    labs.forEach(l => {
+      const { o } = l;
+      // a level off the screen keeps its label on the edge, with an arrow pointing to where it is
+      const txt = (o.y < 0 ? '↑ ' : o.y > g.h ? '↓ ' : '') + l.txt;
+      ctx.font = '600 10.5px ' + FONT;
+      const w = ctx.measureText(txt).width + 12;
+      const xr = o.xb - 2;
+      if (Math.abs(l.y - l.want) > 3) {
+        ctx.strokeStyle = rgba(o.col, 0.6);
+        ctx.lineWidth = 1;
+        seg({ x: xr - w - 2, y: l.y }, { x: xr - w - 12, y: l.want });
+      }
+      tag(txt, xr, l.y, o.col, 'right');
+    });
+    ctx.restore();
+  }
+
+  // ---------- the card ----------
+  function leadCardHTML(T, lead) {
+    const S = SYM[ST.symbol];
+    if (!lead) return '';
+    const dg = DEG[lead.d.deg] || DEG.int;
+    const real = lead.nR;
+    let h = '<div class="awl">';
+    h += '<div class="awl-h"><i style="background:' + dg.col + '"></i><div class="awl-t"><small>' + esc(t('ldH')) + (ST.aw.lead ? '' : ' · ' + esc(t('ldAuto'))) + '</small>' +
+      '<b>' + esc(labRange(lead, real - 1)) + '</b><em>' + esc(kindName(lead)) + ' · ' + esc(tn(dg.nm)) + '</em></div>' +
+      (T.roots.length > 1 || ST.aw.lead ? '<button type="button" data-aw="lead:next">' + svg('swap') + esc(t('ldNext')) + '</button>' : '') + '</div>';
+    // what is happening now
+    const nextW = lead.labs[real - 1];
+    const fk = lead.kids[real] && lead.kids[real][lead.kids[real].length - 1];
+    let now;
+    if (real >= lead.full) now = t('ldDone');
+    else if (fk && fk.nR >= fk.full) now = t('stFormDone', { w: nextW, l: labRange(fk) });
+    else now = t('stForm', { w: nextW });
+    h += '<div class="awl-now"><span>' + esc(t('ldNow')) + '</span>' + esc(now) + '</div>';
+    // was the last finished wave really finished? (its inside count)
+    const lk = real >= 2 && lead.kids[real - 1] ? lead.kids[real - 1][lead.kids[real - 1].length - 1] : null;
+    if (lk && lk.n < lk.full) h += '<div class="awm-r wa">' + svg('info') + '<span>' + esc(t('sMaybe', { w: lead.labs[real - 2], l: labRange(lk) })) + '</span></div>';
+    targetsOf(lead).forEach(it => {
+      const st = tStatus(lead, it);
+      const val = it.k === 'zone' ? fmtPx(S, Math.max(it.a, it.b)) + ' – ' + fmtPx(S, Math.min(it.a, it.b)) : fmtPx(S, it.p);
+      h += '<div class="awl-k ' + it.role + '"><i></i><div><span>' + esc(it.name) + '</span><b>' + esc(val) + '</b>' +
+        (it.why ? '<small>' + esc(it.why) + '</small>' : '') + (st ? '<em class="' + st.cls + '">' + esc(st.txt) + '</em>' : '') + '</div></div>';
+    });
+    // the owner's own planned point for the next wave, checked against the zone
+    if (lead.n > real) {
+      const pp = lead.d.pts[real].p;
+      const tg = targetsOf(lead).find(it => it.k === 'zone' && (it.role === 'tgt' || it.role === 'sup' || it.role === 'res' || it.role === 'est'));
+      const cap = targetsOf(lead).find(it => it.role === 'cap');
+      let s = '', cls = '';
+      if (tg) { const lo = Math.min(tg.a, tg.b), hi = Math.max(tg.a, tg.b); s = pp >= lo && pp <= hi ? t('sPlanIn') : t('sPlanOut'); cls = pp >= lo && pp <= hi ? 'ok' : 'wa'; }
+      if (cap && (lead.d.pts[1].p >= lead.d.pts[0].p ? pp > cap.p : pp < cap.p)) { s = t('sPlanCap'); cls = 'bad'; }
+      h += '<div class="awm-r ' + (cls || 'iv') + '">' + svg('target') + '<span>' + esc(t('sPlan', { w: nextW, px: fmtPx(S, pp) })) + (s ? ' · ' + esc(s) : '') + '</span></div>';
+    }
+    // the inside of the wave forming now: what it waits for
+    if (fk && fk.nR < fk.full) {
+      const ft = targetsOf(fk).find(it => it.role === 'tgt' || it.k === 'zone');
+      if (ft) h += '<div class="awm-r iv">' + svg('layers') + '<span>' + esc(t('sInner', { w: nextW, l: labRange(fk, fk.nR - 1), n: fk.labs[fk.nR - 1] || '' })) + ' · ' + esc(ft.name) + ' ' +
+        esc(ft.k === 'zone' ? fmtPx(S, Math.max(ft.a, ft.b)) + ' – ' + fmtPx(S, Math.min(ft.a, ft.b)) : fmtPx(S, ft.p)) + '</span></div>';
+    }
+    h += '<div class="awm-b"><button type="button" data-aw="pin:' + lead.id + '" class="' + (lead.d.pin ? 'on' : '') + '">' + svg('pin') + esc(lead.d.pin ? t('awPinned') : t('awPin')) + '</button>' +
+      '<button type="button" data-aw="show:' + lead.id + '">' + svg('focus') + esc(t('awShowOnChart')) + '</button></div>';
+    return h + '</div>';
+  }
+  function treeRows(nd, depth, wave, pcol) {
+    const dg = DEG[nd.d.deg] || DEG.int;
+    const w = stWorst(nd.msgs);
+    let h = '<button type="button" class="st-r ' + w + '" style="--dp:' + depth + '" data-aw="show:' + nd.id + '">' +
+      '<i class="st-ic">' + svg(w === 'bad' ? 'close' : w === 'wa' ? 'info' : 'check') + '</i>' +
+      (wave ? '<b class="st-w" style="color:' + pcol + '">' + esc(wave) + '</b><em>=</em>' : '') +
+      '<span class="st-n" style="color:' + dg.col + '">' + esc(labRange(nd)) + '</span>' +
+      '<small>' + esc(kindName(nd)) + ' · ' + esc(tn(dg.nm)) + '</small></button>';
+    nd.msgs.filter(m => m.cls !== 'ok').forEach(m => { h += '<div class="st-m ' + m.cls + '" style="--dp:' + depth + '">' + esc(m.txt) + '</div>'; });
+    if (depth > 5) return h;
+    const segs = nd.n - 1 + (nd.n < nd.full ? 1 : 0);
+    for (let i = 1; i <= segs; i++) (nd.kids[i] || []).forEach(k => { h += treeRows(k, depth + 1, nd.labs[i - 1] || '', dg.col); });
+    // the waves nobody counted inside — only for the top count and for counts that are partly counted inside
+    if (nd.guess.length && (depth === 0 || Object.keys(nd.kids).length)) {
+      h += '<div class="st-g" style="--dp:' + (depth + 1) + '"><span>' + esc(t('stNoIn')) + '</span>' +
+        nd.guess.map(q => '<b style="color:' + dg.col + '">' + esc(q.w) + '</b>' + (q.n ? '<em>' + esc(t('stLegs', { n: q.n })) + '</em>' : '')).join(' ') +
+        (nd.guess.some(q => q.n) ? '<small>(' + esc(t('stGuess')) + ')</small>' : '') + '</div>';
+    }
+    return h;
+  }
+  function treeHTML(T) {
+    let h = '<div class="st"><div class="st-h"><b>' + esc(t('stH')) + '</b>';
+    if (!T.nodes.length) return h + '</div><div class="awc-none">' + esc(t('stNone')) + '</div></div>';
+    h += '<span class="ok">' + svg('check') + esc(t('stSumOk', { n: T.sum.ok })) + '</span>' +
+      (T.sum.wa ? '<span class="wa">' + svg('info') + esc(t('stSumWa', { n: T.sum.wa })) + '</span>' : '') +
+      (T.sum.bad ? '<span class="bad">' + svg('close') + esc(t('stSumBad', { n: T.sum.bad })) + '</span>' : '') + '</div>';
+    T.roots.forEach(r => { h += treeRows(r, 0, '', ''); });
+    return h + '<div class="st-how">' + esc(t('stHow')) + '</div></div>';
+  }
+
+  /* ===================================================================
      10. PWA — service worker updates
      =================================================================== */
   let swReg = null;
@@ -9662,6 +10181,8 @@
       snapAt: (x, y, mode) => { const g = G(); return g ? snap(x, y, g, mode) : null; },
       pj: id => { const d = findD(id); return d ? Object.assign(pjFacts(d), { inner: innerCheck(d) }) : null; },
       fibFrom: (type, purpose) => fibPtsFromCount(type, purpose),
+      st: () => { const T = stBuild(); const L = stLead(T); const f = n => ({ id: n.id, type: n.d.type, deg: n.d.deg, labs: labRange(n), seg: n.seg, msgs: n.msgs, guess: n.guess, kids: Object.keys(n.kids).reduce((o, k) => { o[k] = n.kids[k].map(f); return o; }, {}) });
+        return { sum: T.sum, roots: T.roots.map(f), lead: L ? { id: L.id, tg: targetsOf(L).map(x => ({ role: x.role, name: x.name, a: x.a, b: x.b, p: x.p })) } : null }; },
       xy: (tm, p) => { const g = G(); return g ? toXY({ t: tm, p }, g) : null; }
     };
   }
