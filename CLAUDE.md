@@ -648,3 +648,5 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   pull memory tips + traps (`chaptersOf`), formulas (`formulasOf`) and table cards (`refsOf`); day 59 shows the weakest phase (`weakHTML`).
 - 2026-11-29 (night): IC plan menu "สรุปก่อนสอบ" `#plan/cram` (`CRAM` data, `cramHTML`, white A4 `cramDoc()` printed in an iframe by `cramPrint()`);
   ready PDF `assets/docs/IC_Plain_Cram_A4.pdf` is rendered by Playwright from `window.__SPZ_IC60.cramDoc()` — regenerate it after editing `CRAM`.
+- 2026-11-29 (late): IC page has ONE plan — section 00's 14-day card became the 60-day plan card (`#stPlan60`, filled by p60 `paintMenu`);
+  plan days open with a numbered "วันนี้ทำ N อย่าง" list (`.p60-today`), exam-part chip (`PART_Q`), numbered reading parts; day 1 = sec01 + `introHTML`.
