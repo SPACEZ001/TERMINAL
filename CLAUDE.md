@@ -629,4 +629,19 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   the Mac** in `~/Documents/📈 SPACEZ CHART (แอปวิเคราะห์กราฟ)` (its own CLAUDE.md / README / WORK_LOG); `chart/` is only a copy —
   edit there, copy the files here, `git add chart` (do not `git add -A`), commit, push. Its service worker uses the cache prefix
   `spacez-chart-` because this site's `sw.js` deletes every other `spz-…` cache. It reads `data/market_lite.json` / `market.json`
-  for stock closes (same origin). No keys in it: OANDA / other paid feeds go through a Cloudflare Worker secret. Version 3.4.0.
+  for stock closes (same origin). No keys in it: OANDA / other paid feeds go through a Cloudflare Worker secret. Version 3.5.0 (drawing layouts: ST.dsets).
+
+## Added 2026-11-29 (afternoon)
+
+- **IC 60-day study plan** ("SPACEZ IC PLAN 60" block before `</body>` of `IC_License.html`, classes `p60-`): big menu buttons
+  inserted under the hero (plan · continue day X · formulas · words to memorise · mock exams), a small "continue" button bottom-left,
+  and a full-screen plan page on `#plan` · `#plan/day-N` · `#plan/formulas` · `#plan/vocab` · `#plan/mock`. 7 phases / 60 days
+  (`PH`, `D`), each day = what to learn + content cloned from this page (sec01b chapter by code, sec02 calc-card by badge, sec04
+  ref-card by number, sec03) + words (`V`, 97 terms) + practice drawn from the 600 questions of IC_1–6 (fetched, `var RAW`, matched
+  by keyword `KW`) + spaced review (day −1/−3/−7) + notes. Mock exams come after day 60 (not counted). Progress: localStorage
+  `spz.ic60.v1` (done, notes, start date, practice best, words known). The overlay sizes itself to the visible width (the page
+  underneath is ~28 px wider than a phone because of hidden pop-up cards). The old 14-day plan in sec00 is untouched.
+- SPACEZ apps (part-86 `APPS`): new cards "SPACEZ Chart" (`chart/`) and "IC 60-day study plan" (`IC_License.html#plan`), icons
+  `chart` / `plan`. **The site loads `assets/js/min/`** — after editing a part, rebuild its min with esbuild ≥ 0.25.12
+  (`npx esbuild assets/js/part-NN.js --minify --outfile=assets/js/min/part-NN.js`; 0.25.12+ reproduces the committed files byte for byte).
+

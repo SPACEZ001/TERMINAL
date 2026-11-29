@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.4.0';
+  const APP_VERSION = '3.5.0';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -1389,6 +1389,7 @@
       fav: DEF_FAV.slice(),
       ctabs: [{ s: 'XAUUSD', tf: '1H' }], cti: 0,
       drawings: {},
+      dsets: dsDefaults(),
       // version 3
       ewLines: 'off', ewSize: 'sm', countdown: true, bgArt: 'none',
       leg: { sym: true, ohlc: true, chg: true, vol: true, ind: true, src: false },
@@ -1446,6 +1447,8 @@
           if (list.length) d.drawings[sym] = list;
         });
       }
+      // version 3.5: drawing sets (the open one is in d.drawings, the others in d.dsets.store)
+      d.dsets = cleanDsets(s.dsets);
       d.savedAt = +s.savedAt || 0;
       // version 3 preferences
       if (EW_LINES.indexOf(s.ewLines) >= 0) d.ewLines = s.ewLines;
@@ -1665,7 +1668,9 @@
       screenLayout: ST.lay,
       stocks: stkMetaOf(Object.keys(ST.drawings).concat(ST.watch, ST.ctabs.map(x => x.s), [ST.symbol])),
       drawings: ST.drawings[ST.symbol] || [],
-      drawingsBySymbol: all === false ? undefined : ST.drawings
+      drawingsBySymbol: all === false ? undefined : ST.drawings,
+      // version 3.5: every drawing set (the open one is drawingsBySymbol)
+      drawingSets: all === false ? undefined : { cur: ST.dsets.cur, list: ST.dsets.list, store: ST.dsets.store }
     };
   }
   function exportLayout() {
@@ -1705,6 +1710,12 @@
     stkMetaApply(L.stocks);
     const by = (L.drawingsBySymbol && typeof L.drawingsBySymbol === 'object') ? L.drawingsBySymbol : {};
     if (Array.isArray(L.drawings) && SYM[L.symbol] && !by[L.symbol]) by[L.symbol] = L.drawings;
+    if (L.drawingSets && Array.isArray(L.drawingSets.list) && L.drawingSets.list.length) {
+      // a file with drawing sets: they replace the sets here (the open one comes from drawingsBySymbol)
+      const ds = cleanDsets(L.drawingSets);
+      ST.dsets = ds;
+      ST.drawings = {};
+    }
     Object.keys(by).forEach(sym => {
       if (!SYM[sym] || !Array.isArray(by[sym])) return;
       const list = by[sym].map(cleanDrawing).filter(Boolean);
@@ -6082,7 +6093,7 @@
         (ST.ctabs.length > 1 ? '<span class="ct-x" role="button" aria-label="close" data-ctx="' + i + '">' + svg('close') + '</span>' : '') +
       '</button>';
     }).join('') + '<button type="button" class="ct-add" data-ctadd aria-label="' + esc(t('newTab')) + '">' + svg('plus') + '</button>' +
-      '<button type="button" class="ct-add ct-lay" data-ctlay aria-label="' + esc(t('layH')) + '" title="' + esc(t('layH')) + '">' + svg('lay' + ST.lay) + '</button>';
+      '<button type="button" class="ct-add ct-lay" data-ctlay aria-label="' + esc(t('layH')) + '" title="' + esc(t('layH')) + '">' + svg('lay' + ST.lay) + '</button>' + dsPillHTML();
     renderCtabsPx();
   }
   function renderCtabsPx() {
@@ -7484,6 +7495,8 @@
       if (x) { e.stopPropagation(); closeCtab(+x.dataset.ctx); return; }
       if (e.target.closest('[data-ctadd]')) { openSearch(true, true); return; }
       if (e.target.closest('[data-ctlay]')) { openSettings('layout'); return; }
+      const dsb = e.target.closest('[data-ctset]');
+      if (dsb) { if (DsMenu.isOpen()) DsMenu.close(); else DsMenu.open(dsb); return; }
       const b = e.target.closest('[data-ct]');
       if (b) switchCtab(+b.dataset.ct);
     });
@@ -9467,7 +9480,14 @@
       // wave 5: lengths of wave 1 and of the whole 0→3 move (when wave 3 is long, wave 5 is measured against both)
       return { k: 'e', ra: 0, rb: 1, base: 4, lv: [0.618, 1, 1.618], ref: 'W1', ex: { ra: 0, rb: 3, lv: [0.618, 1], ref: '(0→3)' } };
     }
-    if (kind === 'abc') return i === 2 ? { k: 'r', a: 0, b: 1, lv: R } : { k: 'e', ra: 0, rb: 1, base: 2, lv: [0.618, 1, 1.272, 1.618], ref: 'A' };
+    if (kind === 'abc') {
+      if (i === 2) {
+        // B of a flat goes back 90 % or more of A (an expanded flat beyond 100 %) — show those levels too
+        const rB = p.length > 2 ? Math.abs(p[2] - p[1]) / (Math.abs(p[1] - p[0]) || 1) : 0;
+        return { k: 'r', a: 0, b: 1, lv: rB > 0.82 ? [0, 0.382, 0.5, 0.618, 0.786, 0.9, 1, 1.236, 1.382] : R };
+      }
+      return { k: 'e', ra: 0, rb: 1, base: 2, lv: [0.618, 1, 1.272, 1.618], ref: 'A' };
+    }
     if (kind === 'tri') return { k: 'r', a: i - 2, b: i - 1, lv: [0, 0.5, 0.618, 0.786, 1] };
     if (i % 2 === 0) return { k: 'r', a: i - 2, b: i - 1, lv: R };
     return { k: 'e', ra: 0, rb: 1, base: i - 1, lv: [0.618, 1, 1.618], ref: 'W' };
@@ -9528,9 +9548,13 @@
       ctx.setLineDash([]);
       ly.push({ y, want: y - 7, l, c });
     });
-    ly.sort((u, v) => u.want - v.want);
-    for (let k = 1; k < ly.length; k++) if (ly[k].want - ly[k - 1].want < 13) ly[k].want = ly[k - 1].want + 13;
-    ly.forEach(o => haloText(o.l.txt + '  ' + fmtPx(S, o.l.pr), x0 + 4, o.want, inkC(o.c), 'left', '600 10px ' + FONT));
+    // version 3.5: in a small wave the levels sit close together — keep the labels that matter most (0 / 100 %, then
+    // 50 / 61.8 %, then the rest) and drop the ones that would touch; a narrow wave shows the % without the price
+    const pri = l => (!l.ex && (l.v === 0 || l.v === 1)) ? 4 : (l.v === 0.618 || l.v === 0.5) ? 3 : l.ex ? 2 : 1;
+    const keep = [];
+    ly.slice().sort((u, v) => pri(v.l) - pri(u.l)).forEach(o => { if (keep.every(k => Math.abs(k.want - o.want) >= 12)) keep.push(o); });
+    const withPx = x1 - x0 >= 120;
+    keep.forEach(o => haloText(o.l.txt + (withPx ? '  ' + fmtPx(S, o.l.pr) : ''), x0 + 4, o.want, inkC(o.c), 'left', '600 10px ' + FONT));
     // the measured wave as a thin diagonal
     ctx.strokeStyle = 'rgba(200,210,230,.45)';
     ctx.setLineDash([3, 4]);
@@ -10226,6 +10250,198 @@
   }
 
   /* ===================================================================
+     9f. VERSION 3.5 — drawing sets ("layouts" in the owner's words): each set keeps its own drawings for every market,
+         e.g. "OANDA 1" and "OANDA 2" on the same gold chart. ST.drawings is always the open set; the others wait in
+         ST.dsets.store, so every other part of the app keeps working on ST.drawings unchanged.
+     =================================================================== */
+  Object.assign(I18N.th, {
+    dsH: 'ชุดวาด (Layout)', dsNote: 'แต่ละชุดเก็บเส้นวาดแยกกัน ทุกสินทรัพย์ · สลับไปมาได้ตลอด',
+    dsDefault: 'Layout {n}', dsCount: '{n} เส้น', dsAdd: 'ชุดใหม่ (ว่าง)', dsDup: 'คัดลอกชุดนี้', dsRen: 'เปลี่ยนชื่อ',
+    dsDel: 'ลบชุด', dsDelSure: 'แตะอีกครั้งเพื่อลบ', dsLast: 'ต้องมีอย่างน้อย 1 ชุด', dsOpen: 'เปิดชุดวาด: {n}',
+    dsMade: 'สร้างชุดใหม่แล้ว: {n}', dsGone: 'ลบชุดแล้ว: {n}', dsNamePh: 'ชื่อชุด เช่น OANDA 1'
+  });
+  Object.assign(I18N.en, {
+    dsH: 'Drawing layouts', dsNote: 'Each layout keeps its own drawings for every market · switch any time',
+    dsDefault: 'Layout {n}', dsCount: '{n} drawings', dsAdd: 'New layout (empty)', dsDup: 'Copy this layout', dsRen: 'Rename',
+    dsDel: 'Delete layout', dsDelSure: 'Tap again to delete', dsLast: 'At least one layout is needed', dsOpen: 'Layout open: {n}',
+    dsMade: 'New layout: {n}', dsGone: 'Layout deleted: {n}', dsNamePh: 'Name, e.g. OANDA 1'
+  });
+
+  Object.assign(ICON, {
+    pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>'
+  });
+  function dsDefaults() { return { cur: 'd1', list: [{ id: 'd1', name: '' }], store: {} }; }
+  function cleanDrawSet(by) {
+    const out = {};
+    if (!by || typeof by !== 'object') return out;
+    Object.keys(by).forEach(sym => {
+      if (!SYM[sym] || !Array.isArray(by[sym])) return;
+      const list = by[sym].map(cleanDrawing).filter(Boolean);
+      if (list.length) out[sym] = list;
+    });
+    return out;
+  }
+  function cleanDsets(s) {
+    const d = dsDefaults();
+    if (!s || typeof s !== 'object' || !Array.isArray(s.list) || !s.list.length) return d;
+    const seen = {};
+    d.list = s.list.filter(x => x && typeof x.id === 'string' && /^[a-z0-9]{1,24}$/i.test(x.id) && !seen[x.id] && (seen[x.id] = 1))
+      .slice(0, 30).map(x => ({ id: x.id, name: typeof x.name === 'string' ? x.name.slice(0, 32) : '' }));
+    if (!d.list.length) return dsDefaults();
+    d.cur = d.list.some(x => x.id === s.cur) ? s.cur : d.list[0].id;
+    d.store = {};
+    if (s.store && typeof s.store === 'object') d.list.forEach(x => { if (x.id !== d.cur && s.store[x.id]) d.store[x.id] = cleanDrawSet(s.store[x.id]); });
+    return d;
+  }
+  function dsName(x, i) { return (x && x.name) || t('dsDefault', { n: (i == null ? ST.dsets.list.indexOf(x) : i) + 1 }); }
+  function dsCur() { return ST.dsets.list.find(x => x.id === ST.dsets.cur) || ST.dsets.list[0]; }
+  function dsCount(by) { return Object.keys(by || {}).reduce((a, k) => a + (Array.isArray(by[k]) ? by[k].length : 0), 0); }
+  function dsAfterSwap(msg) {
+    D.sel = null;
+    D.panel = null;
+    D.undo = [];
+    D.redo = [];
+    D.efw = null;
+    ST.focus = null;
+    saveState(false);
+    renderCtabs();
+    renderProps();
+    if (typeof renderFocusChip === 'function') renderFocusChip();
+    updateTreeBadge();
+    D.ver++;
+    if (msg) Island.flash('check', msg, { ms: 1600 });
+  }
+  function dsSwitch(id) {
+    if (id === ST.dsets.cur || !ST.dsets.list.some(x => x.id === id)) return;
+    if (D.creating) cancelCreate();
+    ST.dsets.store[ST.dsets.cur] = ST.drawings;
+    ST.drawings = ST.dsets.store[id] || {};
+    delete ST.dsets.store[id];
+    ST.dsets.cur = id;
+    dsAfterSwap(t('dsOpen', { n: dsName(dsCur()) }));
+  }
+  function dsAdd(copy) {
+    if (ST.dsets.list.length >= 30) return;
+    if (D.creating) cancelCreate();
+    const id = 'd' + Date.now().toString(36);
+    const name = t('dsDefault', { n: ST.dsets.list.length + 1 });
+    ST.dsets.list.push({ id, name: copy ? (dsName(dsCur()) + ' (2)').slice(0, 32) : name });
+    ST.dsets.store[ST.dsets.cur] = ST.drawings;
+    ST.drawings = copy ? JSON.parse(JSON.stringify(ST.drawings)) : {};
+    ST.dsets.cur = id;
+    dsAfterSwap(t('dsMade', { n: dsName(dsCur()) }));
+  }
+  function dsRename(id, name) {
+    const x = ST.dsets.list.find(q => q.id === id);
+    if (!x) return;
+    x.name = String(name || '').trim().slice(0, 32);
+    saveState(false);
+    renderCtabs();
+  }
+  function dsDelete(id) {
+    const i = ST.dsets.list.findIndex(q => q.id === id);
+    if (i < 0) return;
+    if (ST.dsets.list.length < 2) { Island.flash('warn', t('dsLast'), { ms: 1500 }); return; }
+    const nm = dsName(ST.dsets.list[i], i);
+    if (id === ST.dsets.cur) {
+      const other = ST.dsets.list[i === 0 ? 1 : i - 1];
+      ST.drawings = ST.dsets.store[other.id] || {};
+      delete ST.dsets.store[other.id];
+      ST.dsets.cur = other.id;
+    } else delete ST.dsets.store[id];
+    ST.dsets.list.splice(i, 1);
+    dsAfterSwap(t('dsGone', { n: nm }));
+  }
+
+  // ---------- the menu under the pill in the chart tab row ----------
+  const DsMenu = {
+    el: null, delArm: '', editing: '',
+    open(anchor) {
+      if (!this.el) {
+        this.el = document.createElement('div');
+        this.el.id = 'dsMenu';
+        this.el.className = 'dsm';
+        document.body.appendChild(this.el);
+        this.el.addEventListener('click', e => this.click(e));
+        this.el.addEventListener('keydown', e => {
+          const inp = e.target.closest('[data-dsname]');
+          if (!inp) return;
+          if (e.key === 'Enter') { dsRename(inp.dataset.dsname, inp.value); this.editing = ''; this.render(); }
+          if (e.key === 'Escape') { this.editing = ''; this.render(); }
+        });
+        this.el.addEventListener('focusout', e => {
+          const inp = e.target.closest('[data-dsname]');
+          if (inp && this.editing === inp.dataset.dsname) { dsRename(inp.dataset.dsname, inp.value); this.editing = ''; setTimeout(() => this.render(), 0); }
+        });
+        document.addEventListener('pointerdown', e => {
+          if (!this.el.classList.contains('show')) return;
+          if (e.target.closest('#dsMenu') || e.target.closest('[data-ctset]')) return;
+          this.close();
+        }, true);
+      }
+      this.anchor = anchor;
+      this.delArm = '';
+      this.editing = '';
+      this.render();
+      this.el.classList.add('show');
+      this.place();
+    },
+    close() { if (this.el) this.el.classList.remove('show'); this.delArm = ''; this.editing = ''; },
+    isOpen() { return !!(this.el && this.el.classList.contains('show')); },
+    place() {
+      // the tab row is redrawn after every change, so find the pill again
+      const a = document.querySelector('[data-ctset]') || this.anchor;
+      const r = a && a.getBoundingClientRect();
+      if (!r || (!r.width && !r.height)) return;
+      const w = Math.min(300, window.innerWidth - 16);
+      this.el.style.width = w + 'px';
+      this.el.style.left = clamp(r.left, 8, window.innerWidth - w - 8) + 'px';
+      this.el.style.top = (r.bottom + 6) + 'px';
+    },
+    render() {
+      const L = ST.dsets.list;
+      let h = '<div class="dsm-h">' + svg('layers') + '<b>' + esc(t('dsH')) + '</b></div><div class="dsm-n">' + esc(t('dsNote')) + '</div>';
+      L.forEach((x, i) => {
+        const on = x.id === ST.dsets.cur;
+        const n = dsCount(on ? ST.drawings : ST.dsets.store[x.id]);
+        if (this.editing === x.id) {
+          h += '<div class="dsm-r edit"><input type="text" maxlength="32" data-dsname="' + x.id + '" value="' + esc(x.name || dsName(x, i)) + '" placeholder="' + esc(t('dsNamePh')) + '"></div>';
+          return;
+        }
+        h += '<div class="dsm-r' + (on ? ' on' : '') + '"><button type="button" class="dsm-pick" data-ds="pick:' + x.id + '"><i></i><b>' + esc(dsName(x, i)) + '</b><small>' + esc(t('dsCount', { n })) + '</small></button>' +
+          '<button type="button" class="dsm-ic" data-ds="ren:' + x.id + '" title="' + esc(t('dsRen')) + '" aria-label="' + esc(t('dsRen')) + '">' + svg('pencil') + '</button>' +
+          (L.length > 1 ? '<button type="button" class="dsm-ic del' + (this.delArm === x.id ? ' arm' : '') + '" data-ds="del:' + x.id + '" title="' + esc(t('dsDel')) + '" aria-label="' + esc(t('dsDel')) + '">' +
+            (this.delArm === x.id ? '<span>' + esc(t('dsDelSure')) + '</span>' : svg('trash')) + '</button>' : '') + '</div>';
+      });
+      h += '<div class="dsm-b"><button type="button" data-ds="add">' + svg('plus') + esc(t('dsAdd')) + '</button><button type="button" data-ds="dup">' + svg('copy') + esc(t('dsDup')) + '</button></div>';
+      this.el.innerHTML = h;
+      const inp = this.el.querySelector('[data-dsname]');
+      if (inp) setTimeout(() => { inp.focus(); inp.select(); }, 20);
+    },
+    click(e) {
+      const b = e.target.closest('[data-ds]');
+      if (!b) return;
+      const v = b.dataset.ds.split(':');
+      if (v[0] === 'pick') { dsSwitch(v[1]); this.close(); return; }
+      setTimeout(() => this.place(), 0);
+      if (v[0] === 'ren') { this.editing = v[1]; this.delArm = ''; this.render(); return; }
+      if (v[0] === 'del') {
+        if (this.delArm !== v[1]) { this.delArm = v[1]; this.render(); return; }
+        dsDelete(v[1]);
+        this.delArm = '';
+        this.render();
+        return;
+      }
+      if (v[0] === 'add' || v[0] === 'dup') { dsAdd(v[0] === 'dup'); this.editing = ST.dsets.cur; this.render(); this.place(); }
+    }
+  };
+  function dsPillHTML() {
+    const x = dsCur();
+    return '<button type="button" class="ct-set' + (ST.dsets.list.length > 1 ? ' many' : '') + '" data-ctset title="' + esc(t('dsH')) + '">' + svg('layers') +
+      '<b>' + esc(dsName(x)) + '</b>' + svg('chev') + '</button>';
+  }
+
+  /* ===================================================================
      10. PWA — service worker updates
      =================================================================== */
   let swReg = null;
@@ -10318,7 +10534,7 @@
       geo: () => G(),
       chart: () => chart, main: () => mainS,
       dbg: () => ({ snap: D.snap, lab: D.lab, lbox: D.lbox, sel: D.sel, area: D.area, hit: D.areaHit && { v: D.areaHit.vis.length, h: D.areaHit.hid.length }, anim: D.anim, tool: D.tool }),
-      layout: () => Layout, share: () => Share,
+      layout: () => Layout, share: () => Share, ljson: () => layoutJSON(true),
       aw: () => AW, awRun: () => { AW.run(); return AW.res; }, stocks: () => STK, focus: id => { const d = findD(id); return d ? ewFocusFacts(d) : null; },
       island: () => ({ di: IslandFx.di, mode: Island.mode }), hist: () => HIST,
       snapAt: (x, y, mode) => { const g = G(); return g ? snap(x, y, g, mode) : null; },
