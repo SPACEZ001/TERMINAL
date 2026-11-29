@@ -644,4 +644,5 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
 - SPACEZ apps (part-86 `APPS`): new cards "SPACEZ Chart" (`chart/`) and "IC 60-day study plan" (`IC_License.html#plan`), icons
   `chart` / `plan`. **The site loads `assets/js/min/`** — after editing a part, rebuild its min with esbuild ≥ 0.25.12
   (`npx esbuild assets/js/part-NN.js --minify --outfile=assets/js/min/part-NN.js`; 0.25.12+ reproduces the committed files byte for byte).
-
+- 2026-11-29 (evening): IC 60-day plan day pages show all their reading inline and open (`readBlock` → `.p60-rs`); no jump buttons; review days
+  pull memory tips + traps (`chaptersOf`), formulas (`formulasOf`) and table cards (`refsOf`); day 59 shows the weakest phase (`weakHTML`).
