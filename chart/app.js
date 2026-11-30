@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.8.3';
+  const APP_VERSION = '3.8.4';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -10773,13 +10773,97 @@
     }
     return code;
   }
+  // 3.8.4: the small drawing takes the shape of the pattern the points actually make (and faces the same way)
   const IG_SHAPE = {
     imp: [[0, 0], [1, 3], [2, 1.8], [3, 6], [4, 4.4], [5, 7.4]],
-    abc: [[0, 6], [1.4, 1.8], [2.4, 4.2], [4, -0.6]],
-    tri: [[0, 6], [1, 1], [2, 5], [3, 2], [4, 4.2], [5, 2.8]],
+    ext1: [[0, 0], [1.6, 5.6], [2.2, 4.2], [3.1, 6.4], [3.7, 5.8], [4.5, 6.9]],
+    ext5: [[0, 0], [0.8, 2], [1.3, 1.3], [2.2, 3.8], [2.7, 3], [4.6, 7.6]],
+    diaC: [[0, 0], [1.4, 5], [2.1, 2.4], [3.2, 6.2], [3.8, 4.4], [4.6, 6.8]],
+    diaE: [[0, 3], [0.8, 4.2], [1.4, 2.6], [2.6, 5.6], [3.4, 2.9], [5, 7.6]],
+    zz: [[0, 6], [1.4, 1.8], [2.4, 4.2], [4, -0.6]],
+    fr: [[0, 6], [1.4, 2.2], [2.8, 5.9], [4.2, 2]],
+    fe: [[0, 6], [1.4, 2.4], [2.8, 7], [4.4, 0.6]],
+    frun: [[0, 6], [1.4, 2.4], [2.8, 7], [4.2, 3.6]],
+    tc: [[0, 6], [1, 1], [2, 5], [3, 2], [4, 4.2], [5, 2.8]],
+    te: [[0, 3.4], [1, 2.6], [2, 4.4], [3, 1.6], [4, 5.4], [5, 0.4]],
+    trun: [[0, 5], [1, 1.2], [2, 6.4], [3, 2.4], [4, 5], [5, 3.2]],
     wxy: [[0, 6], [1.3, 2.6], [2.3, 4.4], [3.8, 0.4]],
     wxyxz: [[0, 6], [1, 3], [1.8, 4.6], [2.9, 1.6], [3.7, 3], [5, -0.6]]
   };
+  Object.assign(I18N.th, { igLook: 'กำลังดู', igSt: { imp: 'อิมพัลส์', ext1: 'อิมพัลส์ · คลื่น {a} ขยาย', ext3: 'อิมพัลส์ · คลื่น {c} ขยาย', ext5: 'อิมพัลส์ · คลื่น {e} ขยาย', diaC: 'ไดอะกอนอลหดตัว', diaE: 'ไดอะกอนอลขยาย', zz: 'ซิกแซก', fr: 'แฟลตปกติ (Regular)', fe: 'แฟลตขยาย (Expanded)', frun: 'แฟลตวิ่ง (Running)', fb: 'แฟลต · B เลยจุดเริ่ม A', tc: 'สามเหลี่ยมหดตัว', te: 'สามเหลี่ยมขยาย', trun: 'สามเหลี่ยมวิ่ง (Running)', wxy: 'ดับเบิลทรี W-X-Y', wxyxz: 'ทริปเปิลทรี W-X-Y-X-Z' } });
+  Object.assign(I18N.en, { igLook: 'Looking at', igSt: { imp: 'impulse', ext1: 'impulse · wave {a} extended', ext3: 'impulse · wave {c} extended', ext5: 'impulse · wave {e} extended', diaC: 'contracting diagonal', diaE: 'expanding diagonal', zz: 'zigzag', fr: 'regular flat', fe: 'expanded flat', frun: 'running flat', fb: 'flat · B beyond the start of A', tc: 'contracting triangle', te: 'expanding triangle', trun: 'running triangle', wxy: 'double three W-X-Y', wxyxz: 'triple three W-X-Y-X-Z' } });
+  // which pattern the points make: returns [template key, name key]
+  function igPattern(kind, p) {
+    const n = p.length, L = k => Math.abs(p[k] - p[k - 1]);
+    if (kind === 'imp') {
+      const up = p[1] >= p[0];
+      if (n >= 5 && (up ? p[4] <= p[1] : p[4] >= p[1])) { const dk = diaKind(p); if (dk) return dk === 'con' ? ['diaC', 'diaC'] : ['diaE', 'diaE']; }
+      if (n >= 4) {
+        const l1 = L(1), l3 = L(3), l5 = n >= 6 ? L(5) : 0;
+        if (l1 >= 1.618 * Math.max(l3, l5)) return ['ext1', 'ext1'];
+        if (n >= 6 && l5 >= 1.618 * Math.max(l1, l3)) return ['ext5', 'ext5'];
+        if (l3 >= 1.618 * Math.max(l1, l5)) return ['imp', 'ext3'];
+      }
+      return ['imp', 'imp'];
+    }
+    if (kind === 'abc') {
+      if (n < 3) return ['zz', ''];
+      const rB = L(2) / (L(1) || 1);
+      if (rB < 0.9) return ['zz', 'zz'];
+      if (rB <= 1.05) return ['fr', 'fr'];
+      if (n < 4) return ['fe', 'fb'];
+      const sA = p[1] >= p[0] ? 1 : -1;
+      return sA * (p[3] - p[1]) > 0 ? ['fe', 'fe'] : ['frun', 'frun'];
+    }
+    if (kind === 'tri') {
+      if (n < 3) return ['tc', ''];
+      if (L(2) > L(1)) return n >= 4 && L(3) > L(2) ? ['te', 'te'] : ['trun', 'trun'];
+      return ['tc', 'tc'];
+    }
+    return [kind === 'wxyxz' ? 'wxyxz' : 'wxy', kind === 'wxyxz' ? 'wxyxz' : 'wxy'];
+  }
+  function igSvg(d, kind, i, n, labs, up, col, tkey) {
+    const sh = IG_SHAPE[tkey] || IG_SHAPE.imp, fullN = sh.length;
+    const mx = Math.max(...sh.map(q => q[0])), ys = sh.map(q => q[1]), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const W = 240, H = 104, px = 18, pt = 18, pb = 22;
+    const flip = kind === 'imp' ? !up : up;
+    const X = q => px + q[0] / mx * (W - px * 2);
+    const Y = q => { const v = flip ? y1 + y0 - q[1] : q[1]; return H - pb - (v - y0) / (y1 - y0 || 1) * (H - pt - pb); };
+    const f = v => v.toFixed(1);
+    const uid = 'ig' + String(d.id).replace(/[^a-z0-9]/gi, '') + i;
+    const pts = sh.map(q => [X(q), Y(q)]);
+    const a = pts[i - 1], b = pts[i];
+    let s = '<svg class="ig-svg" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><defs>' +
+      '<linearGradient id="' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".26"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient>' +
+      (a && b ? '<linearGradient id="' + uid + 'g" gradientUnits="userSpaceOnUse" x1="' + f(a[0]) + '" y1="' + f(a[1]) + '" x2="' + f(b[0]) + '" y2="' + f(b[1]) + '"><stop offset="0" stop-color="' + col + '" stop-opacity=".35"/><stop offset="1" stop-color="#fff"/></linearGradient>' : '') +
+      '<filter id="' + uid + 'f" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter></defs>';
+    // faint guide lines
+    for (let k = 1; k <= 3; k++) s += '<line class="gl" x1="' + px + '" x2="' + (W - px) + '" y1="' + f(pt + (H - pt - pb) * k / 4) + '" y2="' + f(pt + (H - pt - pb) * k / 4) + '"/>';
+    // soft area under the whole shape
+    s += '<path class="ar" fill="url(#' + uid + 'a)" d="M' + f(pts[0][0]) + ' ' + (H - 4) + ' L' + pts.map(q => f(q[0]) + ' ' + f(q[1])).join(' L') + ' L' + f(pts[fullN - 1][0]) + ' ' + (H - 4) + 'Z"/>';
+    // the waves: drawn ones solid, the ones still to come dashed
+    const done = Math.max(1, Math.min(n - 1, fullN - 1));
+    s += '<polyline class="dn" points="' + pts.slice(0, done + 1).map(q => f(q[0]) + ',' + f(q[1])).join(' ') + '"/>';
+    if (done < fullN - 1) s += '<polyline class="fu" points="' + pts.slice(done).map(q => f(q[0]) + ',' + f(q[1])).join(' ') + '"/>';
+    if (a && b) {
+      const ln = 'x1="' + f(a[0]) + '" y1="' + f(a[1]) + '" x2="' + f(b[0]) + '" y2="' + f(b[1]) + '"';
+      s += '<line class="hb" ' + ln + ' stroke="' + col + '" filter="url(#' + uid + 'f)"/>' +
+        '<line class="hc" ' + ln + ' stroke="url(#' + uid + 'g)"/>' +
+        // a light travels along the picked wave, again and again
+        '<circle r="5" fill="' + col + '" opacity=".5" filter="url(#' + uid + 'f)"><animateMotion dur="1.9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .2 1" path="M' + f(a[0]) + ' ' + f(a[1]) + ' L' + f(b[0]) + ' ' + f(b[1]) + '"/><animate attributeName="opacity" values="0;.6;.6;0" keyTimes="0;.12;.85;1" dur="1.9s" repeatCount="indefinite"/></circle>' +
+        '<circle r="2.4" fill="#fff"><animateMotion dur="1.9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .2 1" path="M' + f(a[0]) + ' ' + f(a[1]) + ' L' + f(b[0]) + ' ' + f(b[1]) + '"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.85;1" dur="1.9s" repeatCount="indefinite"/></circle>' +
+        '<circle class="halo" cx="' + f(b[0]) + '" cy="' + f(b[1]) + '" r="4" stroke="' + col + '"/>';
+    }
+    for (let k = 0; k < fullN; k++) {
+      const q = pts[k], lb = k ? labs[k - 1] : '';
+      const prev = pts[k - 1], next = pts[k + 1];
+      const peak = (prev ? q[1] <= prev[1] : true) && (next ? q[1] <= next[1] : true);
+      const cls = k === i ? 'on' : k < n ? '' : 'fu';
+      s += '<circle cx="' + f(q[0]) + '" cy="' + f(q[1]) + '" r="' + (k === i ? 3.4 : 2.2) + '" class="pt ' + cls + '"' + (k === i ? ' fill="' + col + '"' : '') + '/>';
+      if (lb) s += '<text x="' + f(q[0]) + '" y="' + f(q[1] + (peak ? -7 : 14)) + '" class="' + cls + '"' + (k === i ? ' fill="' + col + '"' : '') + '>' + esc(lb) + '</text>';
+    }
+    return s + '</svg>';
+  }
   function efInfoHTML(d, i) {
     const kind = TOOLS[d.type].ew;
     const S = SYM[ST.symbol];
@@ -10790,27 +10874,10 @@
     const fp = v => fmtPx(S, v);
     const col = inkC(d.color || '#a78bfa');
     D.efInfo = { id: d.id, i, m: null };
-    // ---- the small drawing ----
-    let sh = (IG_SHAPE[kind] || IG_SHAPE.imp).slice(0, Math.max(n, 2));
-    const fullN = (IG_SHAPE[kind] || IG_SHAPE.imp).length;
-    sh = IG_SHAPE[kind] || IG_SHAPE.imp;
-    const mx = Math.max(...sh.map(q => q[0])), ys = sh.map(q => q[1]), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const W = 232, H = 92, pad = 14;
-    const X = q => pad + q[0] / mx * (W - pad * 2), Y = q => { const v = kind === 'imp' ? (up ? q[1] : y1 + y0 - q[1]) : (up ? y1 + y0 - q[1] : q[1]); return H - 12 - (v - y0) / (y1 - y0) * (H - 26); };
-    let svgs = '<svg class="ig-svg" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
-    for (let k = 1; k < fullN; k++) {
-      const a = sh[k - 1], b = sh[k], drawn = k < n;
-      svgs += '<line x1="' + X(a).toFixed(1) + '" y1="' + Y(a).toFixed(1) + '" x2="' + X(b).toFixed(1) + '" y2="' + Y(b).toFixed(1) + '" class="' + (k === i ? 'on' : drawn ? 'dn' : 'fu') + '"/>';
-    }
-    const a = sh[i - 1], b = sh[i];
-    if (a && b) svgs += '<line x1="' + X(a).toFixed(1) + '" y1="' + Y(a).toFixed(1) + '" x2="' + X(b).toFixed(1) + '" y2="' + Y(b).toFixed(1) + '" class="run"/>';
-    for (let k = 0; k < fullN; k++) {
-      const q = sh[k], lb = k ? labs[k - 1] : '';
-      const above = kind === 'imp' ? (k % 2 === 1) === up : (k % 2 === 0) === up;
-      svgs += '<circle cx="' + X(q).toFixed(1) + '" cy="' + Y(q).toFixed(1) + '" r="' + (k === i || k === i - 1 ? 3.2 : 2) + '" class="' + (k === i ? 'pt on' : k < n ? 'pt' : 'pt fu') + '"/>' +
-        '<text x="' + X(q).toFixed(1) + '" y="' + (Y(q) + (above ? -6 : 13)).toFixed(1) + '" class="' + (k === i ? 'on' : '') + '">' + esc(lb) + '</text>';
-    }
-    svgs += '</svg>';
+    // ---- the small drawing (shape of the pattern the points make) ----
+    const pat = igPattern(kind, p);
+    const svgs = igSvg(d, kind, i, n, labs, up, col, pat[0]);
+    const stName = pat[1] ? t('igSt')[pat[1]].replace('{a}', labs[0] || '').replace('{c}', labs[2] || '').replace('{e}', labs[4] || '') : '';
     // ---- facts for the picked wave ----
     const rows = [];
     const R = (cls, txt, v) => rows.push('<div class="ig-r ' + cls + '"><span>' + esc(txt) + '</span>' + (v ? '<b>' + esc(v) + '</b>' : '') + '</div>');
@@ -10890,7 +10957,8 @@
       const big = Ls.indexOf(Math.max(...Ls)), others = Ls.filter((v, k) => k !== big), ref = Math.max(...others);
       ext = '<div class="ig-r ' + (Ls[big] >= 1.618 * ref ? 'e' : 'n') + '"><span>' + esc(Ls[big] >= 1.618 * ref ? t('igExt', { w: names[big], x: (Ls[big] / Math.min(...others)).toFixed(2), r: names[Ls.indexOf(Math.min(...others))] }) : t('igNoExt')) + '</span></div>';
     }
-    return '<div class="ig" style="--ic:' + col + '"><div class="ig-h"><b>' + esc(t('igH', { w: labs[i - 1] || '' })) + '</b>' +
+    return '<div class="ig" style="--ic:' + col + '"><div class="ig-h"><span class="ig-lk">' + esc(t('igLook')) + '</span><span class="ig-wv">' + esc(labs[i - 1] || '') + '</span>' +
+      (stName ? '<span class="ig-st">' + esc(stName) + '</span>' : '') +
       (m ? '<button type="button" data-ef="meas" class="' + (D.measOn ? 'on' : '') + '">' + svg('target') + esc(t('igMeas')) + '</button>' : '') + '</div>' + svgs +
       (tip ? '<div class="ig-tip"><span>' + esc(tip[0]) + '</span><small>' + esc(tip[1]) + '</small></div>' : '') +
       rows.join('') + codeRow + ext + '</div>';
