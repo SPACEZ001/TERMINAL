@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.8.4';
+  const APP_VERSION = '3.9.0';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -1640,6 +1640,8 @@
     if (type === 'ewtri' && d.tl != null) out.tl = d.tl === false || d.tl === 'off' ? 'off' : d.tl === 'ext' ? 'ext' : 'short';
     if (T.ew && d.pin) out.pin = true;
     if (type === 'ew5' && typeof d.chan === 'boolean') out.chan = d.chan;
+    if (type === 'ew5' && typeof d.chs === 'string' && /^[abc]{1,2}$/.test(d.chs)) out.chs = d.chs;
+    if (type === 'ew5' && d.choff === true) out.choff = true;
     if (T.fib && typeof d.purpose === 'string' && FIB_PURPOSE[d.purpose]) out.purpose = d.purpose;
     if (typeof d.tpl === 'string') out.tpl = d.tpl.slice(0, 40);
     if (T.fib) {
@@ -3723,16 +3725,17 @@
   // trackpad keeps sending scroll events after the pointer has slid onto the chart — those used to pan the
   // chart away). Only the up / down part of the swipe is used, it stretches around the middle of the axis, and the
   // range can never move off the candles.
-  let axisWheel = null;
+  let axisWheel = null, chartWheel = 0;
   function onWheel(e) {
     const g = G();
     if (!g || ST.lock) return;
     const { x, y } = rel(e);
     const now = performance.now();
     let pa = null;
+    // 3.9: the same the other way round — a swipe that starts on the chart stays with the chart when it slides onto the axis
     if (axisWheel && now - axisWheel.at < 260) pa = axisWheel.pa;
-    else if (x > g.w) pa = paneAt(y);
-    if (!pa && padPan(e, g, y)) return;
+    else if (x > g.w && now - chartWheel > 260) pa = paneAt(y);
+    if (!pa && padPan(e, g, y)) { chartWheel = now; axisWheel = null; return; }
     if (!pa) { axisWheel = null; return; }
     e.preventDefault();
     e.stopPropagation();
@@ -3772,6 +3775,10 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cvW, cvH);
     if (!g) return;
+    // the wave labels drawn last frame are fixed obstacles for the app's own labels
+    TAGL.list = [];
+    Object.keys(D.lbox || {}).forEach(k => (D.lbox[k] || []).forEach(b => TAGL.list.push(b)));
+    TAGL.on = true;
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, g.w, g.h);
@@ -4089,11 +4096,25 @@
     return { x: x - sz.w / 2, y: cy - sz.h / 2, w: sz.w, h: sz.h };
   }
   // a glass tag (dark, coloured edge) used by the Elliott guidance
+  // 3.9: while TAGL.on, a label that would cover another label (or a wave label) slides up / down and keeps a thin leader
+  const TAGL = { on: false, list: [] };
   function tag(text, x, y, col, align) {
     ctx.setLineDash([]);
     ctx.font = '600 10.5px ' + FONT;
     const w = ctx.measureText(text).width + 12, h = 17;
     const rx = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+    if (TAGL.on) {
+      const y0 = y, hit = yy => TAGL.list.some(b => rx < b.x + b.w + 2 && rx + w > b.x - 2 && yy - h / 2 < b.y + b.h + 1 && yy + h / 2 > b.y - 1);
+      if (hit(y)) {
+        for (let k = 1; k <= 8; k++) { const yy = y0 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * (h + 3); if (!hit(yy)) { y = yy; break; } }
+        if (y !== y0) {
+          ctx.strokeStyle = rgba(col, 0.45);
+          ctx.lineWidth = 1;
+          seg({ x: align === 'right' ? x - 4 : align === 'center' ? x : x + 4, y: y0 }, { x: align === 'right' ? x - 4 : align === 'center' ? x : x + 4, y: y + (y > y0 ? -h / 2 : h / 2) });
+        }
+      }
+      TAGL.list.push({ x: rx, y: y - h / 2, w, h });
+    }
     roundRect(rx, y - h / 2, w, h, 8.5);
     ctx.fillStyle = PAPER ? 'rgba(255,255,255,.94)' : 'rgba(8,10,16,.86)';
     ctx.fill();
@@ -4663,7 +4684,8 @@
           ctx.restore();
         }
         // version 3.4: the impulse channel (0→2 with a parallel through 1; later 2→4 through 3)
-        if (d.type === 'ew5' && P.length >= 3 && (d.chan || sel || cr)) drawImpChan(d, P, g);
+        if (d.type === 'ew5' && P.length >= 3 && (d.chan || ((sel || cr) && !d.choff))) drawImpChan(d, P, g);
+        if (!cr) ewRuleMarks(d, P, g, sel);
         const n = cr ? cr.committed : d.pts.length;
         if (ST.ewGuide && (sel || cr || d.guide)) drawGuide(d, n, g);
         break;
@@ -5080,7 +5102,7 @@
         }
       }
     } else if (kind === 'tri') {
-      name = t('ewTri');
+      name = n >= 3 && Math.abs(p[2] - p[1]) > Math.abs(p[1] - p[0]) ? (n >= 4 && Math.abs(p[3] - p[2]) > Math.abs(p[2] - p[1]) ? t('ewTriE') : t('ewTriR')) : (n >= 4 ? t('ewTriC') : t('ewTri'));
       const names = ['A', 'B', 'C', 'D', 'E'];
       const legs = [];
       for (let i = 1; i < n; i++) legs.push(Math.abs(p[i] - p[i - 1]));
@@ -5418,7 +5440,14 @@
       // a tap on a wave label of the picked count shows that wave's Fibonacci
       if (d && !D.drag.moved && TOOLS[d.type].ew && g) {
         const bx = (D.lbox[d.id] || []).find(b => x >= b.x - 3 && x <= b.x + b.w + 3 && y >= b.y - 3 && y <= b.y + b.h + 3);
-        if (bx && bx.i != null) { D.efw = { id: d.id, i: bx.i }; D.efwAt = performance.now(); renderEwCard(); }
+        let wi = bx && bx.i != null ? bx.i : null;
+        if (wi == null) {
+          // 3.9: nearest wave line under the tap
+          const Q = d.pts.map(pt => toXY(pt, g));
+          let best = D.coarse ? 16 : 10;
+          for (let k = 1; k < Q.length; k++) { const dd = segDist(x, y, Q[k - 1], Q[k]); if (dd < best) { best = dd; wi = k; } }
+        }
+        if (wi != null && wi >= 1) { D.efw = { id: d.id, i: wi }; D.efwAt = performance.now(); renderEwCard(); if (D.measOn && D.efInfo && D.efInfo.m) Meas.start(D.efInfo.m); }
       }
       D.drag = null;
       D.snap = null;
@@ -7096,7 +7125,7 @@
       h += pbBtn('lines', svg(ln === 'off' ? 'eyeoff' : ln === 'solid' ? 'lines' : ln === 'dash' ? 'dash' : 'dot'), t('pbLines') + ': ' + t('ln' + ln[0].toUpperCase() + ln.slice(1)), ln !== 'off');
       h += pbBtn('guide', svg('guide'), t('pbGuide'), D.panel === 'guide' || !!d.guide);
       h += pbBtn('focus', svg('focus'), t('efOn'), ST.ewFocus !== false);
-      if (d.type === 'ew5') h += pbBtn('chan', svg('channel'), t('chanBtn') + ': ' + t(d.chan ? 'chanOn' : 'chanOff'), !!d.chan);
+      if (d.type === 'ew5') h += pbBtn('chan', svg('channel'), t('chanBtn') + ': ' + t(d.chan ? 'chanOn' : 'chanOff'), !!d.chan || D.panel === 'chan');
       if (d.type === 'ewtri') { const tm = d.tl === false || d.tl === 'off' ? 'off' : d.tl === 'ext' ? 'ext' : 'short'; h += pbBtn('tri', svg('channel'), t('triLines') + ': ' + t(tm === 'off' ? 'triOff' : tm === 'ext' ? 'triExt' : 'triShort'), tm !== 'off'); }
     } else {
       h += pbBtn('tpl', svg('tpl'), t('pbTpl'), D.panel === 'tpl');
@@ -7185,6 +7214,16 @@
     } else if (D.panel === 'tpl') {
       h += '<div class="pp-h">' + esc(t('tplPick', { n: t(T.w) })) + '</div>' + tplCardsHTML(d.type, 'data-tp', d.tpl);
       h += '<div class="mm-h">' + esc(t('saveTpl')) + '</div><div class="pp-text tpl-save"><input type="text" maxlength="40" data-tname placeholder="' + esc(t('tplNamePh')) + '"><button type="button" data-tsave aria-label="' + esc(t('saveTpl')) + '">' + svg('plus') + '</button></div>';
+    } else if (D.panel === 'chan') {
+      // 3.9: which impulse channels to draw
+      // default = all three; "off" (d.choff) hides them even while the count is picked
+      const on = k => !d.choff && (!d.chs || d.chs.indexOf(k) >= 0);
+      const C = [['a', 'efCh02', '#a78bfa'], ['b', 'efCh13', '#f59e0b'], ['c', 'efCh24', '#22d3ee']];
+      h += '<div class="pp-h">' + esc(t('chanPick')) + '</div><div class="pp-chips pp-chan">' +
+        '<button type="button" data-chs="all" class="' + (!d.choff && !d.chs ? 'on' : '') + '">' + esc(t('chanAll')) + '</button>' +
+        C.map(c => '<button type="button" data-chs="' + c[0] + '" class="' + (on(c[0]) ? 'on' : '') + '" style="--cc:' + c[2] + '"><i></i>' + esc(t(c[1])) + '</button>').join('') +
+        '<button type="button" data-chs="off" class="' + (d.choff ? 'on' : '') + '">' + esc(t('chanOff')) + '</button></div>' +
+        '<div class="pp-note">' + esc(t('chanNote')) + '</div>';
     } else if (D.panel === 'guide') {
       const A = ewAnalyze(d);
       h += '<div class="pp-h">' + esc(A.name) + '</div><div class="pp-guide">' + (A.rows.length ? A.rows.map(r =>
@@ -7217,7 +7256,8 @@
     const k = b.dataset.pb;
     const panels = ['color', 'text', 'levels', 'deg', 'guide', 'vis', 'tpl'];
     if (k === 'focus') { D.efHide = null; ST.ewFocus = ST.ewFocus === false; saveState(false); Island.flash('focus', t(ST.ewFocus ? 'efOn' : 'efOff'), { ms: 1200 }); renderProps(); D.ver++; return; }
-    if (k === 'chan') {
+    if (k === 'chan') { D.panel = D.panel === 'chan' ? null : 'chan'; renderProps(); return; }
+    if (k === 'chanOld') {
       pushUndo();
       d.chan = !d.chan;
       d.updated = Date.now();
@@ -7318,6 +7358,18 @@
         d.deg = w.deg;
         d.color = DEG[w.deg].col;
         d.vis = { min: '1m', max: w.id };
+      }
+    } else if (b.dataset.chs) {
+      propUndo(d);
+      const v = b.dataset.chs;
+      if (v === 'all') { d.chan = true; delete d.chs; delete d.choff; }
+      else if (v === 'off') { d.chan = false; d.choff = true; delete d.chs; }
+      else {
+        let s = d.choff ? '' : (d.chs || 'abc');
+        s = s.indexOf(v) >= 0 ? s.replace(v, '') : s + v;
+        s = ['a', 'b', 'c'].filter(k => s.indexOf(k) >= 0).join('');
+        if (!s) { d.chan = false; d.choff = true; delete d.chs; }
+        else { d.chan = true; delete d.choff; if (s === 'abc') delete d.chs; else d.chs = s; }
       }
     } else if (b.hasAttribute('data-gpin')) { propUndo(d); d.guide = !d.guide; }
     else if (b.hasAttribute('data-gall')) { ST.ewGuide = !ST.ewGuide; saveState(false); D.ver++; renderProps(); return; }
@@ -8554,7 +8606,7 @@
     try {
       chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
         if (!r || HIST.busy || !bars.length) return;
-        if (r.from < 60) histMore();
+        if (r.from < Math.max(120, (r.to - r.from) * 1.2)) histMore();
       });
     } catch (e) { /* older library */ }
   }
@@ -8574,7 +8626,7 @@
     try {
       const older = await bnBefore(S, tf, bars[0].time, 1000);
       if (key !== loadedKey) return;
-      if (!older.length) { HIST.done[key] = true; Island.flash('info', t('histAll'), { ms: 1600 }); return; }
+      if (!older.length) { if (await goldLong(key)) return; HIST.done[key] = true; Island.flash('info', t('histAll'), { ms: 1600 }); return; }
       prependBars(older);
     } catch (e) { /* try again on the next scroll */ } finally {
       HIST.busy = false;
@@ -10126,6 +10178,8 @@
     });
     TGT_HITS.length = 0;
     if (!items.length) return;
+    const tagWas = TAGL.on;
+    TAGL.on = false;
     ctx.save();
     ctx.setLineDash([]);
     items.forEach(o => {
@@ -10189,7 +10243,9 @@
       ctx.font = '600 10.5px ' + FONT;
       const tw = ctx.measureText(txt).width + 12;
       TGT_HITS.push({ x1: o.left ? xl - tw : xl, x2: o.left ? xl : xl + tw, y1: l.y - 9, y2: l.y + 9, it: o.it, nd: o.nd, col: o.col, lab: 1 });
+      TAGL.list.push({ x: o.left ? xl - tw : xl, y: l.y - 9, w: tw, h: 18 });
     });
+    TAGL.on = tagWas;
     ctx.restore();
   }
   // ---------- version 3.4: the impulse channel — base line 0→2 with a parallel through 1 (wave 3 normally breaks out of
@@ -10222,7 +10278,9 @@
       seg({ x: A.x, y: yb(A.x) }, { x: xEnd, y: yb(xEnd) });
       seg({ x: A.x, y: yb(A.x) + dy }, { x: xEnd, y: yb(xEnd) + dy });
       ctx.setLineDash([]);
-      tag(t(name), xEnd - 2, clamp(yb(xEnd) + dy + (dy < 0 ? -12 : 12), 12, g.h - 12), c, 'right');
+      // 3.9: the name sits on the parallel line just after the wave point it runs through
+      const lx = Math.min(xEnd - 4, C.x + 14);
+      tag(t(name), lx, clamp(yb(lx) + dy + (dy < 0 ? -12 : 12), 12, g.h - 12), c, 'left');
       // did the price close outside the parallel line? (for 0–2 // 1: wave 3 breaking out = strength)
       if (brkFrom != null && bars.length) {
         const ia2 = barAt(brkFrom), ib2 = brkTo != null ? barAt(brkTo) : bars.length - 1;
@@ -10250,18 +10308,19 @@
       ctx.restore();
     };
     // 0–2 // 1: from wave 0 to a little past wave 3 (or past the newest candle while wave 3 is forming)
+    const want = k => !d.chs || d.chs.indexOf(k) >= 0;
     const end02 = P[3] ? P[3].x + Math.max(20, (P[3].x - P[2].x) * 0.25) : Math.max(P[2].x, lastX) + 40;
-    one(0, 2, 1, end02, 'efCh02', d.pts[2].t, d.pts[3] ? d.pts[3].t : null);
+    if (want('a')) one(0, 2, 1, end02, 'efCh02', d.pts[2].t, d.pts[3] ? d.pts[3].t : null, { c: PAPER ? '#5b46c8' : '#a78bfa' });
     // 3.8: 1–3 // 2 — from the end of wave 1 to the end of wave 3, the parallel through the end of wave 2;
     // a close through the lower line (upper line in a fall) is the usual sign that wave 4 is under way
-    if (P.length >= 4) {
+    if (P.length >= 4 && want('b')) {
       const end13 = P[4] ? P[4].x + Math.max(20, (P[4].x - P[3].x) * 0.35) : Math.max(P[3].x, lastX) + 40;
       one(1, 3, 2, end13, 'efCh13', d.pts[3].t, d.pts[4] ? d.pts[4].t : null, { c: '#f59e0b', below: true, brk: 'chBrk13', nobrk: 'chNoBrk13', wait: 4, bc: '#fbbf24' });
     }
-    if (P.length >= 5) {
+    if (P.length >= 5 && want('c')) {
       const span = P[4].x - P[0].x;
       const end24 = P[5] ? P[5].x + Math.max(20, (P[5].x - P[4].x) * 0.25) : Math.max(P[4].x, lastX) + Math.max(60, span * 0.3);
-      one(2, 4, 3, end24, 'efCh24', null, null);
+      one(2, 4, 3, end24, 'efCh24', null, null, { c: '#22d3ee' });
     }
   }
 
@@ -11097,6 +11156,252 @@
   renderAwCard = function () { _rac(); placeEwCard(); };
   window.addEventListener('resize', () => setTimeout(placeEwCard, 60));
   setInterval(placeEwCard, 1500);
+
+  /* ===================================================================
+     9i. VERSION 3.9 — messages in the Dynamic Island, broken rules in red on the chart, the extended wave named on the
+         chart, impulse channels you can pick, gold daily history back to 2000, copy / paste drawings between layouts
+     =================================================================== */
+  Object.assign(I18N.th, {
+    chanPick: 'ช่องที่จะแสดง', chanAll: 'ทั้งหมด', chanNote: 'แต่ละช่องมีสีของตัวเอง · กดซ้ำเพื่อซ่อน/แสดงทีละช่อง',
+    ewTriR: 'สามเหลี่ยมวิ่ง (Running)', ewTriE: 'สามเหลี่ยมขยาย (Expanding)', ewTriC: 'สามเหลี่ยมหดตัว (Contracting)', chanBtn: 'ช่องคลื่น (Channel)',
+    rkDir: '{w} ไปทางเดียวกับ {v} — คลื่นต้องสลับทิศ', rkTri: '{w} เลยปลายคลื่น {v} — ผิดกฎสามเหลี่ยม', rkW2: '{w} เลยจุดเริ่มคลื่น {v} — ผิดกฎ', rkW3: '{w} สั้นที่สุด — ผิดกฎ',
+    rkW4: '{w} ทับเขตคลื่น {v}',
+    goldLong: 'ทองก่อน ก.ย. 2020: ราคาฟิวเจอร์ส (Yahoo GC=F) ปรับระดับให้ต่อกัน', goldLongN: 'โหลดทองย้อนหลังถึงปี {y} แล้ว',
+    cpH: 'คัดลอก / วาง', cpAll: 'คัดลอกเส้นทั้งหมดของ {s}', cpSel: 'คัดลอกเส้นที่เลือก', cpPaste: 'วาง {n} เส้น (จาก {s} · {l})',
+    cpDone: 'คัดลอกแล้ว {n} เส้น · เปิด layout หรือสินทรัพย์ที่ต้องการแล้วกด "วาง"', cpPasted: 'วางแล้ว {n} เส้น', cpNone: 'ยังไม่มีเส้นให้คัดลอก'
+  });
+  Object.assign(I18N.en, {
+    chanPick: 'Channels to show', chanAll: 'All', chanNote: 'Each channel has its own colour · tap again to hide / show it',
+    ewTriR: 'Running triangle', ewTriE: 'Expanding triangle', ewTriC: 'Contracting triangle', chanBtn: 'Wave channels',
+    rkDir: '{w} goes the same way as {v} — waves must alternate', rkTri: '{w} went beyond the end of {v} — breaks the triangle rule', rkW2: '{w} passed the start of wave {v} — rule broken', rkW3: '{w} is the shortest — rule broken',
+    rkW4: '{w} overlaps wave {v}',
+    goldLong: 'Gold before Sep 2020: futures prices (Yahoo GC=F) lined up with the chart', goldLongN: 'Gold history loaded back to {y}',
+    cpH: 'Copy / paste', cpAll: 'Copy all drawings of {s}', cpSel: 'Copy the selected drawing', cpPaste: 'Paste {n} drawings (from {s} · {l})',
+    cpDone: 'Copied {n} drawings · open the layout or market you want, then "Paste"', cpPasted: 'Pasted {n} drawings', cpNone: 'Nothing to copy yet'
+  });
+
+  // ---------- loading notes go to the Dynamic Island instead of the strip at the bottom ----------
+  // (the old strip stays only for the rare case the island is not built yet, e.g. the chart library failed to load)
+  const _tsh = Toast.show.bind(Toast), _thd = Toast.hide.bind(Toast), _fl = Island.flash.bind(Island);
+  Island.n = 0;
+  Island.flash = function (icon, text, opts) { this.n++; return _fl(icon, text, opts); };
+  Toast.show = function (text) {
+    if (!Island.el) { this.old = true; return _tsh(text); }
+    Island.flash('refresh', text, { ms: 9000 });
+    this.n = Island.n;
+  };
+  Toast.hide = function () {
+    if (this.old) { this.old = false; _thd(); }
+    // close only our own note — not a newer message that replaced it
+    if (this.n && this.n === Island.n && Island.mode === 'msg') {
+      clearTimeout(Island.timer);
+      if (Island.sticky) Island.showMsg(Island.sticky.icon, Island.sticky.text, Island.sticky.onTap); else Island.compact();
+    }
+    this.n = 0;
+  };
+
+  // ---------- two-finger pan on the chart: the screen can no longer slide off the candles (that was the black screen —
+  // a fast swipe moved the view far past the oldest candle while older ones were still loading) ----------
+  padPan = function (e, g, y) {
+    if (e.ctrlKey || e.metaKey || e.deltaMode !== 0 || !chart || !mainS) return false;
+    const pad = Math.abs(e.deltaX) > 0.5 || Math.abs(e.deltaY) % 1 !== 0 || Math.abs(e.deltaY) < 30;
+    if (!pad) return false; // a mouse wheel keeps zooming as before
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      const ts = chart.timeScale(), vr = ts.getVisibleLogicalRange(), n = bars.length;
+      if (vr && n && Math.abs(e.deltaX) > 0) {
+        const span = vr.to - vr.from, sh = e.deltaX / Math.max(0.5, g.bs);
+        // oldest side: a little empty room (more while older candles can still load); newest side: the last candle
+        // stays in the left three quarters of the screen
+        const lo = -span * (HIST.done[loadedKey] ? 0.12 : 0.3), hi = n - 1 - span * 0.25;
+        let from = vr.from + sh;
+        if (sh < 0) from = Math.max(from, Math.min(vr.from, lo));
+        else from = Math.min(from, Math.max(vr.from, hi));
+        if (from !== vr.from) ts.setVisibleLogicalRange({ from, to: from + span });
+        if (from < Math.max(120, span * 1.2)) histMore();
+      }
+      if (Math.abs(e.deltaY) > 0 && y <= g.h) {
+        const ps = mainS.priceScale(), r = ps.getVisibleRange(), v2 = ts.getVisibleLogicalRange();
+        if (r && isFinite(r.from) && isFinite(r.to)) {
+          const w = r.to - r.from, per = w / Math.max(80, g.h), sh = e.deltaY * per; // the chart follows the fingers
+          let c = (r.from + r.to) / 2 - sh;
+          let blo = Infinity, bhi = -Infinity;
+          if (v2 && n) {
+            const a = clamp(Math.floor(v2.from), 0, n - 1), b = clamp(Math.ceil(v2.to), 0, n - 1);
+            for (let i = a; i <= b; i++) { if (bars[i].low < blo) blo = bars[i].low; if (bars[i].high > bhi) bhi = bars[i].high; }
+          }
+          // up / down: part of the candles on screen always stays in view
+          if (isFinite(blo) && bhi > blo) c = clamp(c, blo - w * 0.42, bhi + w * 0.42);
+          ps.setVisibleRange({ from: c - w / 2, to: c + w / 2 });
+          if (ST.scale.auto) { ST.scale.auto = false; saveState(false); syncScaleBtns(); }
+        }
+      }
+    } catch (err) { /* ignore */ }
+    D.ver++;
+    return true;
+  };
+
+  // ---------- broken rules in red, right on the chart ----------
+  function ewRuleMarks(d, P, g, sel) {
+    const T = TOOLS[d.type];
+    if (!T || !T.ew || P.length < 3) return;
+    const p = d.pts.map(x => x.p), n = p.length, labs = ewLabels(d.type, d.deg);
+    const L = k => Math.abs(p[k] - p[k - 1]), nm = k => (k ? labs[k - 1] : '0');
+    const bad = [];
+    for (let k = 2; k < n; k++) if (Math.sign(p[k] - p[k - 1]) === Math.sign(p[k - 1] - p[k - 2]) && p[k] !== p[k - 1]) bad.push([k, t('rkDir', { w: nm(k), v: nm(k - 1) })]);
+    const kind = T.ew, up = p[1] >= p[0];
+    if (kind === 'tri') for (let k = 3; k < n; k++) if (L(k) >= L(k - 1) && !(L(2) > L(1) && L(3) > L(2))) bad.push([k, t('rkTri', { w: nm(k), v: nm(k - 2) })]);
+    if (kind === 'imp') {
+      if (n >= 3 && (up ? p[2] <= p[0] : p[2] >= p[0])) bad.push([2, t('rkW2', { w: nm(2), v: nm(1) })]);
+      if (n >= 5 && (up ? p[4] <= p[1] : p[4] >= p[1]) && !diaKind(p)) bad.push([4, t('rkW4', { w: nm(4), v: nm(1) })]);
+      if (n >= 6 && L(3) < L(1) && L(3) < L(5)) bad.push([3, t('rkW3', { w: nm(3) })]);
+    }
+    if (!bad.length) return;
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.lineCap = 'round';
+    const seen = {};
+    bad.forEach(([k, txt]) => {
+      const A = P[k - 1], B = P[k];
+      if (!A || !B) return;
+      ctx.strokeStyle = 'rgba(255,82,96,.85)';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = 'rgba(255,82,96,.8)';
+      ctx.shadowBlur = 10;
+      seg(A, B);
+      ctx.shadowBlur = 0;
+      if (seen[k]) return;
+      seen[k] = 1;
+      // the full sentence while the count is picked, otherwise just "!"
+      const below = p[k] < p[k - 1];
+      tag(sel ? '! ' + txt : '!', B.x + (sel ? 10 : 6), B.y + (below ? 18 : -18), '#ff5260', 'left');
+    });
+    ctx.restore();
+  }
+
+  // ---------- the extended wave of an impulse, named next to its label ----------
+  function extTag(d, P) {
+    if (d.type !== 'ew5' || d.pts.length < 4) return;
+    const p = d.pts.map(x => x.p), labs = ewLabels(d.type, d.deg), L = k => Math.abs(p[k] - p[k - 1]);
+    const ks = [1, 3].concat(p.length >= 6 ? [5] : []), Ls = ks.map(L);
+    const big = Ls.indexOf(Math.max(...Ls)), rest = Ls.filter((v, j) => j !== big);
+    if (!rest.length || Ls[big] < 1.618 * Math.max(...rest)) return;
+    const k = ks[big], B = P[k];
+    if (!B) return;
+    // same wording and numbers as the focus card (compared with the shortest of the other motive waves)
+    const mn = Math.min(...rest), r = ks[Ls.indexOf(mn)];
+    const up = p[k] >= p[k - 1], bx = D.lbox && D.lbox[d.id] && D.lbox[d.id][k - 1];
+    const y0 = bx ? (up ? bx.y - 26 : bx.y + bx.h + 26) : B.y + (up ? -44 : 44);
+    tag(t('igExt', { w: labs[k - 1], x: (Ls[big] / mn).toFixed(2), r: labs[r - 1] }), B.x, y0, PAPER ? '#5b46c8' : '#c4b5fd', 'center');
+  }
+  const _ewrm = ewRuleMarks;
+  ewRuleMarks = function (d, P, g, sel) { _ewrm(d, P, g, sel); if (sel || d.chan) extTag(d, P); };
+
+  // ---------- gold before Binance PAXG (Sep 2020): a long daily history kept with the TERMINAL data ----------
+  const GLONG = { rows: null, busy: false };
+  async function goldLong(key) {
+    const S = SYM[ST.symbol], tf = TF[ST.tf];
+    if (!S || S.src !== 'paxg' || ['1D', '1W', '1M'].indexOf(tf.id) < 0 || HIST['gl' + key]) return false;
+    HIST['gl' + key] = true;
+    try {
+      if (!GLONG.rows) {
+        const r = await fetchT(CFG.MKT_LITE.replace('market_lite.json', 'xau_hist_1d.json'), 15000);
+        if (!r.ok) return false;
+        const j = await r.json();
+        GLONG.rows = Array.isArray(j.rows) ? j.rows : [];
+      }
+      if (key !== loadedKey || !bars.length) return false;
+      const first = bars[0];
+      // daily rows before the first candle; level them so the old close meets the first chart open
+      const day = GLONG.rows.filter(r => r[0] < first.time);
+      if (!day.length) return false;
+      // same day in both → match closes; otherwise the last old close meets the first chart open
+      const same = GLONG.rows.find(r => r[0] === first.time), prev = day[day.length - 1];
+      // only when the old file really meets the chart (Binance gold starts Sep 2020; the file runs to Oct 2020)
+      if (first.time - prev[0] > 35 * 86400) return false;
+      const k = same && same[4] > 0 ? first.close / same[4] : prev[4] > 0 ? first.open / prev[4] : 1;
+      let out = day.map(r => ({ time: r[0], open: r[1] * k, high: r[2] * k, low: r[3] * k, close: r[4] * k, volume: 0 }));
+      if (tf.id !== '1D') {
+        // weeks start on Monday, months on the 1st (UTC), like Binance
+        const keyOf = tm => {
+          const dt = new Date(tm * 1000);
+          if (tf.id === '1M') return Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), 1) / 1000;
+          const wd = (dt.getUTCDay() + 6) % 7;
+          return Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate() - wd) / 1000;
+        };
+        const agg = [];
+        out.forEach(b => {
+          const t0 = keyOf(b.time), a = agg[agg.length - 1];
+          if (a && a.time === t0) { a.high = Math.max(a.high, b.high); a.low = Math.min(a.low, b.low); a.close = b.close; }
+          else agg.push({ time: t0, open: b.open, high: b.high, low: b.low, close: b.close, volume: 0 });
+        });
+        out = agg.filter(b => b.time < first.time);
+      }
+      if (!out.length) return false;
+      prependBars(out);
+      HIST.done[key] = true;
+      Island.flash('info', t('goldLongN', { y: new Date(out[0].time * 1000).getUTCFullYear() }) + ' · ' + t('goldLong'), { ms: 3600 });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // ---------- copy / paste drawings (between layouts, or onto another market) ----------
+  const CLIP_KEY = 'spz.chart.clip';
+  function clipGet() { try { const c = JSON.parse(localStorage.getItem(CLIP_KEY) || 'null'); return c && Array.isArray(c.items) ? c : null; } catch (e) { return null; } }
+  function clipCopy(items) {
+    if (!items.length) { Island.flash('warn', t('cpNone'), { ms: 1500 }); return; }
+    const c = { sym: ST.symbol, lay: dsName(dsCur()), at: Date.now(), items: JSON.parse(JSON.stringify(items)) };
+    try { localStorage.setItem(CLIP_KEY, JSON.stringify(c)); } catch (e) { /* too big — keep it in memory */ }
+    CLIP_MEM = c;
+    Island.flash('copy', t('cpDone', { n: items.length }), { ms: 2600 });
+  }
+  let CLIP_MEM = null;
+  function clipPaste() {
+    const c = clipGet() || CLIP_MEM;
+    if (!c || !c.items.length) return;
+    pushUndo();
+    const list = dList();
+    const stamp = Date.now().toString(36);
+    c.items.forEach((x, j) => {
+      const y = cleanDrawing(JSON.parse(JSON.stringify(x)));
+      if (!y) return;
+      y.id = 'p' + stamp + j;
+      y.updated = Date.now();
+      list.push(y);
+    });
+    changed();
+    D.ver++;
+    Island.flash('check', t('cpPasted', { n: c.items.length }), { ms: 1800 });
+  }
+  // the copy / paste rows live at the bottom of the layout menu
+  const _dsr = DsMenu.render.bind(DsMenu);
+  DsMenu.render = function () {
+    _dsr();
+    const c = clipGet() || CLIP_MEM, sel = D.sel && findD(D.sel);
+    const box = document.createElement('div');
+    box.className = 'dsm-cp';
+    box.innerHTML = '<div class="dsm-n">' + esc(t('cpH')) + '</div>' +
+      '<button type="button" data-cp="all">' + svg('copy') + esc(t('cpAll', { s: ST.symbol })) + '</button>' +
+      (sel ? '<button type="button" data-cp="sel">' + svg('copy') + esc(t('cpSel')) + '</button>' : '') +
+      (c && c.items.length ? '<button type="button" data-cp="paste" class="go">' + svg('plus') + esc(t('cpPaste', { n: c.items.length, s: c.sym, l: c.lay })) + '</button>' : '');
+    this.el.appendChild(box);
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#dsMenu [data-cp]');
+    if (!b) return;
+    const v = b.dataset.cp;
+    if (v === 'all') clipCopy(dList().slice());
+    else if (v === 'sel') { const d = D.sel && findD(D.sel); if (d) clipCopy([d]); }
+    else if (v === 'paste') { clipPaste(); DsMenu.close(); return; }
+    DsMenu.render();
+  });
+  // test hook (like the other SPZ_CHART helpers)
+  let tHook = 0;
+  const tIv = setInterval(() => {
+    if (window.SPZ_CHART) { SPZ_CHART.goldLong = () => goldLong(loadedKey); SPZ_CHART.clip = () => clipGet() || CLIP_MEM; clearInterval(tIv); }
+    else if (++tHook > 150) clearInterval(tIv);
+  }, 200);
 
   /* ===================================================================
      10. PWA — service worker updates
