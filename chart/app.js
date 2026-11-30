@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.8.1';
+  const APP_VERSION = '3.8.2';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -10969,6 +10969,26 @@
       this.el.appendChild(b);
     }
   };
+
+  // ---------- 3.8.2: the focus card always starts right of the wave assistant card (measured, whatever its size) ----------
+  function placeEwCard() {
+    const el = document.getElementById('ewCard'), wrapEl = document.getElementById('chartWrap');
+    if (!el || el.hidden || !wrapEl) return;
+    const aw = document.getElementById('awCard');
+    const W = wrapEl.getBoundingClientRect();
+    if (aw && !aw.hidden && aw.offsetWidth && getComputedStyle(aw).display !== 'none') {
+      const r = aw.getBoundingClientRect();
+      const left = r.right - W.left + 12;
+      if (left + el.offsetWidth <= W.width - 64) { el.style.left = left + 'px'; el.style.right = 'auto'; }
+      else { el.style.left = 'auto'; el.style.right = '64px'; }
+    } else { el.style.left = ''; el.style.right = ''; }
+  }
+  const _rec = renderEwCard;
+  renderEwCard = function () { _rec(); placeEwCard(); };
+  const _rac = renderAwCard;
+  renderAwCard = function () { _rac(); placeEwCard(); };
+  window.addEventListener('resize', () => setTimeout(placeEwCard, 60));
+  setInterval(placeEwCard, 1500);
 
   /* ===================================================================
      10. PWA — service worker updates
