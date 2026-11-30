@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.7.0';
+  const APP_VERSION = '3.8.0';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -1479,7 +1479,7 @@
       }
       // version 3.1 preferences
       d.ewFocus = s.ewFocus !== false;
-      if (s.aw && typeof s.aw === 'object') d.aw = { on: !!s.aw.on, size: ['both', 'big', 'small'].indexOf(s.aw.size) >= 0 ? s.aw.size : 'both', card: s.aw.card !== false, sys: !!s.aw.sys, mine: s.aw.mine !== false, lead: typeof s.aw.lead === 'string' ? s.aw.lead : '' };
+      if (s.aw && typeof s.aw === 'object') d.aw = { on: !!s.aw.on, size: ['both', 'big', 'small'].indexOf(s.aw.size) >= 0 ? s.aw.size : 'both', card: s.aw.card !== false, sys: !!s.aw.sys, mine: s.aw.mine !== false, lead: typeof s.aw.lead === 'string' ? s.aw.lead : '', after: s.aw.after === true };
       d.keepDraw = !!s.keepDraw;
       d.diHug = s.diHug === true;
       d.pvShow = s.pvShow === true;
@@ -3515,7 +3515,17 @@
   }
   function snap(x, y, g, mode) {
     const l = (x - g.x0) / g.bs;
+    // 3.8: right of the newest candle / left of the oldest one there is nothing to stick to — the point stays where it is
+    if (!bars.length || l > bars.length - 0.5 + 1.5 || l < -2) return null;
     const i = clamp(Math.round(l), 0, bars.length - 1);
+    // 3.8: far above / below the candles around the pointer = free too (even on the strong magnet)
+    {
+      const k0 = Math.max(2, Math.round(30 / Math.max(0.5, g.bs)));
+      let h0 = -Infinity, l0 = Infinity;
+      for (let j = clamp(i - k0, 0, bars.length - 1); j <= clamp(i + k0, 0, bars.length - 1); j++) { if (bars[j].high > h0) h0 = bars[j].high; if (bars[j].low < l0) l0 = bars[j].low; }
+      const lim = D.coarse ? 130 : 90;
+      if (y < Yp(h0) - lim || y > Yp(l0) + lim) return null;
+    }
     // version 3.1 "pivot": the highest high or lowest low in the area around the pointer (wave labels land on the turn)
     const ewNow = (D.creating && TOOLS[D.creating.tool] && TOOLS[D.creating.tool].ew) || (TOOLS[D.tool] && TOOLS[D.tool].ew && D.tool !== 'cursor') ||
       (D.drag && findD(D.drag.id) && TOOLS[findD(D.drag.id).type].ew && D.drag.idx >= 0);
@@ -3722,6 +3732,7 @@
     let pa = null;
     if (axisWheel && now - axisWheel.at < 260) pa = axisWheel.pa;
     else if (x > g.w) pa = paneAt(y);
+    if (!pa && padPan(e, g, y)) return;
     if (!pa) { axisWheel = null; return; }
     e.preventDefault();
     e.stopPropagation();
@@ -3779,6 +3790,7 @@
     if (ST.aw.sys) drawAutoWave(g);
     ctx.globalAlpha = 1;
     drawProjections(g, !!focus);
+    Meas.draw(g);
     for (const d of list) {
       if (focus && d === focus) continue;
       if (focus) ctx.globalAlpha = 0.28;
@@ -5029,7 +5041,7 @@
         rows.push({ cls: 'info', txt: t('gW5', { x: (A5 / A1).toFixed(3), y: (A5 / Math.abs(p[3] - p[0])).toFixed(3) }) });
         rows.push({ cls: (A3 < A1 && A3 < A5) ? 'bad' : 'ok', txt: t('gW3rule') });
         const T05 = p[5] - p[0];
-        marks.push({ k: 'zone', a: p[5] - T05 * 0.382, b: p[5] - T05 * 0.618, label: t('zCorr'), col: '#a78bfa' });
+        if (ST.aw.after) marks.push({ k: 'zone', a: p[5] - T05 * 0.382, b: p[5] - T05 * 0.618, label: t('zCorr'), col: '#a78bfa' });
         marks.push({ k: 'line', a: p[4], label: t('zPrev4') + ' · ' + fp(p[4]), col: WARN });
       }
     } else if (kind === 'abc') {
@@ -8937,6 +8949,8 @@
         const b = e.target.closest('[data-ef]');
         if (!b) return;
         if (b.dataset.ef === 'off') { ST.ewFocus = false; saveState(false); Island.flash('focus', t('efOff'), { ms: 1200 }); }
+        else if (b.dataset.ef === 'after') { ST.aw.after = !ST.aw.after; saveState(false); if (typeof renderAwCard === 'function') renderAwCard(); }
+        else if (b.dataset.ef === 'meas') { const m = D.efInfo && D.efInfo.m; if (m) Meas.start(m); }
         else if (b.dataset.ef.indexOf('w:') === 0 && D.sel) { D.efw = { id: D.sel, i: +b.dataset.ef.slice(2) }; D.efwAt = performance.now(); }
         renderEwCard();
         D.ver++;
@@ -8953,6 +8967,7 @@
     const opts = [];
     for (let i = 1; i < d.pts.length; i++) if (waveFib(d, i)) opts.push(i);
     if (opts.length) h += '<div class="ewc-fib"><span>' + esc(t('efFibPick')) + '</span>' + opts.map(i => '<button type="button" data-ef="w:' + i + '" class="' + (wv === i ? 'on' : '') + '">' + esc(labs[i - 1] || String(i)) + '</button>').join('') + '</div>';
+    h += efInfoHTML(d, wv);
     if (F.tags.length) h += '<div class="ewc-chips">' + F.tags.map(tg => '<span class="' + (tg.ok ? 'ok' : 'wa') + '">' + esc(tg.txt) + '</span>').join('') + '</div>';
     if (F.inval) h += '<div class="ewc-row bad">' + svg('warn') + '<span>' + esc(t('efInval')) + '</span><b>' + esc(fmtPx(S, F.inval.p)) + '</b></div>';
     if (F.ext) h += '<div class="ewc-row wa">' + svg('info') + '<span>' + esc(t('efExtend')) + '</span><b>' + esc(fmtPx(S, F.ext.p)) + '</b></div>';
@@ -8961,6 +8976,7 @@
       const v = m.k === 'zone' ? fmtPx(S, Math.min(m.a, m.b)) + ' – ' + fmtPx(S, Math.max(m.a, m.b)) : fmtPx(S, m.a);
       h += '<div class="ewc-row ok">' + svg('target') + '<span>' + esc(m.label) + '</span><b>' + esc(v) + '</b></div>';
     });
+    h += '<button type="button" class="aw-after' + (ST.aw.after ? ' on' : '') + '" data-ef="after"><i></i>' + esc(t('afterBtn')) + '</button>';
     h += '<div class="ewc-note">' + esc(t('efNote')) + '</div>';
     if (el.innerHTML !== h) el.innerHTML = h;
     el.hidden = false;
@@ -9041,7 +9057,7 @@
       if (Math.abs(r2 - r4) > 0.15) { s += 5; g.push('Alternation W2 ' + Math.round(r2 * 100) + '% / W4 ' + Math.round(r4 * 100) + '%'); }
       if (w[2] >= w[0] && w[2] >= w[4]) { s += 5; g.push(lang() === 'th' ? 'Wave 3 ยาวที่สุด' : 'Wave 3 is the longest'); }
       const E = P[5].p, len = E - P[0].p;
-      return { s, g, rules: 3, inval: { p: E, ext: true }, tg: [{ a: E - len * 0.382, b: E - len * 0.618, w: lang() === 'th' ? 'โซนปรับฐาน 38.2–61.8%' : 'Correction 38.2–61.8%' }] };
+      return { s, g, rules: 3, inval: { p: E, ext: true }, tg: ST.aw.after ? [{ a: E - len * 0.382, b: E - len * 0.618, w: lang() === 'th' ? 'โซนปรับฐาน 38.2–61.8%' : 'Correction 38.2–61.8%' }] : [] };
     } },
     { id: 'impW4', n: 5, type: 'ew5', test(P, d) {
       const w = awLegs(P), g = [];
@@ -9268,6 +9284,7 @@
       if (ST.aw.lead && cur && ST.aw.lead === cur.id && ids.length > 1) ST.aw.lead = ids[(ids.indexOf(cur.id) + 1) % ids.length];
       saveState(false);
     }
+    else if (v[0] === 'after') { ST.aw.after = !ST.aw.after; saveState(false); renderEwCard(); }
     else if (v[0] === 'pin') { const d = findD(v[1]); if (d) { pushUndo(); d.pin = !d.pin; if (!d.pin) delete d.pin; d.updated = Date.now(); changed(); } }
     else if (v[0] === 'show') { const d = findD(v[1]); if (d) { D.sel = d.id; D.lastEw = d.id; D.panel = null; renderProps(); } }
     else if (v[0] === 'pick') AW.pick[v[1]] = +v[2];
@@ -9956,7 +9973,8 @@
     return best ? best.n : null;
   }
   // the levels that matter next for a count: role = tgt / est / sup / res / inv / cap / after
-  function targetsOf(nd) {
+  function targetsOf(nd) { return targetsAll(nd).filter(it => it.role !== 'after' || ST.aw.after); }
+  function targetsAll(nd) {
     const d = nd.d, p = d.pts.map(x => x.p), n = nd.nR, lb = nd.labs, kind = TOOLS[d.type].ew;
     const out = [];
     if (n < 2) return out;
@@ -9973,16 +9991,22 @@
       // 3.7: a fifth wave that stops before the end of wave 3 is a truncation (rare) — flag it and show the usual minimum
       const trunc = hi => (dir === 1 ? hi <= p[3] : hi >= p[3]);
       const mark = far => { if (trunc(far)) Ln('alt', p[3], t('tMin5', { w: lb[4], c: lb[2] }), t('yMin5', { w: lb[4], c: lb[2] }), 3, lb[4]); };
+      const M = (ia, ib, rs) => { const it = out[out.length - 1]; if (it) it.m = { id: d.id, ia, ib, base: { p: base, i: si }, rs, k: 'e' }; };
       if (L3 >= 1.618 * L1) {
         Z(est ? 'est' : 'tgt', base + dir * 0.618 * L1, base + dir * L1, nm, t('yW5e3', { a: lb[0], c: lb[2], w: lb[4] }) + (trunc(base + dir * L1) ? ' · ' + t('yTrunc', { c: lb[2] }) : ''), si, lb[4]);
+        M(0, 1, [0.618, 1]);
         mark(base + dir * L1);
         Ln('alt', base + dir * 0.618 * A03, t('tAlt', { w: lb[4] }), t('yAlt', { r: '0.618', c: lb[2] }), si, lb[4]);
+        M(0, 3, [0.618]);
       } else if (L1 >= 1.618 * L3) {
         Z(est ? 'est' : 'tgt', base + dir * 0.618 * L3, base + dir * L3, nm, t('yW5e1', { a: lb[0], c: lb[2], w: lb[4] }) + (trunc(base + dir * L3) ? ' · ' + t('yTrunc', { c: lb[2] }) : ''), si, lb[4]);
+        M(2, 3, [0.618, 1]);
         mark(base + dir * L3);
       } else {
         Z(est ? 'est' : 'tgt', base + dir * L1, base + dir * 0.618 * A03, nm, t('yW5', { a: lb[0], s: s0, b: lb[2] }), si, lb[4]);
+        M(0, 1, [1]);
         Ln('alt', base + dir * A03, t('tAlt', { w: lb[4] }), t('yAlt', { r: '1.0', c: lb[2] }), si, lb[4]);
+        M(0, 3, [1]);
       }
     };
     if (kind === 'imp') {
@@ -9991,6 +10015,7 @@
         Ln('inv', p[0], t('tInv'), t(up ? 'yInv1' : 'yInv1d', { a: lb[0] }), 0, '', -dir);
       } else if (n === 3) {
         Z('tgt', p[2] + dir * 1.618 * L(1), p[2] + dir * 2.618 * L(1), t('tTgt', { w: lb[2] }), t('yW3', { a: lb[0] }), 2, lb[2]);
+        out[out.length - 1].m = { id: d.id, ia: 0, ib: 1, base: { p: p[2], i: 2 }, rs: [1.618, 2.618], k: 'e' };
         Ln('inv', p[0], t('tInv'), t(up ? 'yInv1' : 'yInv1d', { a: lb[0] }), 0, '', -dir);
       } else if (n === 4) {
         const L3 = L(3), m4 = p[3] - dir * 0.309 * L3;
@@ -10159,10 +10184,12 @@
   // ---------- version 3.4: the impulse channel — base line 0→2 with a parallel through 1 (wave 3 normally breaks out of
   // it); once wave 4 is in, 2→4 with a parallel through 3 (wave 5 tends to end near it) ----------
   function drawImpChan(d, P, g) {
-    const c = inkC(PAPER ? '#5b46c8' : '#a78bfa');
+    const c0 = inkC(PAPER ? '#5b46c8' : '#a78bfa');
     const up = d.pts[1].p >= d.pts[0].p;
     const lastX = bars.length ? Xt(bars[bars.length - 1].time, g) : g.w;
-    const one = (ia, ib, ic, xEnd, name, brkFrom, brkTo) => {
+    const one = (ia, ib, ic, xEnd, name, brkFrom, brkTo, o) => {
+      const c = o && o.c ? inkC(o.c) : c0;
+      const bu = o && o.below ? !up : up;
       const A = P[ia], B = P[ib], C = P[ic];
       if (!A || !B || !C || Math.abs(B.x - A.x) < 2) return;
       const k = (B.y - A.y) / (B.x - A.x);
@@ -10193,19 +10220,20 @@
           const xj = g.x0 + j * g.bs;
           if (xj < A.x) continue;
           const yc = Yp(bars[j].close), yl = yb(xj) + dy;
-          if (up ? yc < yl - 1 : yc > yl + 1) { hit = j; break; }
+          if (bu ? yc < yl - 1 : yc > yl + 1) { hit = j; break; }
         }
         if (hit >= 0) {
           const xj = g.x0 + hit * g.bs, yl = yb(xj) + dy;
           if (xj > -10 && xj < g.w + 10) {
             ctx.beginPath();
             ctx.moveTo(xj, yl - 5); ctx.lineTo(xj + 5, yl); ctx.lineTo(xj, yl + 5); ctx.lineTo(xj - 5, yl); ctx.closePath();
-            ctx.fillStyle = '#2dd4bf';
+            const bc = o && o.bc ? o.bc : '#2dd4bf';
+            ctx.fillStyle = bc;
             ctx.fill();
-            tag(t('chBrk'), xj + 9, yl + (up ? -13 : 13), '#2dd4bf', 'left');
+            tag(t(o && o.brk ? o.brk : 'chBrk'), xj + 9, yl + (bu ? -13 : 13), bc, 'left');
           }
-        } else if (P.length === 3) {
-          tag(t('chNoBrk'), Math.min(g.w - 4, lastX + 8), clamp(yb(lastX) + dy + (up ? -13 : 13), 12, g.h - 12), c, 'left');
+        } else if (P.length === (o && o.wait ? o.wait : 3)) {
+          tag(t(o && o.nobrk ? o.nobrk : 'chNoBrk'), Math.min(g.w - 4, lastX + 8), clamp(yb(lastX) + dy + (bu ? -13 : 13), 12, g.h - 12), c, 'left');
         }
       }
       ctx.restore();
@@ -10213,6 +10241,12 @@
     // 0–2 // 1: from wave 0 to a little past wave 3 (or past the newest candle while wave 3 is forming)
     const end02 = P[3] ? P[3].x + Math.max(20, (P[3].x - P[2].x) * 0.25) : Math.max(P[2].x, lastX) + 40;
     one(0, 2, 1, end02, 'efCh02', d.pts[2].t, d.pts[3] ? d.pts[3].t : null);
+    // 3.8: 1–3 // 2 — from the end of wave 1 to the end of wave 3, the parallel through the end of wave 2;
+    // a close through the lower line (upper line in a fall) is the usual sign that wave 4 is under way
+    if (P.length >= 4) {
+      const end13 = P[4] ? P[4].x + Math.max(20, (P[4].x - P[3].x) * 0.35) : Math.max(P[3].x, lastX) + 40;
+      one(1, 3, 2, end13, 'efCh13', d.pts[3].t, d.pts[4] ? d.pts[4].t : null, { c: '#f59e0b', below: true, brk: 'chBrk13', nobrk: 'chNoBrk13', wait: 4, bc: '#fbbf24' });
+    }
     if (P.length >= 5) {
       const span = P[4].x - P[0].x;
       const end24 = P[5] ? P[5].x + Math.max(20, (P[5].x - P[4].x) * 0.25) : Math.max(P[4].x, lastX) + Math.max(60, span * 0.3);
@@ -10264,7 +10298,8 @@
         esc(ft.k === 'zone' ? fmtPx(S, Math.max(ft.a, ft.b)) + ' – ' + fmtPx(S, Math.min(ft.a, ft.b)) : fmtPx(S, ft.p)) + '</span></div>';
     }
     h += '<div class="awm-b"><button type="button" data-aw="pin:' + lead.id + '" class="' + (lead.d.pin ? 'on' : '') + '">' + svg('pin') + esc(lead.d.pin ? t('awPinned') : t('awPin')) + '</button>' +
-      '<button type="button" data-aw="show:' + lead.id + '">' + svg('focus') + esc(t('awShowOnChart')) + '</button></div>';
+      '<button type="button" data-aw="show:' + lead.id + '">' + svg('focus') + esc(t('awShowOnChart')) + '</button></div>' +
+      '<button type="button" class="aw-after' + (ST.aw.after ? ' on' : '') + '" data-aw="after"><i></i>' + esc(t('afterBtn')) + '</button>';
     return h + '</div>';
   }
   function treeRows(nd, depth, wave, pcol) {
@@ -10622,6 +10657,285 @@
     e.preventDefault();
     TgtPop.show(hit, e.clientX, e.clientY);
   }, true);
+
+  /* ===================================================================
+     9h. VERSION 3.8 — focus-card infographic (the picked wave in a small drawing + its zones, rules, inner code,
+         diagonal / extension check), "how it is measured" animation, channel 1–3 // 2, free trackpad panning
+     =================================================================== */
+  Object.assign(I18N.th, {
+    efCh13: 'ช่อง 1–3 // 2', chBrk13: 'เบรกช่อง 1–3 → คลื่น 4 เริ่ม', chNoBrk13: 'ยังไม่เบรกช่อง 1–3',
+    afterBtn: 'แสดงโซนปรับฐานหลังจบชุด', igH: 'กำลังดูคลื่น {w}', igNow: 'ตอนนี้ {w} = {v}', igCode: 'รหัสคลื่นย่อย', igCodeOk: 'ตรงแบบ {k}',
+    igCodeNo: 'ยังไม่ได้นับข้างใน — ใส่ลาเบลคลื่นย่อยเพื่อเช็กรหัส', igCodeBad: 'คลื่น {w} ข้างในควรเป็น {e} แต่นับเป็น {g}', igExt: 'คลื่น {w} ขยาย ({x}× {r})', igNoExt: 'ยังไม่มีคลื่นไหนขยายชัด',
+    igDiaL: 'คลื่น 4 ทับเขตคลื่น 1 + ข้างใน 5-3-5-3-5 → ไดอะกอนอลนำ (Leading) — พบในคลื่น 1 หรือ A',
+    igDiaE: 'คลื่น 4 ทับเขตคลื่น 1 + ข้างใน 3-3-3-3-3 → ไดอะกอนอลปลาย (Ending) — พบในคลื่น 5 หรือ C',
+    igDiaQ: 'คลื่น 4 ทับเขตคลื่น 1 → เป็นอิมพัลส์ไม่ได้ · ถ้าเป็นไดอะกอนอล ข้างในต้องเป็น 5-3-5-3-5 (นำ) หรือ 3-3-3-3-3 (ปลาย)',
+    igDiaX: 'คลื่น 4 ทับเขตคลื่น 1 และรหัสข้างในไม่ตรงทั้งอิมพัลส์และไดอะกอนอล — ลองนับใหม่',
+    igMeas: 'ดูวิธีวัด', igK: { imp: 'อิมพัลส์', zz: 'ซิกแซก', fl: 'แฟลต', tri: 'สามเหลี่ยม', wxy: 'ดับเบิลทรี (W-X-Y)', wxyxz: 'ทริปเปิลทรี (W-X-Y-X-Z)', dia: 'ไดอะกอนอล' },
+    ig: {
+      i1: ['คลื่นแรกของเทรนด์', 'ข้างในเป็น 5 คลื่น (หรือไดอะกอนอลนำ 5-3-5-3-5)'],
+      i2: ['ย่อ 50–61.8% ของคลื่น 1', 'ห้ามต่ำกว่าจุดเริ่มคลื่น 1'],
+      i3: ['เป้า 1.618–2.618 × คลื่น 1 (วัดจากจุดจบคลื่น 2)', 'ห้ามเป็นคลื่นที่สั้นที่สุดใน 1-3-5 · มักเบรกช่อง 0–2 // 1'],
+      i4: ['แนวรับ 23.6–38.2% ของคลื่น 3', 'ห้ามลงทับเขตคลื่น 1 (ยกเว้นไดอะกอนอล) · เบรกช่อง 1–3 // 2 = สัญญาณคลื่น 4 เริ่ม'],
+      i5: ['เป้าเทียบคลื่น 1 (0.618 / 1.0 ×) หรือ 0.618 × ช่วง 0→3', 'ปกติจบเลยยอดคลื่น 3 · มักไปแตะเส้นบนช่อง 2–4 // 3'],
+      a1: ['คลื่นแรกของการปรับฐาน', 'ซิกแซก = 5 คลื่นย่อย · แฟลต = 3 คลื่นย่อย'],
+      a2: ['ซิกแซก: ย่อ 50–78.6% ของ A · แฟลต: ย่อ 90% ขึ้นไป', 'ซิกแซก: B ห้ามเลยจุดเริ่ม A'],
+      a3: ['เป้า 0.618 / 1.0 / 1.618 × A (วัดจากจุดจบ B)', 'ข้างในเป็น 5 คลื่นเสมอ'],
+      t: ['แต่ละคลื่นมักยาว 0.618–0.786 × คลื่นก่อนหน้า', 'สามเหลี่ยมหดตัว: ห้ามเลยจุดเริ่มของคลื่นก่อนหน้า · ข้างในทุกคลื่นเป็น 3'],
+      w: ['ข้างในเป็นการปรับฐาน 3 คลื่น', 'X ย่อ 38.2–78.6% · Y มักยาวใกล้ W']
+    }
+  });
+  Object.assign(I18N.en, {
+    efCh13: 'Channel 1–3 // 2', chBrk13: 'broke 1–3 → wave 4 started', chNoBrk13: '1–3 not broken yet',
+    afterBtn: 'Show the correction zone after the set', igH: 'Looking at wave {w}', igNow: 'Now {w} = {v}', igCode: 'Inner code', igCodeOk: 'fits {k}',
+    igCodeNo: 'Not counted inside — label the sub-waves to check the code', igCodeBad: 'Wave {w} should be {e} inside but is counted as {g}', igExt: 'Wave {w} extended ({x}× {r})', igNoExt: 'No clear extension yet',
+    igDiaL: 'Wave 4 overlaps wave 1 + inside 5-3-5-3-5 → leading diagonal — in wave 1 or A',
+    igDiaE: 'Wave 4 overlaps wave 1 + inside 3-3-3-3-3 → ending diagonal — in wave 5 or C',
+    igDiaQ: 'Wave 4 overlaps wave 1 → cannot be an impulse · a diagonal needs 5-3-5-3-5 (leading) or 3-3-3-3-3 (ending) inside',
+    igDiaX: 'Wave 4 overlaps wave 1 and the inner code fits neither an impulse nor a diagonal — recount',
+    igMeas: 'How it is measured', igK: { imp: 'impulse', zz: 'zigzag', fl: 'flat', tri: 'triangle', wxy: 'double three (W-X-Y)', wxyxz: 'triple three (W-X-Y-X-Z)', dia: 'diagonal' },
+    ig: {
+      i1: ['First wave of the trend', '5 waves inside (or a leading diagonal 5-3-5-3-5)'],
+      i2: ['Retraces 50–61.8% of wave 1', 'Never below the start of wave 1'],
+      i3: ['Target 1.618–2.618 × wave 1 (from the end of wave 2)', 'Never the shortest of 1-3-5 · usually breaks channel 0–2 // 1'],
+      i4: ['Support 23.6–38.2% of wave 3', 'No overlap with wave 1 (except diagonals) · a break of 1–3 // 2 = wave 4 has begun'],
+      i5: ['Target vs wave 1 (0.618 / 1.0 ×) or 0.618 × the 0→3 move', 'Usually ends beyond wave 3 · often reaches the top line of 2–4 // 3'],
+      a1: ['First wave of the correction', 'Zigzag = 5 waves inside · flat = 3'],
+      a2: ['Zigzag: 50–78.6% of A · flat: 90% or more', 'Zigzag: B never beyond the start of A'],
+      a3: ['Target 0.618 / 1.0 / 1.618 × A (from the end of B)', 'Always 5 waves inside'],
+      t: ['Each wave is often 0.618–0.786 × the one before', 'Contracting: never beyond the start of the wave before · every wave is a 3'],
+      w: ['A three-wave correction inside', 'X retraces 38.2–78.6% · Y is often close to W']
+    }
+  });
+
+  // ---------- inner code of a count from the sub-counts the user drew ----------
+  function innerCode(d) {
+    let nd = null;
+    try { nd = stBuild().nodes.find(x => x.id === d.id); } catch (e) { nd = null; }
+    const n = d.pts.length - 1, code = [];
+    for (let k = 1; k <= n; k++) {
+      const ch = nd && nd.kids && nd.kids[k] && nd.kids[k][0];
+      code.push(ch ? (TOOLS[ch.d.type].ew === 'imp' ? '5' : '3') : '?');
+    }
+    return code;
+  }
+  const IG_SHAPE = {
+    imp: [[0, 0], [1, 3], [2, 1.8], [3, 6], [4, 4.4], [5, 7.4]],
+    abc: [[0, 6], [1.4, 1.8], [2.4, 4.2], [4, -0.6]],
+    tri: [[0, 6], [1, 1], [2, 5], [3, 2], [4, 4.2], [5, 2.8]],
+    wxy: [[0, 6], [1.3, 2.6], [2.3, 4.4], [3.8, 0.4]],
+    wxyxz: [[0, 6], [1, 3], [1.8, 4.6], [2.9, 1.6], [3.7, 3], [5, -0.6]]
+  };
+  function efInfoHTML(d, i) {
+    const kind = TOOLS[d.type].ew;
+    const S = SYM[ST.symbol];
+    const p = d.pts.map(x => x.p), n = p.length;
+    const labs = ewLabels(d.type, d.deg);
+    const up = p[1] >= p[0], dir = up ? 1 : -1;
+    const L = k => Math.abs(p[k] - p[k - 1]);
+    const fp = v => fmtPx(S, v);
+    const col = inkC(d.color || '#a78bfa');
+    D.efInfo = { id: d.id, i, m: null };
+    // ---- the small drawing ----
+    let sh = (IG_SHAPE[kind] || IG_SHAPE.imp).slice(0, Math.max(n, 2));
+    const fullN = (IG_SHAPE[kind] || IG_SHAPE.imp).length;
+    sh = IG_SHAPE[kind] || IG_SHAPE.imp;
+    const mx = Math.max(...sh.map(q => q[0])), ys = sh.map(q => q[1]), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const W = 232, H = 92, pad = 14;
+    const X = q => pad + q[0] / mx * (W - pad * 2), Y = q => { const v = kind === 'imp' ? (up ? q[1] : y1 + y0 - q[1]) : (up ? y1 + y0 - q[1] : q[1]); return H - 12 - (v - y0) / (y1 - y0) * (H - 26); };
+    let svgs = '<svg class="ig-svg" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
+    for (let k = 1; k < fullN; k++) {
+      const a = sh[k - 1], b = sh[k], drawn = k < n;
+      svgs += '<line x1="' + X(a).toFixed(1) + '" y1="' + Y(a).toFixed(1) + '" x2="' + X(b).toFixed(1) + '" y2="' + Y(b).toFixed(1) + '" class="' + (k === i ? 'on' : drawn ? 'dn' : 'fu') + '"/>';
+    }
+    const a = sh[i - 1], b = sh[i];
+    if (a && b) svgs += '<line x1="' + X(a).toFixed(1) + '" y1="' + Y(a).toFixed(1) + '" x2="' + X(b).toFixed(1) + '" y2="' + Y(b).toFixed(1) + '" class="run"/>';
+    for (let k = 0; k < fullN; k++) {
+      const q = sh[k], lb = k ? labs[k - 1] : '0';
+      const above = kind === 'imp' ? (k % 2 === 1) === up : (k % 2 === 0) === up;
+      svgs += '<circle cx="' + X(q).toFixed(1) + '" cy="' + Y(q).toFixed(1) + '" r="' + (k === i || k === i - 1 ? 3.2 : 2) + '" class="' + (k === i ? 'pt on' : k < n ? 'pt' : 'pt fu') + '"/>' +
+        '<text x="' + X(q).toFixed(1) + '" y="' + (Y(q) + (above ? -6 : 13)).toFixed(1) + '" class="' + (k === i ? 'on' : '') + '">' + esc(lb) + '</text>';
+    }
+    svgs += '</svg>';
+    // ---- facts for the picked wave ----
+    const rows = [];
+    const R = (cls, txt, v) => rows.push('<div class="ig-r ' + cls + '"><span>' + esc(txt) + '</span>' + (v ? '<b>' + esc(v) + '</b>' : '') + '</div>');
+    const G = t('ig');
+    let tip = null, m = null;
+    if (kind === 'imp') {
+      tip = G['i' + i];
+      if (i === 2) { R('z', t('tSupZ', { w: labs[1] }), fp(p[1] - dir * 0.5 * L(1)) + ' – ' + fp(p[1] - dir * 0.618 * L(1))); R('x', t('tInv'), fp(p[0])); if (n > 2) R('n', t('igNow', { w: labs[1], v: (L(2) / L(1) * 100).toFixed(1) + '%' })); m = { id: d.id, ia: 0, ib: 1, base: { p: p[1], i: 1 }, rs: [0.5, 0.618], k: 'r' }; }
+      else if (i === 3) { R('t', t('tTgt', { w: labs[2] }), fp(p[2] + dir * 1.618 * L(1)) + ' – ' + fp(p[2] + dir * 2.618 * L(1))); if (n > 3) R('n', t('igNow', { w: labs[2], v: (L(3) / L(1)).toFixed(2) + '× ' + labs[0] })); m = { id: d.id, ia: 0, ib: 1, base: { p: p[2], i: 2 }, rs: [1.618, 2.618], k: 'e' }; }
+      else if (i === 4) { R('z', t(up ? 'tSupZ' : 'tResZ', { w: labs[3] }), fp(p[3] - dir * 0.236 * L(3)) + ' – ' + fp(p[3] - dir * 0.382 * L(3))); R('x', t('tInv'), fp(p[1])); if (n > 4) R('n', t('igNow', { w: labs[3], v: (L(4) / L(3) * 100).toFixed(1) + '%' })); m = { id: d.id, ia: 2, ib: 3, base: { p: p[3], i: 3 }, rs: [0.236, 0.382], k: 'r' }; }
+      else if (i === 5) {
+        const ext3 = L(3) >= 1.618 * L(1);
+        R('t', t('tTgt', { w: labs[4] }), ext3 ? fp(p[4] + dir * 0.618 * L(1)) + ' – ' + fp(p[4] + dir * L(1)) : fp(p[4] + dir * L(1)));
+        R('t', t('tAlt', { w: labs[4] }), fp(p[4] + dir * 0.618 * Math.abs(p[3] - p[0])));
+        R('x', t('tMin5', { w: labs[4], c: labs[2] }), fp(p[3]));
+        if (n > 5) R('n', t('igNow', { w: labs[4], v: (L(5) / L(1)).toFixed(2) + '× ' + labs[0] }));
+        m = { id: d.id, ia: 0, ib: 1, base: { p: p[4], i: 4 }, rs: ext3 ? [0.618, 1] : [1], k: 'e' };
+      } else R('n', t('igNow', { w: labs[0], v: fp(p[1]) }));
+    } else if (kind === 'abc') {
+      tip = G['a' + i];
+      if (i === 2) { R('z', t('tZone', { w: labs[1] }), fp(p[1] - dir * 0.5 * L(1)) + ' – ' + fp(p[1] - dir * 0.786 * L(1))); R('x', t('tInv'), fp(p[0])); if (n > 2) R('n', t('igNow', { w: labs[1], v: (L(2) / L(1) * 100).toFixed(1) + '%' })); m = { id: d.id, ia: 0, ib: 1, base: { p: p[1], i: 1 }, rs: [0.5, 0.618, 0.786], k: 'r' }; }
+      else if (i === 3) { R('t', t('tTgt', { w: labs[2] }), fp(p[2] + dir * 0.618 * L(1)) + ' · ' + fp(p[2] + dir * L(1)) + ' · ' + fp(p[2] + dir * 1.618 * L(1))); if (n > 3) R('n', t('igNow', { w: labs[2], v: (L(3) / L(1)).toFixed(2) + '× ' + labs[0] })); m = { id: d.id, ia: 0, ib: 1, base: { p: p[2], i: 2 }, rs: [0.618, 1, 1.618], k: 'e' }; }
+    } else if (kind === 'tri') {
+      tip = G.t;
+      if (i >= 2) {
+        const pd = p[i - 1] - p[i - 2];
+        R('z', t('tZone', { w: labs[i - 1] }), fp(p[i - 1] - pd * 0.618) + ' – ' + fp(p[i - 1] - pd * 0.786));
+        if (i >= 3) R('x', t('tInv'), fp(p[i - 2]));
+        R('n', t('igNow', { w: labs[i - 1], v: (L(i) / L(i - 1) * 100).toFixed(1) + '%' }));
+        m = { id: d.id, ia: i - 2, ib: i - 1, base: { p: p[i - 1], i: i - 1 }, rs: [0.618, 0.786], k: 'r' };
+      }
+    } else {
+      tip = G.w;
+      if (i >= 2) R('n', t('igNow', { w: labs[i - 1], v: (L(i) / L(1)).toFixed(2) + '× ' + labs[0] }));
+    }
+    D.efInfo.m = m;
+    // ---- inner code, diagonal, extension ----
+    const code = innerCode(d), cs = code.join('-');
+    const K = t('igK');
+    let codeRow = '';
+    const want = kind === 'imp' ? ['5-3-5-3-5'] : kind === 'abc' ? ['5-3-5', '3-3-5'] : kind === 'tri' ? ['3-3-3-3-3'] : kind === 'wxy' ? ['3-3-3'] : ['3-3-3-3-3'];
+    const known = code.filter(c => c !== '?').length;
+    const overlap = kind === 'imp' && n >= 5 && (up ? p[4] <= p[1] : p[4] >= p[1]);
+    if (overlap) {
+      const okL = /^(5|\?)-(3|\?)-(5|\?)-(3|\?)/.test(cs) && code[0] === '5' && code[1] === '3' && code[2] === '5';
+      const okE = code.slice(0, 3).every(c => c === '3');
+      codeRow = '<div class="ig-r ' + (okL || okE ? 'w' : known ? 'x' : 'w') + '"><span>' + esc(okL ? t('igDiaL') : okE ? t('igDiaE') : known ? t('igDiaX') : t('igDiaQ')) + '</span></div>';
+    }
+    if (!known) codeRow += '<div class="ig-r n"><span>' + esc(t('igCode')) + ': ' + esc(cs) + ' · ' + esc(t('igCodeNo')) + '</span></div>';
+    else {
+      const full = want.map(w => w.split('-').slice(0, code.length).join('-'));
+      const fit = full.findIndex(w => w.split('-').every((c, k) => code[k] === '?' || code[k] === c));
+      const fitName = kind === 'abc' ? (fit === 0 ? K.zz : K.fl) : kind === 'imp' ? K.imp : K[kind] || K.wxy;
+      if (fit >= 0 && !overlap) codeRow += '<div class="ig-r ok"><span>' + esc(t('igCode')) + ': <b>' + esc(cs) + '</b> · ' + esc(t('igCodeOk', { k: fitName })) + '</span></div>';
+      else if (fit < 0) {
+        const w0 = full[0].split('-');
+        const k = code.findIndex((c, j) => c !== '?' && c !== w0[j]);
+        codeRow += '<div class="ig-r x"><span>' + esc(t('igCode')) + ': <b>' + esc(cs) + '</b> · ' + esc(t('igCodeBad', { w: labs[k] || '', e: w0[k], g: code[k] })) + '</span></div>';
+      } else codeRow += '<div class="ig-r n"><span>' + esc(t('igCode')) + ': <b>' + esc(cs) + '</b></span></div>';
+    }
+    let ext = '';
+    if (kind === 'imp' && n >= 4) {
+      const Ls = [L(1), L(3)].concat(n >= 6 ? [L(5)] : []), names = [labs[0], labs[2], labs[4]];
+      const big = Ls.indexOf(Math.max(...Ls)), others = Ls.filter((v, k) => k !== big), ref = Math.max(...others);
+      ext = '<div class="ig-r ' + (Ls[big] >= 1.618 * ref ? 'e' : 'n') + '"><span>' + esc(Ls[big] >= 1.618 * ref ? t('igExt', { w: names[big], x: (Ls[big] / Math.min(...others)).toFixed(2), r: names[Ls.indexOf(Math.min(...others))] }) : t('igNoExt')) + '</span></div>';
+    }
+    return '<div class="ig" style="--ic:' + col + '"><div class="ig-h"><b>' + esc(t('igH', { w: labs[i - 1] || '' })) + '</b>' +
+      (m ? '<button type="button" data-ef="meas">' + svg('target') + esc(t('igMeas')) + '</button>' : '') + '</div>' + svgs +
+      (tip ? '<div class="ig-tip"><span>' + esc(tip[0]) + '</span><small>' + esc(tip[1]) + '</small></div>' : '') +
+      rows.join('') + codeRow + ext + '</div>';
+  }
+
+  // ---------- "how it is measured": the leg is drawn, copied to where the projection starts, then the ratios tick off ----------
+  const Meas = {
+    m: null, at: 0,
+    start(m) { this.m = m; this.at = performance.now(); D.ver++; },
+    draw(g) {
+      const m = this.m;
+      if (!m) return;
+      const el = performance.now() - this.at;
+      if (el > 7600) { this.m = null; return; }
+      const d = findD(m.id);
+      if (!d || !d.pts[m.ib]) { this.m = null; return; }
+      requestAnimationFrame(() => { D.ver++; });
+      const S = SYM[ST.symbol];
+      const A = toXY(d.pts[m.ia], g), B = toXY(d.pts[m.ib], g);
+      const bp = d.pts[m.base.i] || d.pts[d.pts.length - 1];
+      const O = { x: toXY(bp, g).x, y: Yp(m.base.p) };
+      if (![A.x, A.y, B.x, B.y, O.x, O.y].every(isFinite)) return;
+      const col = '#fbbf24', fade = el > 6600 ? 1 - (el - 6600) / 1000 : 1;
+      const e3 = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+      ctx.save();
+      ctx.globalAlpha = fade;
+      ctx.setLineDash([]);
+      ctx.lineCap = 'round';
+      const arrow = (P, Q, w, c, dash) => {
+        ctx.strokeStyle = c; ctx.lineWidth = w; ctx.setLineDash(dash || []);
+        seg(P, Q); ctx.setLineDash([]);
+        const an = Math.atan2(Q.y - P.y, Q.x - P.x);
+        ctx.beginPath(); ctx.moveTo(Q.x, Q.y); ctx.lineTo(Q.x - 9 * Math.cos(an - 0.45), Q.y - 9 * Math.sin(an - 0.45)); ctx.lineTo(Q.x - 9 * Math.cos(an + 0.45), Q.y - 9 * Math.sin(an + 0.45)); ctx.closePath(); ctx.fillStyle = c; ctx.fill();
+      };
+      const lenTxt = fmtPx(S, Math.abs(d.pts[m.ib].p - d.pts[m.ia].p));
+      // 1) the leg that is measured
+      const k1 = e3(el / 900);
+      ctx.shadowColor = col; ctx.shadowBlur = 14;
+      arrow(A, { x: A.x + (B.x - A.x) * k1, y: A.y + (B.y - A.y) * k1 }, 3, col);
+      ctx.shadowBlur = 0;
+      const lbs = ewLabels(d.type, d.deg);
+      tag(t('igLeg', { a: m.ia ? lbs[m.ia - 1] : '0', b: lbs[m.ib - 1], v: lenTxt }), (A.x + B.x) / 2 + 8, (A.y + B.y) / 2, col, 'left');
+      if (m.k === 'e') {
+        // 2) a copy slides to the start of the projection, 3) the ratios tick off along it
+        const k2 = e3((el - 900) / 900);
+        if (el > 900) {
+          const dx = (O.x - A.x) * k2, dy = (O.y - A.y) * k2;
+          arrow({ x: A.x + dx, y: A.y + dy }, { x: B.x + dx, y: B.y + dy }, 2, rgba(col, 0.55), [6, 5]);
+        }
+        if (el > 1800) {
+          m.rs.forEach((r, j) => {
+            const kj = e3((el - 1800 - j * 500) / 600);
+            if (kj <= 0) return;
+            const pr = m.base.p + (d.pts[m.ib].p - d.pts[m.ia].p) * r;
+            const Q = { x: O.x + (B.x - A.x) * r * kj, y: O.y + (Yp(pr) - O.y) * kj };
+            arrow(O, Q, 2.4, j === m.rs.length - 1 ? '#f472b6' : col);
+            if (kj >= 1) tag(r + ' × = ' + fmtPx(S, pr), Q.x + 8, Q.y, j === m.rs.length - 1 ? '#f472b6' : col, 'left');
+          });
+        }
+      } else {
+        // retracement: levels drop back from the end of the leg
+        m.rs.forEach((r, j) => {
+          const kj = e3((el - 900 - j * 450) / 550);
+          if (kj <= 0) return;
+          const pr = d.pts[m.ib].p - (d.pts[m.ib].p - d.pts[m.ia].p) * r, y = Yp(pr);
+          ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+          seg({ x: B.x, y }, { x: B.x + 140 * kj, y });
+          ctx.setLineDash([]);
+          if (kj >= 1) tag((r * 100).toFixed(1).replace('.0', '') + '% = ' + fmtPx(S, pr), B.x + 146, y, col, 'left');
+        });
+      }
+      ctx.restore();
+    }
+  };
+  Object.assign(I18N.th, { igLeg: 'วัดช่วง {a}→{b} = {v}' });
+  Object.assign(I18N.en, { igLeg: 'measure {a}→{b} = {v}' });
+
+  // ---------- trackpad: two fingers move the chart freely; pinch (ctrl + wheel) still zooms ----------
+  function padPan(e, g, y) {
+    if (e.ctrlKey || e.metaKey || e.deltaMode !== 0 || !chart || !mainS) return false;
+    const pad = Math.abs(e.deltaX) > 0.5 || Math.abs(e.deltaY) % 1 !== 0 || Math.abs(e.deltaY) < 30;
+    if (!pad) return false; // a mouse wheel keeps zooming as before
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      const ts = chart.timeScale(), vr = ts.getVisibleLogicalRange();
+      if (vr && Math.abs(e.deltaX) > 0) { const sh = e.deltaX / Math.max(0.5, g.bs); ts.setVisibleLogicalRange({ from: vr.from + sh, to: vr.to + sh }); }
+      if (Math.abs(e.deltaY) > 0 && y <= g.h) {
+        const ps = mainS.priceScale(), r = ps.getVisibleRange();
+        if (r && isFinite(r.from) && isFinite(r.to)) {
+          const per = (r.to - r.from) / Math.max(80, g.h), sh = e.deltaY * per; // the chart follows the fingers (natural scrolling)
+          ps.setVisibleRange({ from: r.from - sh, to: r.to - sh });
+          if (ST.scale.auto) { ST.scale.auto = false; saveState(false); syncScaleBtns(); }
+        }
+      }
+    } catch (err) { /* ignore */ }
+    D.ver++;
+    return true;
+  }
+
+  // the target pop-up gets the same "how it is measured" button when the target carries its measurement
+  const _tpShow = TgtPop.show.bind(TgtPop);
+  TgtPop.show = function (h, cx, cy) {
+    _tpShow(h, cx, cy);
+    if (h.it && h.it.m) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tp-m';
+      b.innerHTML = svg('target') + esc(t('igMeas'));
+      b.addEventListener('click', () => { Meas.start(h.it.m); this.hide(); });
+      this.el.appendChild(b);
+    }
+  };
 
   /* ===================================================================
      10. PWA — service worker updates

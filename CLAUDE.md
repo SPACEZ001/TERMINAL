@@ -629,7 +629,7 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   the Mac** in `~/Documents/📈 SPACEZ CHART (แอปวิเคราะห์กราฟ)` (its own CLAUDE.md / README / WORK_LOG); `chart/` is only a copy —
   edit there, copy the files here, `git add chart` (do not `git add -A`), commit, push. Its service worker uses the cache prefix
   `spacez-chart-` because this site's `sw.js` deletes every other `spz-…` cache. It reads `data/market_lite.json` / `market.json`
-  for stock closes (same origin). No keys in it: OANDA / other paid feeds go through a Cloudflare Worker secret. Version 3.7.0 (drawing layouts: ST.dsets; 3.6 "Data providers" switch `pvOf()`; 3.7 chart library from `vendor/` (no CDN), spot gold from Swissquote via `xau_spot` in market_lite.json written by `fetch_market.py`, tap a target for its popover, wave glow, triangle rule checks, new icons).
+  for stock closes (same origin). No keys in it: OANDA / other paid feeds go through a Cloudflare Worker secret. Version 3.8.0 (3.8: focus-card infographic `efInfoHTML` + inner code / diagonal / extension check, "how it is measured" `Meas`, channel 1–3 // 2, free trackpad pan `padPan`, after-set zone only when `ST.aw.after`, magnet free in empty space; drawing layouts: ST.dsets; 3.6 "Data providers" switch `pvOf()`; 3.7 chart library from `vendor/` (no CDN), spot gold from Swissquote via `xau_spot` in market_lite.json written by `fetch_market.py`, tap a target for its popover, wave glow, triangle rule checks, new icons).
 
 ## Added 2026-11-29 (afternoon)
 
