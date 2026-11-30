@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.8.0';
+  const APP_VERSION = '3.8.1';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -5028,7 +5028,12 @@
         const r4 = (p[3] - p[4]) / L3;
         rows.push({ cls: r4 <= 0.5 ? 'ok' : 'info', txt: t('gW4', { p: pc(r4) }) });
         const overlap = up ? p[4] <= p[1] : p[4] >= p[1];
-        rows.push({ cls: overlap ? 'bad' : 'ok', txt: t('gW4rule') });
+        const dk = overlap ? diaKind(p) : null;
+        if (dk) { name = t(dk === 'con' ? 'ewDiaC' : 'ewDiaE'); rows.push({ cls: 'ok', txt: t(dk === 'con' ? 'gDiaC' : 'gDiaE') }); }
+        else {
+          rows.push({ cls: overlap ? 'bad' : 'ok', txt: t('gW4rule') });
+          if (overlap) rows.push({ cls: 'info', txt: t('gDiaHow') });
+        }
         const r2 = (p[1] - p[2]) / L1;
         rows.push({ cls: 'info', txt: t('gAlt', { a: t(r2 >= 0.5 ? 'deep' : 'shallow'), b: t(r4 >= 0.5 ? 'deep' : 'shallow') }) });
         if (n === 5) {
@@ -9812,6 +9817,11 @@
     return r <= 0.786 ? 'zz' : r < 0.9 ? '' : r <= 1.05 ? 'flat' : 'exp';
   }
   function kindName(nd) {
+    if (nd.d.type === 'ew5' && nd.d.pts.length >= 5) {
+      const p = nd.d.pts.map(x => x.p), up = p[1] >= p[0];
+      const dk = (up ? p[4] <= p[1] : p[4] >= p[1]) ? diaKind(p) : null;
+      if (dk) return t(dk === 'con' ? 'ewDiaC' : 'ewDiaE');
+    }
     if (nd.kind === 'M') return t('kImp');
     if (nd.kind === 'T') return t('kTri');
     if (nd.d.type === 'ewabc') { const s = abcShape(nd.d.pts.map(x => x.p)); return s === 'zz' ? t('kZz') : s === 'flat' ? t('kFlat') : s === 'exp' ? t('kExp') : t('kAbc'); }
@@ -10707,6 +10717,27 @@
     }
   });
 
+  // ---------- 3.8.1: wave 4 in wave-1 territory → which diagonal the lengths point to
+  // contracting: 1 > 3 > 5 and 2 > 4 · expanding: 1 < 3 < 5 and 2 < 4 (while wave 5 is not drawn yet: waves 1–4 only)
+  function diaKind(p) {
+    const A = k => Math.abs(p[k] - p[k - 1]);
+    if (p.length < 5) return null;
+    const five = p.length >= 6;
+    if (A(3) < A(1) && A(4) < A(2) && (!five || A(5) < A(3))) return 'con';
+    if (A(3) > A(1) && A(4) > A(2) && (!five || A(5) > A(3))) return 'exp';
+    return null;
+  }
+  Object.assign(I18N.th, {
+    ewDiaC: 'ไดอะกอนอลหดตัว (Contracting)', ewDiaE: 'ไดอะกอนอลขยาย (Expanding)',
+    gDiaC: 'ไดอะกอนอลหดตัว: คลื่น 4 ทับเขตคลื่น 1 ได้ · 1 > 3 > 5 และ 2 > 4', gDiaE: 'ไดอะกอนอลขยาย: คลื่น 4 ทับเขตคลื่น 1 ได้ · 1 < 3 < 5 และ 2 < 4',
+    gDiaHow: 'ถ้าจะเป็นไดอะกอนอล ความยาวต้องเรียงแบบหดตัว (1 > 3 > 5, 2 > 4) หรือขยาย (1 < 3 < 5, 2 < 4)'
+  });
+  Object.assign(I18N.en, {
+    ewDiaC: 'Contracting diagonal', ewDiaE: 'Expanding diagonal',
+    gDiaC: 'Contracting diagonal: wave 4 may overlap wave 1 · 1 > 3 > 5 and 2 > 4', gDiaE: 'Expanding diagonal: wave 4 may overlap wave 1 · 1 < 3 < 5 and 2 < 4',
+    gDiaHow: 'For a diagonal the lengths must shrink (1 > 3 > 5, 2 > 4) or grow (1 < 3 < 5, 2 < 4)'
+  });
+
   // ---------- inner code of a count from the sub-counts the user drew ----------
   function innerCode(d) {
     let nd = null;
@@ -10802,7 +10833,9 @@
     if (overlap) {
       const okL = /^(5|\?)-(3|\?)-(5|\?)-(3|\?)/.test(cs) && code[0] === '5' && code[1] === '3' && code[2] === '5';
       const okE = code.slice(0, 3).every(c => c === '3');
-      codeRow = '<div class="ig-r ' + (okL || okE ? 'w' : known ? 'x' : 'w') + '"><span>' + esc(okL ? t('igDiaL') : okE ? t('igDiaE') : known ? t('igDiaX') : t('igDiaQ')) + '</span></div>';
+      const dk = diaKind(p);
+      codeRow = '<div class="ig-r ' + (dk ? 'e' : 'x') + '"><span>' + esc(dk ? t(dk === 'con' ? 'gDiaC' : 'gDiaE') : t('gDiaHow')) + '</span></div>' +
+        '<div class="ig-r ' + (okL || okE ? 'w' : known ? 'x' : 'w') + '"><span>' + esc(okL ? t('igDiaL') : okE ? t('igDiaE') : known ? t('igDiaX') : t('igDiaQ')) + '</span></div>';
     }
     if (!known) codeRow += '<div class="ig-r n"><span>' + esc(t('igCode')) + ': ' + esc(cs) + ' · ' + esc(t('igCodeNo')) + '</span></div>';
     else {
@@ -10955,7 +10988,8 @@
       swReg = reg;
       const ask = w => {
         // in the background: update quietly; otherwise ask in the island
-        if (document.hidden) { w.postMessage({ type: 'SKIP_WAITING' }); return; }
+        // 3.8.1: apply at once unless something is being drawn right now (then ask in the island as before)
+        if (document.hidden || !(D.creating || D.drag)) { w.postMessage({ type: 'SKIP_WAITING' }); return; }
         Island.flash('upd', t('islUpdate'), { sticky: true, onTap: () => w.postMessage({ type: 'SKIP_WAITING' }) });
       };
       if (reg.waiting && navigator.serviceWorker.controller) ask(reg.waiting);
