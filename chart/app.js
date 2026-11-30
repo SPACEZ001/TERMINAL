@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.9.0';
+  const APP_VERSION = '3.9.1';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -3727,6 +3727,8 @@
   // range can never move off the candles.
   let axisWheel = null, chartWheel = 0;
   function onWheel(e) {
+    // 3.9.1: over the wave assistant / focus card / a panel the card itself scrolls
+    if (onOverlayUI(e) || (e.target && e.target.closest && e.target.closest('.tgt-pop, .aw-card, .ew-card, .proppanel'))) return;
     const g = G();
     if (!g || ST.lock) return;
     const { x, y } = rel(e);
@@ -3775,15 +3777,20 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cvW, cvH);
     if (!g) return;
-    // the wave labels drawn last frame are fixed obstacles for the app's own labels
+    // the app's own labels are collected during the frame and placed at its end (tagFlush)
     TAGL.list = [];
-    Object.keys(D.lbox || {}).forEach(k => (D.lbox[k] || []).forEach(b => TAGL.list.push(b)));
+    TAGL.q = [];
+    TAGL.n = 0;
+    TAGL.pri = 1;
+    TAGL.top = ctTop();
+    TAGL.ui = !opts.clean;
     TAGL.on = true;
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, g.w, g.h);
     ctx.clip();
     D.bbox = {};
+    D.lboxPrev = D.lbox || {};
     D.lbox = {};
     D.anim = false;
     const list = dList().filter(visibleD);
@@ -3801,9 +3808,11 @@
     for (const d of list) {
       if (focus && d === focus) continue;
       if (focus) ctx.globalAlpha = 0.28;
+      TAGL.pri = d.id === D.sel ? 3 : 1;
       drawObj(d, g, !clean && d.id === D.sel, !clean && d.id === D.hover, null);
       ctx.globalAlpha = 1;
     }
+    TAGL.pri = 3;
     if (focus) {
       ewVeil(focus, g);
       drawWaveFib(focus, g);
@@ -3817,6 +3826,8 @@
       if (D.snap && (D.creating || D.drag || D.hoverPt)) drawSnapTag(g);
       else if (D.hoverPt && D.tool !== 'cursor') drawAim(D.hoverPt, g);
     }
+    tagFlush(g);
+    TAGL.on = false;
     ctx.restore();
     if (!opts.noPanes) drawPaneLabels(g);
     if (!clean && ST.countdown) drawCountdown(g);
@@ -4096,25 +4107,92 @@
     return { x: x - sz.w / 2, y: cy - sz.h / 2, w: sz.w, h: sz.h };
   }
   // a glass tag (dark, coloured edge) used by the Elliott guidance
-  // 3.9: while TAGL.on, a label that would cover another label (or a wave label) slides up / down and keeps a thin leader
-  const TAGL = { on: false, list: [] };
+  // 3.9.1: while a frame is drawn (TAGL.q), the app's own labels are only collected; at the end of the frame (tagFlush)
+  // they are placed so none covers a wave label you put, a Fibonacci level name, a price pill or another label —
+  // labels of the picked count first (pri), the rest step aside and keep a thin leader to where they belong.
+  // TAGL.list = fixed boxes drawn this frame (ladder names, level names, price pills)
+  const TAGL = { on: false, list: [], q: null, pri: 1, n: 0, top: 0 };
   function tag(text, x, y, col, align) {
     ctx.setLineDash([]);
     ctx.font = '600 10.5px ' + FONT;
     const w = ctx.measureText(text).width + 12, h = 17;
     const rx = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
-    if (TAGL.on) {
-      const y0 = y, hit = yy => TAGL.list.some(b => rx < b.x + b.w + 2 && rx + w > b.x - 2 && yy - h / 2 < b.y + b.h + 1 && yy + h / 2 > b.y - 1);
-      if (hit(y)) {
-        for (let k = 1; k <= 8; k++) { const yy = y0 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * (h + 3); if (!hit(yy)) { y = yy; break; } }
-        if (y !== y0) {
-          ctx.strokeStyle = rgba(col, 0.45);
-          ctx.lineWidth = 1;
-          seg({ x: align === 'right' ? x - 4 : align === 'center' ? x : x + 4, y: y0 }, { x: align === 'right' ? x - 4 : align === 'center' ? x : x + 4, y: y + (y > y0 ? -h / 2 : h / 2) });
+    if (TAGL.on && TAGL.q) {
+      const box = { x: rx, y: y - h / 2, w, h };
+      TAGL.q.push({ rx, y, w, h, ax: align === 'right' ? x - 4 : align === 'center' ? x : x + 4, col, pri: TAGL.pri, n: TAGL.n++, alpha: ctx.globalAlpha, box, draw: (X, Y) => tagDraw(text, X, Y, w, h, col) });
+      return box;
+    }
+    return tagDraw(text, rx, y, w, h, col);
+  }
+  // a pill (fxPill look) that takes part in the same placing
+  function pillQ(text, x, y, col, fx, fs) {
+    if (!(TAGL.on && TAGL.q)) return fxPill(text, x, y, col, fx, 'left', fs);
+    ctx.font = '700 ' + (fs || 11.5) + 'px ' + FONT;
+    const w = ctx.measureText(text).width + 16, h = (fs || 11.5) + 10;
+    const bx = { x, y: y - h / 2, w, h };
+    TAGL.q.push({ rx: x, y, w, h, ax: x - 6, col, pri: TAGL.pri + 1, n: TAGL.n++, alpha: ctx.globalAlpha, box: bx, draw: (X, Y) => fxPill(text, X, Y, col, fx, 'left', fs) });
+    return bx;
+  }
+  function tagFlush(g) {
+    const q = TAGL.q;
+    TAGL.q = null;
+    if (!q || !q.length) return;
+    const L = TAGL.list.slice();
+    Object.keys(D.lbox || {}).forEach(k => (D.lbox[k] || []).forEach(b => L.push(b)));
+    // the cards and chips over the chart hide whatever is drawn under them — keep the labels out from under them
+    if (TAGL.ui && wrap) {
+      const w0 = wrap.getBoundingClientRect();
+      ['ewCard', 'awCard', 'awChip', 'legend', 'focusChip', 'selBar', 'propBar', 'propPanel', 'goLatest', 'lockChip', 'drawHint'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el || el.hidden || !el.offsetParent) return;
+        const r = el.getBoundingClientRect();
+        if (r.width > 2 && r.height > 2) L.push({ x: r.left - w0.left, y: r.top - w0.top, w: r.width, h: r.height });
+      });
+    }
+    const top = TAGL.top + 2, bot = g.h - 2;
+    q.sort((a, b) => b.pri - a.pri || a.n - b.n);
+    q.forEach(o => {
+      const w = o.w, h = o.h;
+      const free = (x, yc) => yc - h / 2 >= top && yc + h / 2 <= bot && x >= 2 && x + w <= g.w - 2 &&
+        !L.some(b => x < b.x + b.w + 3 && x + w > b.x - 3 && yc - h / 2 < b.y + b.h + 2 && yc + h / 2 > b.y - 2);
+      let x = clamp(o.rx, 2, Math.max(2, g.w - 2 - w)), y = clamp(o.y, top + h / 2, bot - h / 2);
+      if (!free(x, y)) {
+        let ok = false;
+        const st = h + 4, sx = [0, w * 0.55 + 6, -(w * 0.55 + 6), w + 8, -(w + 8)];
+        for (let k = 0; k <= 10 && !ok; k++) {
+          for (let j = 0; j < sx.length && !ok; j++) {
+            for (const sg of (k ? [-1, 1] : [0])) {
+              const yy = y + sg * k * st, xx = clamp(o.rx + sx[j], 2, Math.max(2, g.w - 2 - w));
+              if (free(xx, yy)) { x = xx; y = yy; ok = true; break; }
+            }
+          }
         }
       }
-      TAGL.list.push({ x: rx, y: y - h / 2, w, h });
-    }
+      ctx.save();
+      ctx.globalAlpha = o.alpha;
+      if (Math.abs(x - o.rx) > 1 || Math.abs(y - o.y) > 1) {
+        // thin leader from where the label belongs to the nearest edge of where it went
+        const c = isHex(o.col) ? o.col : '#9aa4b5';
+        const ex = clamp(o.ax, x + 6, x + w - 6), ey = Math.abs(y - o.y) > h / 2 ? (y > o.y ? y - h / 2 : y + h / 2) : y;
+        ctx.setLineDash([]);
+        ctx.strokeStyle = rgba(c, 0.5);
+        ctx.lineWidth = 1;
+        seg({ x: o.ax, y: o.y }, { x: ex, y: ey });
+        ctx.beginPath();
+        ctx.arc(o.ax, o.y, 1.6, 0, Math.PI * 2);
+        ctx.fillStyle = rgba(c, 0.7);
+        ctx.fill();
+      }
+      o.draw(x, y);
+      ctx.restore();
+      o.box.x = x;
+      o.box.y = y - h / 2;
+      L.push({ x, y: y - h / 2, w, h });
+    });
+  }
+  function tagDraw(text, rx, y, w, h, col) {
+    ctx.setLineDash([]);
+    ctx.font = '600 10.5px ' + FONT;
     roundRect(rx, y - h / 2, w, h, 8.5);
     ctx.fillStyle = PAPER ? 'rgba(255,255,255,.94)' : 'rgba(8,10,16,.86)';
     ctx.fill();
@@ -4312,6 +4390,7 @@
         ink(lightInk, rx + 8);
       }
     }
+    if (TAGL.on && TAGL.q) TAGL.list.push(box);
     return box;
   }
   // where the numbers of a Fibonacci level sit (version 3.1): l = left, c = middle, r = right
@@ -5102,7 +5181,7 @@
         }
       }
     } else if (kind === 'tri') {
-      name = n >= 3 && Math.abs(p[2] - p[1]) > Math.abs(p[1] - p[0]) ? (n >= 4 && Math.abs(p[3] - p[2]) > Math.abs(p[2] - p[1]) ? t('ewTriE') : t('ewTriR')) : (n >= 4 ? t('ewTriC') : t('ewTri'));
+      name = triName(p);
       const names = ['A', 'B', 'C', 'D', 'E'];
       const legs = [];
       for (let i = 1; i < n; i++) legs.push(Math.abs(p[i] - p[i - 1]));
@@ -5114,7 +5193,9 @@
       }
       if (legs.length >= 3) rows.push({ cls: contracting ? 'ok' : 'info', txt: t('gTriRule') });
       // 3.7: C, D or E running past the start of the wave before it breaks the contracting-triangle rule
-      for (let i = 2; i < legs.length; i++) if (legs[i] >= legs[i - 1]) rows.push({ cls: 'bad', txt: t('gTriBreak', { w: names[i], v: names[i - 1] }) });
+      for (let i = 2; i < legs.length; i++) if (triBad(p, i + 1)) rows.push({ cls: 'bad', txt: t('gTriBreak', { w: names[i], v: names[i - 1] }) });
+      const tk = triKind(p);
+      if (tk.k === 'bar') rows.push({ cls: 'ok', txt: t('gTriBar', { l: tk.flat === 'bd' ? 'B–D' : 'A–C' }) });
       if (n < 6) {
         const prev = p[n - 1] - p[n - 2];
         marks.push({ k: 'zone', a: p[n - 1] - prev * 0.618, b: p[n - 1] - prev * 0.786, label: t('zTriNext'), col: G1 });
@@ -8863,27 +8944,28 @@
   }
   function ewVeil(d, g) {
     const s = ewSpan(d, g);
-    const dark = PAPER ? 'rgba(255,255,255,.62)' : 'rgba(3,5,9,.58)';
-    const soft = 26;
+    // 3.9.1: a long, eased fade (it used to be a 26 px edge that looked like a cut)
+    const rgb = PAPER ? '255,255,255' : '3,5,9', A = PAPER ? 0.55 : 0.5;
+    const soft = clamp(g.w * 0.1, 70, 150);
+    const ease = [0, 0.06, 0.2, 0.42, 0.66, 0.86, 1];
+    const fade = (x0, x1) => {
+      const gg = ctx.createLinearGradient(x0, 0, x1, 0);
+      ease.forEach((k, j) => gg.addColorStop(j / (ease.length - 1), 'rgba(' + rgb + ',' + (A * k).toFixed(3) + ')'));
+      return gg;
+    };
     ctx.save();
     ctx.setLineDash([]);
     // left of the count
     if (s.l > 0) {
-      ctx.fillStyle = dark;
+      ctx.fillStyle = 'rgba(' + rgb + ',' + A + ')';
       ctx.fillRect(0, 0, Math.max(0, s.l - soft), g.h);
-      const gl = ctx.createLinearGradient(s.l - soft, 0, s.l, 0);
-      gl.addColorStop(0, dark);
-      gl.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = gl;
+      ctx.fillStyle = fade(s.l, s.l - soft);
       ctx.fillRect(s.l - soft, 0, soft, g.h);
     }
     if (s.r < g.w) {
-      const gr = ctx.createLinearGradient(s.r, 0, s.r + soft, 0);
-      gr.addColorStop(0, 'rgba(0,0,0,0)');
-      gr.addColorStop(1, dark);
-      ctx.fillStyle = gr;
+      ctx.fillStyle = fade(s.r, s.r + soft);
       ctx.fillRect(s.r, 0, soft, g.h);
-      ctx.fillStyle = dark;
+      ctx.fillStyle = 'rgba(' + rgb + ',' + A + ')';
       ctx.fillRect(s.r + soft, 0, g.w - s.r - soft, g.h);
     }
     ctx.restore();
@@ -9640,7 +9722,13 @@
     const gp = levels.filter(l => l.v === 0.5 || l.v === 0.618);
     if (gp.length === 2) {
       const ya = Yp(gp[0].pr), yb = Yp(gp[1].pr);
-      ctx.fillStyle = PAPER ? 'rgba(200,150,20,.1)' : 'rgba(245,185,66,.09)';
+      // 3.9.1: soft at both ends instead of a hard box
+      const gp2 = ctx.createLinearGradient(x0, 0, x1, 0), gc = PAPER ? '200,150,20' : '245,185,66', ga = PAPER ? 0.1 : 0.09;
+      gp2.addColorStop(0, 'rgba(' + gc + ',0)');
+      gp2.addColorStop(0.18, 'rgba(' + gc + ',' + ga + ')');
+      gp2.addColorStop(0.82, 'rgba(' + gc + ',' + ga + ')');
+      gp2.addColorStop(1, 'rgba(' + gc + ',0)');
+      ctx.fillStyle = gp2;
       ctx.fillRect(x0, Math.min(ya, yb), x1 - x0, Math.abs(yb - ya));
     }
     // labels sit just above their line at the wave's start, inside the wave's span (nothing spills past its end and
@@ -9665,7 +9753,24 @@
     const keep = [];
     ly.slice().sort((u, v) => pri(v.l) - pri(u.l)).forEach(o => { if (keep.every(k => Math.abs(k.want - o.want) >= 12)) keep.push(o); });
     const withPx = x1 - x0 >= 120;
-    keep.forEach(o => haloText(o.l.txt + (withPx ? '  ' + fmtPx(S, o.l.pr) : ''), x0 + 4, o.want, inkC(o.c), 'left', '600 10px ' + FONT));
+    // 3.9.1: a level name that would sit on a wave label (or the price line at the top) moves to the other end of its
+    // line; level names are fixed — the app's own labels step around them
+    const obst = [];
+    [D.lboxPrev || {}, D.lbox || {}].forEach(m => Object.keys(m).forEach(k => (m[k] || []).forEach(b => obst.push(b))));
+    const lgEl = document.getElementById('legend');
+    if (lgEl && lgEl.offsetParent && wrap) { const r = lgEl.getBoundingClientRect(), w0 = wrap.getBoundingClientRect(); obst.push({ x: r.left - w0.left, y: r.top - w0.top, w: r.width, h: r.height }); }
+    const hitB = (x, y, w, h) => obst.some(b => x < b.x + b.w + 2 && x + w > b.x - 2 && y < b.y + b.h + 1 && y + h > b.y - 1);
+    keep.forEach(o => {
+      const txt = o.l.txt + (withPx ? '  ' + fmtPx(S, o.l.pr) : '');
+      ctx.font = '600 10px ' + FONT;
+      const tw = ctx.measureText(txt).width;
+      let x = x0 + 4, al = 'left', bx = x0 + 2;
+      if (hitB(x0 + 2, o.want - 7, tw + 4, 14) && !hitB(x1 - 6 - tw, o.want - 7, tw + 4, 14)) { x = x1 - 4; al = 'right'; bx = x1 - 6 - tw; }
+      haloText(txt, x, o.want, inkC(o.c), al, '600 10px ' + FONT);
+      const box = { x: bx, y: o.want - 7, w: tw + 4, h: 14 };
+      obst.push(box);
+      if (TAGL.on && TAGL.q) TAGL.list.push(box);
+    });
     // the measured wave as a thin diagonal
     ctx.strokeStyle = 'rgba(200,210,230,.45)';
     ctx.setLineDash([3, 4]);
@@ -9680,7 +9785,7 @@
     ctx.lineWidth = 2;
     ctx.strokeStyle = colorOf(d) || '#a78bfa';
     ctx.stroke();
-    fxPill(actualTxt, q.x + 10, q.y, isHex(colorOf(d)) ? colorOf(d) : '#a78bfa', 'glass', 'left', 10.5);
+    pillQ(actualTxt, q.x + 10, q.y, isHex(colorOf(d)) ? colorOf(d) : '#a78bfa', 'glass', 10.5);
     ctx.restore();
   }
 
@@ -10222,7 +10327,7 @@
       }
     });
     // one column of names right of the ladder (21 px apart, kept inside the pane; the top rows hold the legend)
-    const LH = 21, top0 = g.w < 600 ? 46 : 30, bot0 = g.h - 12;
+    const LH = 21, top0 = (g.w < 600 ? 46 : 30) + ctTop(), bot0 = g.h - 12;
     const labs = items.map(o => {
       const txt = o.it.name + '  ' + (o.it.k === 'zone' ? fmtPx(S, Math.min(o.it.a, o.it.b)) + ' – ' + fmtPx(S, Math.max(o.it.a, o.it.b)) : fmtPx(S, o.it.p));
       return { o, txt, want: o.y, y: o.y };
@@ -11251,7 +11356,7 @@
     const bad = [];
     for (let k = 2; k < n; k++) if (Math.sign(p[k] - p[k - 1]) === Math.sign(p[k - 1] - p[k - 2]) && p[k] !== p[k - 1]) bad.push([k, t('rkDir', { w: nm(k), v: nm(k - 1) })]);
     const kind = T.ew, up = p[1] >= p[0];
-    if (kind === 'tri') for (let k = 3; k < n; k++) if (L(k) >= L(k - 1) && !(L(2) > L(1) && L(3) > L(2))) bad.push([k, t('rkTri', { w: nm(k), v: nm(k - 2) })]);
+    if (kind === 'tri') for (let k = 3; k < n; k++) if (triBad(p, k)) bad.push([k, t('rkTri', { w: nm(k), v: nm(k - 2) })]);
     if (kind === 'imp') {
       if (n >= 3 && (up ? p[2] <= p[0] : p[2] >= p[0])) bad.push([2, t('rkW2', { w: nm(2), v: nm(1) })]);
       if (n >= 5 && (up ? p[4] <= p[1] : p[4] >= p[1]) && !diaKind(p)) bad.push([4, t('rkW4', { w: nm(4), v: nm(1) })]);
@@ -11402,6 +11507,242 @@
     if (window.SPZ_CHART) { SPZ_CHART.goldLong = () => goldLong(loadedKey); SPZ_CHART.clip = () => clipGet() || CLIP_MEM; clearInterval(tIv); }
     else if (++tHook > 150) clearInterval(tIv);
   }, 200);
+
+  /* ===================================================================
+     9j. VERSION 3.9.1 — scrolling (cards scroll, the chart never goes black, two fingers on the time axis zoom),
+         triangle names (barrier) + points in time order, labels that never pile up, a dock that folds away to the
+         bottom-right corner, the chart running up under the top bar, a calmer Dynamic Island
+     =================================================================== */
+  Object.assign(I18N.th, {
+    ewTriB: 'สามเหลี่ยมแบริเออร์ (Barrier)', gTriBar: 'เส้น {l} แทบแบนราบ → สามเหลี่ยมแบริเออร์ (Barrier)',
+    rkTime: '{w} อยู่ก่อน {v} — คลื่นต้องเรียงจากซ้ายไปขวาตามเวลา',
+    dockMin: 'ย่อแถบเมนู · ให้กราฟเต็มจอ', dockShow: 'แสดงแถบเมนู'
+  });
+  Object.assign(I18N.en, {
+    ewTriB: 'Barrier triangle', gTriBar: 'The {l} line is almost flat → barrier triangle',
+    rkTime: '{w} comes before {v} — waves must run left to right in time',
+    dockMin: 'Fold the dock · full chart', dockShow: 'Show the dock'
+  });
+  if (I18N.th.igSt) I18N.th.igSt.tb = 'สามเหลี่ยมแบริเออร์ (Barrier)';
+  if (I18N.en.igSt) I18N.en.igSt.tb = 'barrier triangle';
+
+  // ---------- triangles: one place decides the kind and the rule ----------
+  // running = B goes beyond the start of A · expanding = every leg longer · barrier = B–D (or A–C) almost level
+  function triKind(p) {
+    const n = p.length, L = k => Math.abs(p[k] - p[k - 1]);
+    const r = { k: 'con', flat: null, tol: 0 };
+    if (n < 3) return r;
+    r.tol = 0.08 * (L(1) || 1);
+    if (L(2) > L(1)) { r.k = n >= 4 && L(3) > L(2) ? 'exp' : 'run'; return r; }
+    if (n >= 5 && Math.abs(p[4] - p[2]) <= r.tol) { r.k = 'bar'; r.flat = 'bd'; }
+    else if (n >= 4 && Math.abs(p[3] - p[1]) <= r.tol) { r.k = 'bar'; r.flat = 'ac'; }
+    return r;
+  }
+  function triName(p) {
+    const k = triKind(p).k;
+    if (k === 'exp') return t('ewTriE');
+    if (k === 'run') return t('ewTriR');
+    if (k === 'bar') return t('ewTriB');
+    return p.length >= 4 ? t('ewTriC') : t('ewTri');
+  }
+  // leg k (3 = C, 4 = D, 5 = E) went beyond the end of leg k − 2 (= the start of leg k − 1)
+  function triBad(p, k) {
+    const tk = triKind(p), L = j => Math.abs(p[j] - p[j - 1]);
+    if (tk.k === 'exp' || k < 3 || k >= p.length) return false;
+    const tol = tk.k === 'bar' && ((tk.flat === 'bd' && k === 4) || (tk.flat === 'ac' && k === 3)) ? tk.tol : 0;
+    return tol ? L(k) > L(k - 1) + tol : L(k) >= L(k - 1);
+  }
+  IG_SHAPE.tb = [[0, 6], [1, 1], [2, 4.6], [3, 2], [4, 4.6], [5, 3]];
+  const _igp = igPattern;
+  igPattern = function (kind, p) {
+    if (kind === 'tri' && p.length >= 4 && triKind(p).k === 'bar') return ['tb', 'tb'];
+    return _igp(kind, p);
+  };
+
+  // ---------- rule marks: the triangle check above + points that go back in time ----------
+  const _rm391 = ewRuleMarks;
+  ewRuleMarks = function (d, P, g, sel) {
+    _rm391(d, P, g, sel);
+    const T = TOOLS[d.type];
+    if (!T || !T.ew || P.length < 2) return;
+    const labs = ewLabels(d.type, d.deg), nm = k => (k ? labs[k - 1] : '0');
+    for (let k = 1; k < d.pts.length; k++) {
+      if (!(d.pts[k].t < d.pts[k - 1].t)) continue;
+      const A = P[k - 1], B = P[k];
+      if (!A || !B) continue;
+      ctx.save();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255,82,96,.9)';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = 'rgba(255,82,96,.8)';
+      ctx.shadowBlur = 10;
+      seg(A, B);
+      ctx.restore();
+      tag(sel ? '! ' + t('rkTime', { w: nm(k), v: nm(k - 1) }) : '!', B.x + 8, B.y - 18, '#ff5260', 'left');
+    }
+  };
+  const _ewa391 = ewAnalyze;
+  ewAnalyze = function (d, upto) {
+    const A = _ewa391(d, upto);
+    try {
+      if (A && A.rows && TOOLS[d.type] && TOOLS[d.type].ew) {
+        const n = Math.min(upto || d.pts.length, d.pts.length), labs = ewLabels(d.type, d.deg);
+        for (let k = n - 1; k >= 1; k--) if (d.pts[k].t < d.pts[k - 1].t) A.rows.unshift({ cls: 'bad', txt: t('rkTime', { w: labs[k - 1], v: k > 1 ? labs[k - 2] : '0' }) });
+      }
+    } catch (e) { /* ignore */ }
+    return A;
+  };
+
+  // ---------- two fingers on the time axis: up / down zooms the time (TradingView), left / right moves it ----------
+  const _pp391 = padPan;
+  padPan = function (e, g, y) {
+    if (e.ctrlKey || e.metaKey || e.deltaMode !== 0 || !chart || !mainS || !bars.length) return _pp391(e, g, y);
+    let tsH = 28;
+    try { tsH = chart.timeScale().height() || 28; } catch (err) { /* ignore */ }
+    const onAxis = y >= cvH - tsH - 2;
+    const pad = Math.abs(e.deltaX) > 0.5 || Math.abs(e.deltaY) % 1 !== 0 || Math.abs(e.deltaY) < 30;
+    if (!onAxis || !pad || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return _pp391(e, g, y);
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      const ts = chart.timeScale(), vr = ts.getVisibleLogicalRange(), n = bars.length;
+      if (vr) {
+        const span = vr.to - vr.from, k = Math.exp(clamp(e.deltaY, -60, 60) * 0.006);
+        const ns = clamp(span * k, 12, Math.max(80, n * 1.4));
+        const x = rel(e).x, la = vr.from + clamp(x / Math.max(1, g.w), 0, 1) * span;
+        let from = la - (la - vr.from) * (ns / span);
+        // never zoom the candles off the screen
+        from = clamp(from, -ns * (HIST.done[loadedKey] ? 0.12 : 0.3), n - 1 - ns * 0.25);
+        ts.setVisibleLogicalRange({ from, to: from + ns });
+        if (from < Math.max(120, ns * 1.2)) histMore();
+      }
+    } catch (err) { /* ignore */ }
+    D.ver++;
+    return true;
+  };
+
+  // ---------- the chart never goes black: when the candles move out of the price window (a pan sideways with the
+  // scale held, a stretch on the price axis …) the window quietly follows them — no reset, no message ----------
+  ScaleGuard.check = function () {
+    if (!chart || !bars.length || !mainS || ST.scale.auto) return;
+    const now = performance.now();
+    if (now - this.at < 30) return;
+    this.at = now;
+    let r = null, vr = null;
+    try { r = mainS.priceScale().getVisibleRange(); vr = chart.timeScale().getVisibleLogicalRange(); } catch (e) { return; }
+    if (!vr) return;
+    if (!r || !isFinite(r.from) || !isFinite(r.to) || !(r.to > r.from)) { ST.scale.auto = true; applyScale(); syncScaleBtns(); saveState(false); return; }
+    const n = bars.length;
+    if (vr.to < 0 || vr.from > n - 1) return;
+    const a = clamp(Math.floor(vr.from), 0, n - 1), b = clamp(Math.ceil(vr.to), 0, n - 1);
+    let lo = Infinity, hi = -Infinity;
+    for (let i = a; i <= b; i++) { if (bars[i].low < lo) lo = bars[i].low; if (bars[i].high > hi) hi = bars[i].high; }
+    if (!isFinite(lo) || !(hi >= lo)) return;
+    const w = r.to - r.from, c = (r.from + r.to) / 2, c2 = clamp(c, lo - w * 0.42, hi + w * 0.42);
+    if (Math.abs(c2 - c) > w * 0.001) {
+      try { mainS.priceScale().setVisibleRange({ from: c2 - w / 2, to: c2 + w / 2 }); } catch (e) { return; }
+      D.ver++;
+    }
+  };
+
+  // ---------- the chart runs up under the top bar (one chart on screen): the room the top bar and the tab row take
+  // over the chart, so labels / the price scale keep clear of it ----------
+  const CTT = { at: 0, v: 0 };
+  function ctTop() {
+    const now = performance.now();
+    if (now - CTT.at < 300) return CTT.v;
+    CTT.at = now;
+    const w = document.getElementById('chartWrap'), tabs = document.getElementById('ctabs');
+    if (!w || !tabs || ST.tab !== 'chart') { CTT.v = 0; return 0; }
+    const v = Math.round(tabs.getBoundingClientRect().bottom - w.getBoundingClientRect().top);
+    CTT.v = v > 4 ? v : 0;
+    return CTT.v;
+  }
+  const _as391 = applyScale;
+  applyScale = function () {
+    _as391();
+    try {
+      CTT.at = 0;
+      const top = ctTop(), h = (document.getElementById('chartWrap') || {}).clientHeight || 0;
+      if (mainS && top && h > 200) mainS.priceScale().applyOptions({ scaleMargins: { top: clamp((top + 16) / h, 0.08, 0.3), bottom: ST.ind.vol.on ? 0.2 : 0.06 } });
+    } catch (e) { /* ignore */ }
+  };
+  function layoutSync() {
+    const app = document.getElementById('app'), lg = document.getElementById('layGrid');
+    if (!app) return;
+    app.classList.add('ctfull');
+    app.classList.toggle('ctmulti', !!(lg && /\blay-(2h|2v|3|4)\b/.test(lg.className)));
+    CTT.at = 0;
+    const wrapEl = document.getElementById('chartWrap');
+    if (wrapEl) wrapEl.style.setProperty('--ct-top', ctTop() + 'px');
+  }
+
+  // ---------- the dock folds away into one round button in the bottom-right corner ----------
+  const DOCK_KEY = 'spz.chart.dockMin';
+  function dockSet(on) {
+    const app = document.getElementById('app');
+    if (!app) return;
+    app.classList.toggle('dockmin', on);
+    try { localStorage.setItem(DOCK_KEY, on ? '1' : '0'); } catch (e) { /* private window */ }
+    setTimeout(() => { layoutSync(); try { applyScale(); } catch (e) { /* ignore */ } D.ver++; }, 80);
+  }
+  function ui391() {
+    const app = document.getElementById('app'), dock = document.getElementById('dock');
+    if (!app || !dock || document.getElementById('dockMinB')) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'dockMinB';
+    b.className = 'dock-min-b';
+    b.dataset.i18nAl = 'dockMin';
+    b.setAttribute('aria-label', t('dockMin'));
+    b.title = t('dockMin');
+    b.innerHTML = svg('chev');
+    dock.appendChild(b);
+    const f = document.createElement('button');
+    f.type = 'button';
+    f.id = 'dockFab';
+    f.className = 'dock-fab';
+    f.dataset.i18nAl = 'dockShow';
+    f.setAttribute('aria-label', t('dockShow'));
+    f.title = t('dockShow');
+    f.innerHTML = svg('grid');
+    app.appendChild(f);
+    b.addEventListener('click', () => dockSet(true));
+    f.addEventListener('click', () => dockSet(false));
+    let on = false;
+    try { on = localStorage.getItem(DOCK_KEY) === '1'; } catch (e) { on = false; }
+    app.classList.toggle('dockmin', on);
+    layoutSync();
+    const lg = document.getElementById('layGrid');
+    if (lg && window.MutationObserver) new MutationObserver(() => { layoutSync(); try { applyScale(); } catch (e) { /* ignore */ } }).observe(lg, { attributes: true, attributeFilter: ['class'] });
+    if (app && window.MutationObserver) new MutationObserver(() => setTimeout(() => { layoutSync(); try { applyScale(); } catch (e) { /* ignore */ } }, 60)).observe(app, { attributes: true, attributeFilter: ['data-tab'] });
+    const wrapEl = document.getElementById('chartWrap');
+    if (wrapEl && window.ResizeObserver) {
+      let rt = 0;
+      new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { layoutSync(); try { applyScale(); } catch (e) { /* ignore */ } D.ver++; }, 120); }).observe(wrapEl);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui391);
+  else ui391();
+
+  // the labels keep out from under the cards — when a card appears, moves or changes size, draw once more so the
+  // labels see where it is now
+  function cardSig(id) {
+    const el = document.getElementById(id);
+    return el && !el.hidden && el.offsetParent ? el.offsetLeft + ':' + el.offsetTop + ':' + el.offsetWidth + ':' + el.offsetHeight : '';
+  }
+  const _rec391 = renderEwCard;
+  renderEwCard = function () {
+    const was = cardSig('ewCard');
+    _rec391.apply(this, arguments);
+    if (cardSig('ewCard') !== was) D.ver++;
+  };
+  const _rac391 = renderAwCard;
+  renderAwCard = function () {
+    const was = cardSig('awCard');
+    _rac391.apply(this, arguments);
+    if (cardSig('awCard') !== was) D.ver++;
+  };
 
   /* ===================================================================
      10. PWA — service worker updates

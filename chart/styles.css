@@ -1030,3 +1030,43 @@ input{font:inherit;color:inherit;}
 .dsm-cp button{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12.5px;text-align:left;}
 .dsm-cp button svg{width:15px;height:15px;flex:none;}
 .dsm-cp button.go{background:rgba(96,165,250,.16);color:#93c5fd;}
+
+/* ---------- 3.9.1 ---------- */
+/* one chart on screen: it runs up under the top bar; the bar and the tab row float over it on a soft fade */
+#app.ctfull:not(.ctmulti)[data-tab="chart"] #scrChart{top:0;}
+#app.ctfull:not(.ctmulti)[data-tab="chart"] #scrChart::before{content:"";position:absolute;left:0;right:0;top:0;z-index:11;pointer-events:none;
+  height:calc(var(--safe-t) + var(--top-h) + var(--ctabs-h) + 34px);
+  background:linear-gradient(180deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.6) 38%,rgba(0,0,0,.26) 72%,rgba(0,0,0,.08) 88%,rgba(0,0,0,0) 100%);}
+#app.ctfull:not(.ctmulti)[data-tab="chart"] .ctabs{top:calc(var(--safe-t) + var(--top-h));z-index:12;pointer-events:none;}
+#app.ctfull:not(.ctmulti)[data-tab="chart"] .ctabs > *{pointer-events:auto;}
+#app.ctfull:not(.ctmulti)[data-tab="chart"] .chart-body{top:0;}
+#app.ctfull:not(.ctmulti)[data-tab="chart"] .tools{margin-top:calc(var(--safe-t) + var(--top-h) + var(--ctabs-h));}
+#app.ctfull:not(.ctmulti)[data-tab="chart"] .chart-wrap{border-top-left-radius:0;border-top-right-radius:0;margin-right:0;}
+#app.ctfull:not(.ctmulti)[data-tab="chart"] #chartWrap .legend{top:calc(var(--ct-top,0px) + 6px);}
+#app.ctfull:not(.ctmulti)[data-tab="chart"] #chartWrap .focus-chip{top:calc(var(--ct-top,0px) + 44px);}
+#app.ctfull:not(.ctmulti)[data-tab="chart"] #chartWrap .ew-card{max-height:calc(100% - 56px - var(--ct-top,0px));}
+@media (min-width:761px){
+  #app.ctfull:not(.ctmulti)[data-tab="chart"] #chartWrap .aw-card{top:calc(var(--ct-top,0px) + 44px);max-height:calc(100% - 100px - var(--ct-top,0px));}
+  #app.ctfull:not(.ctmulti)[data-tab="chart"] #chartWrap .aw-chip{top:calc(var(--ct-top,0px) + 44px);}
+}
+/* the dock folds into one round button in the bottom-right corner */
+.dock-min-b{flex:none;width:30px;height:38px;margin-left:2px;border:0;border-radius:13px;display:grid;place-items:center;color:var(--mut);background:none;cursor:pointer;}
+.dock-min-b:hover{background:rgba(255,255,255,.07);color:#fff;}
+.dock-min-b svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;}
+#app:not([data-tab="chart"]) .dock-min-b{display:none;}
+#app.dockmin[data-tab="chart"] .dock{display:none;}
+#app.dockmin[data-tab="chart"] .chart-body{bottom:calc(var(--safe-b) + 6px);}
+.dock-fab{display:none;position:fixed;z-index:36;right:calc(12px + var(--safe-r));bottom:calc(var(--safe-b) + 42px);width:40px;height:40px;border-radius:20px;place-items:center;padding:0;color:#e6ebf3;
+  background:var(--glass);border:1px solid var(--glass-b);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
+  box-shadow:0 14px 30px -14px rgba(0,0,0,.95);cursor:pointer;animation:fabIn .38s cubic-bezier(.2,1.25,.3,1) both;}
+.dock-fab svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;}
+.dock-fab:hover{border-color:rgba(255,255,255,.24);box-shadow:0 14px 30px -14px rgba(0,0,0,.95),0 0 18px -6px rgba(96,165,250,.6);}
+#app.dockmin[data-tab="chart"] .dock-fab{display:grid;}
+@keyframes fabIn{from{opacity:0;transform:scale(.4) rotate(-40deg);}to{opacity:1;transform:none;}}
+/* island: the live dot breathes softly (its spreading ring was cut off by the island's edge) */
+.isl-dot{animation:islBreath 2.6s ease-in-out infinite;box-shadow:0 0 6px color-mix(in srgb,var(--up) 70%,transparent);}
+@keyframes islBreath{0%,100%{opacity:.45;}50%{opacity:1;}}
+.island[data-src="eod"] .isl-dot,.island[data-src="sim"] .isl-dot,.island.off .isl-dot{box-shadow:none;opacity:1;}
+.island:not(.full):not(.msg):hover{box-shadow:0 12px 28px -14px rgba(0,0,0,.95),0 0 22px -8px color-mix(in srgb,var(--r1) 85%,transparent);}
+.island:not(.full):hover .island-ring{animation-duration:2.2s;}
+@media (prefers-reduced-motion:reduce){.isl-dot,.dock-fab{animation:none!important;}}
