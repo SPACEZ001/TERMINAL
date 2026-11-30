@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.5.0';
+  const APP_VERSION = '3.6.0';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -971,6 +971,11 @@
     // markets
     grpStockUS: 'หุ้นสหรัฐ (ราคาปิดรายวัน)', grpStockTH: 'หุ้นไทย (ราคาปิดรายวัน)', grpWorker: 'ต้องเชื่อม Worker ราคา', cStock: 'หุ้น',
     needWorker: '{s} ต้องเชื่อม Worker ราคาก่อน (ดูวิธีใน README)', stkLoading: 'กำลังโหลดรายชื่อหุ้น…', stkMore: 'พิมพ์ชื่อหรือตัวย่อเพื่อค้นหาหุ้นอื่นอีก {n} ตัว',
+    pvBtn: 'ผู้ให้บริการข้อมูล', pvNote: 'แต่ละสินทรัพย์มาจากไหน ฟรีไหม สดหรือราคาปิด · OANDA ใช้ได้เมื่อต่อ Worker + ใส่ token เท่านั้น',
+    pvBn: 'Binance · ฟรี ไม่ต้องสมัคร · สด', pvBnFx: 'Binance EUR/USDT (ใกล้เคียง EUR/USD) · ฟรี · สด',
+    pvPaxg: 'Binance PAXG ปรับเป็นราคาทองสปอต · ฟรี · สด', pvOa: 'OANDA {i} ผ่าน Worker ของคุณ · ฟรีด้วยบัญชีเดโม่ · สด 24/5',
+    pvYh: 'Yahoo Finance ผ่าน Worker ของคุณ · ฟรี · อาจล่าช้า', pvEod: 'ราคาปิดรายวันจาก SPACEZ TERMINAL (Yahoo Finance) · ฟรี',
+    pvNeed: 'ยังไม่มีข้อมูล · ต้องต่อ Worker ราคาก่อน', pvSim: 'ราคาจำลอง (ตอนนี้ต่อแหล่งข้อมูลไม่ได้)', pvCanOa: 'ต่อ OANDA ได้ผ่าน Worker',
     srcStk: 'ราคาปิดรายวัน (TERMINAL)', srcBnFx: 'Binance EUR/USDT (ใกล้เคียง EUR/USD)', wkTag: 'Worker',
     // history
     histMore: 'โหลดแท่งย้อนหลังเพิ่ม {n} แท่ง', histAll: 'โหลดครบทุกแท่งที่มีแล้ว', histLoad: 'กำลังโหลดแท่งย้อนหลัง…',
@@ -1005,6 +1010,11 @@
     clkH: 'Clock in the bottom-right corner', clkOff: 'Off', clkTime: 'Time', clkBoth: 'Time + date', dfH: 'Date format', dfLocal: '29 Nov 26', dfIso: '2026-11-29',
     grpStockUS: 'US stocks (daily closes)', grpStockTH: 'Thai stocks (daily closes)', grpWorker: 'Needs the price Worker', cStock: 'Stocks',
     needWorker: '{s} needs the price Worker first (see the README)', stkLoading: 'Loading the stock list…', stkMore: 'Type a name or ticker to find {n} more stocks',
+    pvBtn: 'Data providers', pvNote: 'Where each market comes from, free or not, live or daily closes · OANDA works only with your Worker + token',
+    pvBn: 'Binance · free, no sign-up · live', pvBnFx: 'Binance EUR/USDT (close to EUR/USD) · free · live',
+    pvPaxg: 'Binance PAXG lined up with spot gold · free · live', pvOa: 'OANDA {i} through your Worker · free with a demo account · live 24/5',
+    pvYh: 'Yahoo Finance through your Worker · free · may be delayed', pvEod: 'Daily closes from SPACEZ TERMINAL (Yahoo Finance) · free',
+    pvNeed: 'No data yet · connect the price Worker first', pvSim: 'Simulated (no source reachable right now)', pvCanOa: 'OANDA possible via the Worker',
     srcStk: 'Daily closes (TERMINAL)', srcBnFx: 'Binance EUR/USDT (close to EUR/USD)', wkTag: 'Worker',
     histMore: 'Loaded {n} older bars', histAll: 'Every available bar is loaded', histLoad: 'Loading older bars…',
     indCol: 'Colour', indUp: 'Up', indDn: 'Down', indColReset: 'Default colours',
@@ -1402,6 +1412,7 @@
       keepDraw: false, fibPre: { fib: 'basic', fibext: 'w3t', fibtime: 'tseq' },
       // version 3.3: hugging the iPhone Dynamic Island is now a choice (off: the capsule sits under the status bar)
       diHug: false,
+      pvShow: false,
       savedAt: 0
     };
   }
@@ -1471,6 +1482,7 @@
       if (s.aw && typeof s.aw === 'object') d.aw = { on: !!s.aw.on, size: ['both', 'big', 'small'].indexOf(s.aw.size) >= 0 ? s.aw.size : 'both', card: s.aw.card !== false, sys: !!s.aw.sys, mine: s.aw.mine !== false, lead: typeof s.aw.lead === 'string' ? s.aw.lead : '' };
       d.keepDraw = !!s.keepDraw;
       d.diHug = s.diHug === true;
+      d.pvShow = s.pvShow === true;
       if (s.fibPre && typeof s.fibPre === 'object') ['fib', 'fibext', 'fibtime'].forEach(k => { const p = FIB_PRESETS.find(x => x.id === s.fibPre[k]); if (p && p.for === TOOLS[k].fib) d.fibPre[k] = p.id; });
       if (['off', 'time', 'both'].indexOf(s.clock) >= 0) d.clock = s.clock;
       if (s.dfmt === 'iso' || s.dfmt === 'local') d.dfmt = s.dfmt;
@@ -2319,6 +2331,19 @@
     if (CFG.PRICE_WORKER && S.yh && API_OK[S.id] !== false && ST.symbol === S.id && feed.kind === 'api') return 'api';
     if (EOD.data && EOD.data[S.px]) return 'eod';
     return EOD.failed ? 'sim' : 'eod';
+  }
+  // version 3.6: who provides this market's prices right now (shown in the market list when "Data providers" is on)
+  function pvOf(S) {
+    const src = srcOf(S);
+    if (src === 'sim') return t('pvSim');
+    if (src === 'need') return t('pvNeed');
+    if (S.oa && preferWorker(S) && src === 'live') return t('pvOa', { i: S.oa.replace('_', '/') });
+    let w = '';
+    if (S.src === 'binance') w = S.id === 'EURUSD' ? t('pvBnFx') : t('pvBn');
+    else if (S.src === 'paxg') w = src === 'live' ? t('pvPaxg') : t('pvEod');
+    else if (src === 'api' || src === 'live') w = t('pvYh');
+    else w = t('pvEod');
+    return w + (S.oa && !preferWorker(S) ? ' · ' + t('pvCanOa') : '');
   }
   function srcTag(src) { return src === 'sim' ? 'SIM' : src === 'eod' ? 'EOD' : src === 'need' ? t('wkTag') : 'LIVE'; }
   function setQuote(id, px, o) {
@@ -6342,12 +6367,13 @@
       const on = ST.watch.indexOf(S.id) >= 0;
       const need = needsWorker(S);
       return '<div class="s-row' + (need ? ' need' : '') + '" role="button" tabindex="0" data-sym="' + S.id + '">' + symIcon(S) +
-        '<span class="s-n"><b>' + esc(S.id) + '</b><small>' + esc(tn(S.full)) + '</small></span>' +
+        '<span class="s-n"><b>' + esc(S.id) + '</b><small>' + esc(tn(S.full)) + '</small>' + (ST.pvShow ? '<em class="s-pv">' + esc(pvOf(S)) + '</em>' : '') + '</span>' +
         '<span class="s-tag ' + src + '">' + srcTag(src) + '</span>' +
         (need ? '' : '<button type="button" class="s-star' + (on ? ' on' : '') + '" data-star="' + S.id + '" aria-label="watch">' + svg(on ? 'staron' : 'star') + '</button>') +
       '</div>';
     };
-    let h = '';
+    let h = '<button type="button" class="s-pvbtn' + (ST.pvShow ? ' on' : '') + '" data-pvtog><i></i>' + esc(t('pvBtn')) + '</button>' +
+      (ST.pvShow ? '<div class="s-pvnote">' + esc(t('pvNote')) + '</div>' : '');
     ['metal', 'crypto', 'index', 'fx'].forEach(gk => {
       const list = SYMBOLS.filter(S => S.cat === gk && !needsWorker(S) && match(S));
       if (!list.length) return;
@@ -7480,6 +7506,7 @@
       if (e.key === 'Enter') { const first = $('#searchList [data-sym]'); if (first) openSymbol(first.dataset.sym); }
     });
     $('#searchList').addEventListener('click', e => {
+      if (e.target.closest('[data-pvtog]')) { ST.pvShow = !ST.pvShow; saveState(false); renderSearch(); return; }
       const star = e.target.closest('[data-star]');
       if (star) { e.stopPropagation(); toggleWatch(star.dataset.star); return; }
       const r = e.target.closest('[data-sym]');
