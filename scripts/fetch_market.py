@@ -931,6 +931,27 @@ def write_lite(payload):
         json.dump(lite, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
 
 
+def fetch_xau_spot():
+    """2026-11-30: spot gold XAU/USD from Swissquote's public quote feed (no key).
+    The SPACEZ Chart lines its Binance PAXG candles up with this level; gold-api.com
+    tracks the futures contract, which sits ~$25-35 above spot."""
+    url = "https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=12) as r:
+        data = json.loads(r.read().decode("utf-8"))
+    mids, ts = [], 0
+    for row in data or []:
+        ts = max(ts, int(row.get("ts") or 0))
+        for p in row.get("spreadProfilePrices") or []:
+            b, a = p.get("bid"), p.get("ask")
+            if isinstance(b, (int, float)) and isinstance(a, (int, float)) and 0 < b <= a:
+                mids.append((b + a) / 2)
+    if not mids or not ts:
+        return None
+    mids.sort()
+    return {"mid": round(mids[len(mids) // 2], 3), "t": ts, "src": "Swissquote XAU/USD"}
+
+
 def main():
     prev = {}
     if os.path.exists(OUT):
@@ -994,6 +1015,12 @@ def main():
         for row in stocks.values():
             row.pop("_hist", None)
 
+    try:
+        xau = fetch_xau_spot()
+    except Exception as e:
+        print("xau spot failed: %s" % e, file=sys.stderr)
+        xau = None
+
     payload = {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source": {"quotes": "yahoo finance (yfinance)",
@@ -1014,6 +1041,8 @@ def main():
         "charts": charts,
         "stocks": stocks,
     }
+    if xau:
+        payload["xau_spot"] = xau
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:

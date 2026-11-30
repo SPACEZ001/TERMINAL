@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.6.0';
+  const APP_VERSION = '3.7.0';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -1956,7 +1956,13 @@
       GOLD.spot = sp;
       GOLD.at = Date.now();
       if (!isFinite(GOLD.paxg) || GOLD.paxg <= 0) return;
+      if (GOLD.sqAt && Date.now() - GOLD.sqAt < 3 * 3600e3) return; // 3.7: a spot level from Swissquote is in use
       const off = Math.round((sp - GOLD.paxg) * 100) / 100;
+      setGoldOff(off, sp);
+    } catch (e) { /* spot is optional */ }
+  }
+  function setGoldOff(off, sp) {
+    try {
       if (Math.abs(off) > sp * 0.03) return; // something is off; keep the old gap
       const delta = off - GOLD.off;
       if (Math.abs(delta) < 0.25) return;
@@ -5068,6 +5074,8 @@
         rows.push({ cls: r < 1 ? 'ok' : 'info', txt: t('gTriLeg', { a: names[i], b: names[i - 1], x: r.toFixed(3) }) });
       }
       if (legs.length >= 3) rows.push({ cls: contracting ? 'ok' : 'info', txt: t('gTriRule') });
+      // 3.7: C, D or E running past the start of the wave before it breaks the contracting-triangle rule
+      for (let i = 2; i < legs.length; i++) if (legs[i] >= legs[i - 1]) rows.push({ cls: 'bad', txt: t('gTriBreak', { w: names[i], v: names[i - 1] }) });
       if (n < 6) {
         const prev = p[n - 1] - p[n - 2];
         marks.push({ k: 'zone', a: p[n - 1] - prev * 0.618, b: p[n - 1] - prev * 0.786, label: t('zTriNext'), col: G1 });
@@ -5393,7 +5401,7 @@
       // a tap on a wave label of the picked count shows that wave's Fibonacci
       if (d && !D.drag.moved && TOOLS[d.type].ew && g) {
         const bx = (D.lbox[d.id] || []).find(b => x >= b.x - 3 && x <= b.x + b.w + 3 && y >= b.y - 3 && y <= b.y + b.h + 3);
-        if (bx && bx.i != null) { D.efw = { id: d.id, i: bx.i }; renderEwCard(); }
+        if (bx && bx.i != null) { D.efw = { id: d.id, i: bx.i }; D.efwAt = performance.now(); renderEwCard(); }
       }
       D.drag = null;
       D.snap = null;
@@ -8929,7 +8937,7 @@
         const b = e.target.closest('[data-ef]');
         if (!b) return;
         if (b.dataset.ef === 'off') { ST.ewFocus = false; saveState(false); Island.flash('focus', t('efOff'), { ms: 1200 }); }
-        else if (b.dataset.ef.indexOf('w:') === 0 && D.sel) D.efw = { id: D.sel, i: +b.dataset.ef.slice(2) };
+        else if (b.dataset.ef.indexOf('w:') === 0 && D.sel) { D.efw = { id: D.sel, i: +b.dataset.ef.slice(2) }; D.efwAt = performance.now(); }
         renderEwCard();
         D.ver++;
       });
@@ -9522,6 +9530,7 @@
   }
   function drawWaveFib(d, g) {
     const i = efWaveOf(d);
+    if (D.efw && D.efw.id === d.id) waveGlow(d, i, g);
     const F = waveFib(d, i);
     if (!F) return;
     const S = SYM[ST.symbol];
@@ -9961,11 +9970,16 @@
     const w5Of = (base, est, si) => {
       const L1 = L(1), L3 = L(3), A03 = Math.abs(p[3] - p[0]);
       const nm = est ? t('tEst', { w: lb[4], v: lb[3] }) : t('tTgt', { w: lb[4] });
+      // 3.7: a fifth wave that stops before the end of wave 3 is a truncation (rare) — flag it and show the usual minimum
+      const trunc = hi => (dir === 1 ? hi <= p[3] : hi >= p[3]);
+      const mark = far => { if (trunc(far)) Ln('alt', p[3], t('tMin5', { w: lb[4], c: lb[2] }), t('yMin5', { w: lb[4], c: lb[2] }), 3, lb[4]); };
       if (L3 >= 1.618 * L1) {
-        Z(est ? 'est' : 'tgt', base + dir * 0.618 * L1, base + dir * L1, nm, t('yW5e3', { a: lb[0], c: lb[2], w: lb[4] }), si, lb[4]);
+        Z(est ? 'est' : 'tgt', base + dir * 0.618 * L1, base + dir * L1, nm, t('yW5e3', { a: lb[0], c: lb[2], w: lb[4] }) + (trunc(base + dir * L1) ? ' · ' + t('yTrunc', { c: lb[2] }) : ''), si, lb[4]);
+        mark(base + dir * L1);
         Ln('alt', base + dir * 0.618 * A03, t('tAlt', { w: lb[4] }), t('yAlt', { r: '0.618', c: lb[2] }), si, lb[4]);
       } else if (L1 >= 1.618 * L3) {
-        Z(est ? 'est' : 'tgt', base + dir * 0.618 * L3, base + dir * L3, nm, t('yW5e1', { a: lb[0], c: lb[2], w: lb[4] }), si, lb[4]);
+        Z(est ? 'est' : 'tgt', base + dir * 0.618 * L3, base + dir * L3, nm, t('yW5e1', { a: lb[0], c: lb[2], w: lb[4] }) + (trunc(base + dir * L3) ? ' · ' + t('yTrunc', { c: lb[2] }) : ''), si, lb[4]);
+        mark(base + dir * L3);
       } else {
         Z(est ? 'est' : 'tgt', base + dir * L1, base + dir * 0.618 * A03, nm, t('yW5', { a: lb[0], s: s0, b: lb[2] }), si, lb[4]);
         Ln('alt', base + dir * A03, t('tAlt', { w: lb[4] }), t('yAlt', { r: '1.0', c: lb[2] }), si, lb[4]);
@@ -10045,6 +10059,7 @@
   // ---------- on the chart (version 3.4): a compact ladder just after the newest candle — every level is a short bar of
   // the same width, the names sit in one column to its right, pushed apart so they never overlap ----------
   const ROLE_COL = { tgt: '#f5b942', est: '#e6c27a', alt: '#e6c27a', sup: '#26c6da', res: '#26c6da', inv: '#ff5c6c', cap: '#fb923c', after: '#a78bfa' };
+  const TGT_HITS = [];
   function drawTargets(nodes, g) {
     const S = SYM[ST.symbol];
     if (!bars.length) return;
@@ -10073,11 +10088,14 @@
         items.push({ it, nd, col, y, y0, y1, xa, xb, sx, left });
       });
     });
+    TGT_HITS.length = 0;
     if (!items.length) return;
     ctx.save();
     ctx.setLineDash([]);
     items.forEach(o => {
       const { it, col } = o;
+      if (it.k === 'zone') TGT_HITS.push({ x1: o.xa, x2: o.xb, y1: Math.min(o.y0, o.y1) - 3, y2: Math.max(o.y0, o.y1) + 3, it, nd: o.nd, col });
+      else TGT_HITS.push({ x1: o.xa, x2: o.xb, y1: o.y - 5, y2: o.y + 5, it, nd: o.nd, col });
       if (it.k === 'zone') {
         const top = Math.min(o.y0, o.y1), h = Math.max(5, Math.abs(o.y1 - o.y0));
         if (top > g.h || top + h < 0) return;
@@ -10132,6 +10150,9 @@
       ctx.lineWidth = 1;
       seg({ x: o.left ? o.xa : o.xb, y: clamp(l.want, 0, g.h) }, { x: xl, y: l.y });
       tag(txt, xl, l.y, o.col, o.left ? 'right' : 'left');
+      ctx.font = '600 10.5px ' + FONT;
+      const tw = ctx.measureText(txt).width + 12;
+      TGT_HITS.push({ x1: o.left ? xl - tw : xl, x2: o.left ? xl : xl + tw, y1: l.y - 9, y2: l.y + 9, it: o.it, nd: o.nd, col: o.col, lab: 1 });
     });
     ctx.restore();
   }
@@ -10469,6 +10490,140 @@
   }
 
   /* ===================================================================
+     9g. VERSION 3.7 — spot gold from Swissquote (through the TERMINAL data file), tap a target to see what it is,
+         the picked wave glows on the chart, triangle rule checks, a nicer Dynamic Island opening (CSS)
+     =================================================================== */
+  Object.assign(I18N.th, {
+    gTriBreak: 'คลื่น {w} ไปเลยจุดเริ่มของคลื่น {v} — ผิดกฎสามเหลี่ยมหดตัว (ถ้าไม่ใช่สามเหลี่ยมขยาย)',
+    tMin5: 'ขั้นต่ำปกติของ {w}: เกินยอด {c}', yMin5: 'คลื่น 5 ส่วนใหญ่จบเลยจุดจบคลื่น 3 · ถ้าไม่เกิน = คลื่น 5 สั้น (truncation) เกิดไม่บ่อย',
+    yTrunc: 'โซนนี้ยังไม่ถึงยอด {c} — ถ้าจบตรงนี้ = คลื่น 5 สั้น (truncation) ซึ่งเกิดไม่บ่อย',
+    tpOf: 'ของคลื่น {w} · ในชุด {s}', tpWhy: 'คิดจาก', tpRange: 'ช่วงราคา', tpLevel: 'ระดับราคา', tpNow: 'ราคาตอนนี้ห่าง {p}',
+    tpRole: { tgt: 'เป้าหมาย', est: 'เป้าหมายโดยประมาณ', sup: 'แนวรับ', res: 'แนวต้าน', inv: 'จุดยกเลิกการนับ', cap: 'เพดานของคลื่น', alt: 'ทางเลือกถ้าคลื่นยืด', after: 'หลังจบชุดนี้' },
+    tpInv: 'ถ้าราคาไปถึงเส้นนี้ การนับคลื่นชุดนี้ผิดกฎ ต้องนับใหม่', tpClose: 'ปิด', gSq: 'ราคาทองสปอตเทียบกับ Swissquote แล้ว'
+  });
+  Object.assign(I18N.en, {
+    gTriBreak: 'Wave {w} ran past the start of wave {v} — breaks the contracting-triangle rule (unless it is an expanding triangle)',
+    tMin5: 'Usual minimum for {w}: beyond the end of {c}', yMin5: 'Wave 5 nearly always ends beyond the end of wave 3 · if not = a truncated fifth (rare)',
+    yTrunc: 'this zone is short of the end of {c} — ending here = a truncated fifth, which is rare',
+    tpOf: 'for wave {w} · count {s}', tpWhy: 'Worked out from', tpRange: 'Price range', tpLevel: 'Price level', tpNow: 'Price is {p} away',
+    tpRole: { tgt: 'Target', est: 'Estimated target', sup: 'Support', res: 'Resistance', inv: 'Count invalidation', cap: 'Wave cap', alt: 'If the wave extends', after: 'After this set' },
+    tpInv: 'If price reaches this line the count breaks a rule and has to be redone', tpClose: 'Close', gSq: 'Spot gold lined up with Swissquote'
+  });
+
+  // ---------- spot gold: the TERMINAL data job stores Swissquote's XAU/USD mid every 30 min (data/market_lite.json →
+  // xau_spot). The gap PAXG − spot hardly moves, so: gap = spot at that minute − PAXG at that same minute. ----------
+  GOLD.sqAt = 0;
+  async function goldSq() {
+    try {
+      const r = await fetchT(CFG.MKT_LITE + '?x=' + Math.floor(Date.now() / 600000), 12000);
+      if (!r.ok) return;
+      const j = await r.json();
+      const x = j && j.xau_spot;
+      if (!x || !isFinite(+x.mid) || !isFinite(+x.t) || Date.now() - x.t > 4 * 86400e3) return;
+      const k = await fetchT('https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=1m&limit=1&startTime=' + (Math.floor(x.t / 60000) * 60000), 8000);
+      if (!k.ok) return;
+      const a = await k.json();
+      const pax = a && a[0] ? +a[0][4] : NaN;
+      if (!isFinite(pax) || pax <= 0) return;
+      GOLD.sqAt = Date.now();
+      GOLD.sq = { mid: +x.mid, t: +x.t, pax };
+      setGoldOff(Math.round((x.mid - pax) * 100) / 100, +x.mid);
+    } catch (e) { /* optional — gold-api.com stays as the fallback */ }
+  }
+  setTimeout(goldSq, 1500);
+  setInterval(() => { if (!document.hidden) goldSq(); }, 30 * 60000);
+
+  // ---------- the picked wave glows: a light runs along it, then it stays softly lit ----------
+  function waveGlow(d, i, g) {
+    const P = d.pts.map(pt => toXY(pt, g));
+    const A = P[i - 1], B = P[i];
+    if (!A || !B || !isFinite(A.x) || !isFinite(B.x)) return;
+    const col = inkC(d.color || '#a78bfa');
+    const el = performance.now() - (D.efwAt || 0), T = 1500;
+    const k = clamp(el / T, 0, 1), on = el < T + 600;
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.lineCap = 'round';
+    // steady soft band under the wave
+    ctx.strokeStyle = rgba(col, 0.22);
+    ctx.lineWidth = 12;
+    seg(A, B);
+    if (on) {
+      // the running light
+      const e = 1 - Math.pow(1 - k, 3);
+      const X = { x: A.x + (B.x - A.x) * e, y: A.y + (B.y - A.y) * e };
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = rgba(col, 0.9);
+      ctx.lineWidth = 4;
+      seg(A, X);
+      ctx.beginPath();
+      ctx.arc(X.x, X.y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      // a ring opens at the end of the wave
+      if (k >= 1) {
+        const r = (el - T) / 600;
+        ctx.strokeStyle = rgba(col, 0.8 * (1 - r));
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(B.x, B.y, 8 + r * 26, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      requestAnimationFrame(() => { D.ver++; });
+    }
+    ctx.restore();
+  }
+
+  // ---------- tap a target / support / invalidation label (or its zone) on the chart → what it is ----------
+  const TgtPop = {
+    el: null,
+    show(h, cx, cy) {
+      if (!this.el) {
+        this.el = document.createElement('div');
+        this.el.className = 'tgt-pop';
+        document.body.appendChild(this.el);
+        this.el.addEventListener('click', e => { if (e.target.closest('[data-tpx]')) this.hide(); });
+        document.addEventListener('pointerdown', e => { if (this.el.classList.contains('show') && !e.target.closest('.tgt-pop')) this.hide(); }, true);
+      }
+      const S = SYM[ST.symbol], it = h.it, nd = h.nd;
+      const R = t('tpRole');
+      const val = it.k === 'zone' ? fmtPx(S, Math.min(it.a, it.b)) + ' – ' + fmtPx(S, Math.max(it.a, it.b)) : fmtPx(S, it.p);
+      const px = Q[S.id] && Q[S.id].px, mid = it.k === 'zone' ? (it.a + it.b) / 2 : it.p;
+      const away = isFinite(px) && px ? Math.abs(mid - px) / px * 100 : NaN;
+      const setName = nd && nd.labs ? nd.labs.slice(0, Math.max(1, nd.nR - 1)).join('–') : '';
+      this.el.style.setProperty('--tc', h.col);
+      this.el.innerHTML = '<div class="tp-h"><i></i><b>' + esc((R && R[it.role]) || it.name) + '</b><button type="button" data-tpx aria-label="' + esc(t('tpClose')) + '">' + svg('close') + '</button></div>' +
+        '<div class="tp-n">' + esc(it.name) + '</div>' +
+        '<div class="tp-v"><small>' + esc(t(it.k === 'zone' ? 'tpRange' : 'tpLevel')) + '</small><b>' + esc(val) + '</b></div>' +
+        (it.w || setName ? '<div class="tp-o">' + esc(t('tpOf', { w: it.w || '—', s: setName || '—' })) + '</div>' : '') +
+        (it.why ? '<div class="tp-y"><small>' + esc(t('tpWhy')) + '</small>' + esc(it.why) + '</div>' : '') +
+        (it.role === 'inv' ? '<div class="tp-y warn">' + esc(t('tpInv')) + '</div>' : '') +
+        (isFinite(away) ? '<div class="tp-a">' + esc(t('tpNow', { p: away.toFixed(2) + '%' })) + '</div>' : '');
+      const w = Math.min(290, window.innerWidth - 16);
+      this.el.style.width = w + 'px';
+      this.el.classList.add('show');
+      const hh = this.el.offsetHeight;
+      this.el.style.left = clamp(cx - w - 12 > 8 ? cx - w - 12 : cx + 12, 8, window.innerWidth - w - 8) + 'px';
+      this.el.style.top = clamp(cy - hh / 2, 8, window.innerHeight - hh - 8) + 'px';
+    },
+    hide() { if (this.el) this.el.classList.remove('show'); }
+  };
+  document.addEventListener('pointerdown', e => {
+    if (ST.tab !== 'chart' || D.creating || D.tool !== 'cursor' || !TGT_HITS.length || e.button > 0) return;
+    const c = document.getElementById('overlay');
+    if (!c || !e.target.closest('#chartWrap') || e.target.closest('.aw-card,.ew-card,.aw-chip,button')) return;
+    const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    // labels first (they are on top), then the zones / lines
+    const hit = TGT_HITS.filter(h => h.lab).concat(TGT_HITS.filter(h => !h.lab)).find(h => x >= h.x1 && x <= h.x2 && y >= h.y1 && y <= h.y2);
+    if (!hit) return;
+    e.stopPropagation();
+    e.preventDefault();
+    TgtPop.show(hit, e.clientX, e.clientY);
+  }, true);
+
+  /* ===================================================================
      10. PWA — service worker updates
      =================================================================== */
   let swReg = null;
@@ -10569,6 +10724,7 @@
       fibFrom: (type, purpose) => fibPtsFromCount(type, purpose),
       st: () => { const T = stBuild(); const L = stLead(T); const f = n => ({ id: n.id, type: n.d.type, deg: n.d.deg, labs: labRange(n), seg: n.seg, msgs: n.msgs, guess: n.guess, kids: Object.keys(n.kids).reduce((o, k) => { o[k] = n.kids[k].map(f); return o; }, {}) });
         return { sum: T.sum, roots: T.roots.map(f), lead: L ? { id: L.id, tg: targetsOf(L).map(x => ({ role: x.role, name: x.name, a: x.a, b: x.b, p: x.p })) } : null }; },
+      tgHits: () => TGT_HITS.map(h => ({ x1: h.x1, x2: h.x2, y1: h.y1, y2: h.y2, lab: !!h.lab, role: h.it.role })),
       xy: (tm, p) => { const g = G(); return g ? toXY({ t: tm, p }, g) : null; }
     };
   }
