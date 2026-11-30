@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.8.2';
+  const APP_VERSION = '3.8.3';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -7216,7 +7216,7 @@
     if (!d) return;
     const k = b.dataset.pb;
     const panels = ['color', 'text', 'levels', 'deg', 'guide', 'vis', 'tpl'];
-    if (k === 'focus') { ST.ewFocus = ST.ewFocus === false; saveState(false); Island.flash('focus', t(ST.ewFocus ? 'efOn' : 'efOff'), { ms: 1200 }); renderProps(); D.ver++; return; }
+    if (k === 'focus') { D.efHide = null; ST.ewFocus = ST.ewFocus === false; saveState(false); Island.flash('focus', t(ST.ewFocus ? 'efOn' : 'efOff'), { ms: 1200 }); renderProps(); D.ver++; return; }
     if (k === 'chan') {
       pushUndo();
       d.chan = !d.chan;
@@ -8800,7 +8800,7 @@
 
   // ---------- Elliott focus: pick a count → the rest dims, its ratios / channels / invalidation show ----------
   function ewFocusOn(d) {
-    return !!d && ST.ewFocus !== false && TOOLS[d.type] && TOOLS[d.type].ew && D.tool === 'cursor' && !D.creating;
+    return !!d && ST.ewFocus !== false && D.efHide !== d.id && TOOLS[d.type] && TOOLS[d.type].ew && D.tool === 'cursor' && !D.creating;
   }
   // x range the spotlight keeps bright (the count + room for its targets)
   function ewSpan(d, g) {
@@ -8953,11 +8953,12 @@
       el.addEventListener('click', e => {
         const b = e.target.closest('[data-ef]');
         if (!b) return;
-        if (b.dataset.ef === 'off') { ST.ewFocus = false; saveState(false); Island.flash('focus', t('efOff'), { ms: 1200 }); }
+        if (b.dataset.ef === 'off') { D.efHide = D.sel; D.measOn = false; Meas.m = null; }
         else if (b.dataset.ef === 'after') { ST.aw.after = !ST.aw.after; saveState(false); if (typeof renderAwCard === 'function') renderAwCard(); }
-        else if (b.dataset.ef === 'meas') { const m = D.efInfo && D.efInfo.m; if (m) Meas.start(m); }
+        else if (b.dataset.ef === 'meas') { const m = D.efInfo && D.efInfo.m; if (m) { D.measOn = true; Meas.start(m); } }
         else if (b.dataset.ef.indexOf('w:') === 0 && D.sel) { D.efw = { id: D.sel, i: +b.dataset.ef.slice(2) }; D.efwAt = performance.now(); }
         renderEwCard();
+        if (b.dataset.ef.indexOf('w:') === 0) { Meas.m = null; if (D.measOn && D.efInfo && D.efInfo.m) Meas.start(D.efInfo.m); }
         D.ver++;
       });
     }
@@ -10584,40 +10585,63 @@
     const A = P[i - 1], B = P[i];
     if (!A || !B || !isFinite(A.x) || !isFinite(B.x)) return;
     const col = inkC(d.color || '#a78bfa');
-    const el = performance.now() - (D.efwAt || 0), T = 1500;
-    const k = clamp(el / T, 0, 1), on = el < T + 600;
+    const el = performance.now() - (D.efwAt || 0), T = 1300;
+    const k = clamp(el / T, 0, 1), e = 1 - Math.pow(1 - k, 3);
+    const live = el < 6000;
+    const at = q => ({ x: A.x + (B.x - A.x) * q, y: A.y + (B.y - A.y) * q });
     ctx.save();
     ctx.setLineDash([]);
     ctx.lineCap = 'round';
-    // steady soft band under the wave
-    ctx.strokeStyle = rgba(col, 0.22);
-    ctx.lineWidth = 12;
+    // 3.8.3: soft band under the wave — breathes for a few seconds, then stays still
+    const br = live && k >= 1 ? 0.16 + 0.1 * (0.5 + 0.5 * Math.sin((el - T) / 260)) : 0.18;
+    ctx.strokeStyle = rgba(col, br);
+    ctx.lineWidth = 14;
     seg(A, B);
-    if (on) {
-      // the running light
-      const e = 1 - Math.pow(1 - k, 3);
-      const X = { x: A.x + (B.x - A.x) * e, y: A.y + (B.y - A.y) * e };
+    if (el < T + 900) {
+      // a comet: bright head, tail fading out behind it
+      const H = at(e), Tq = at(Math.max(0, e - 0.35));
+      const gr = ctx.createLinearGradient(Tq.x, Tq.y, H.x, H.y);
+      gr.addColorStop(0, rgba(col, 0));
+      gr.addColorStop(1, rgba(col, 0.95));
       ctx.shadowColor = col;
-      ctx.shadowBlur = 18;
-      ctx.strokeStyle = rgba(col, 0.9);
-      ctx.lineWidth = 4;
-      seg(A, X);
+      ctx.shadowBlur = 22;
+      ctx.strokeStyle = gr;
+      ctx.lineWidth = 5;
+      seg(Tq, H);
+      ctx.strokeStyle = rgba(col, 0.55);
+      ctx.lineWidth = 2.2;
+      seg(A, H);
+      ctx.shadowBlur = 26;
       ctx.beginPath();
-      ctx.arc(X.x, X.y, 6, 0, Math.PI * 2);
+      ctx.arc(H.x, H.y, 5.5, 0, Math.PI * 2);
       ctx.fillStyle = '#fff';
       ctx.fill();
       ctx.shadowBlur = 0;
-      // a ring opens at the end of the wave
-      if (k >= 1) {
-        const r = (el - T) / 600;
-        ctx.strokeStyle = rgba(col, 0.8 * (1 - r));
+      if (k < 1) for (let s = 0; s < 5; s++) {
+        const an = (el / 90 + s * 1.26) % (Math.PI * 2), r = 6 + ((el / 6 + s * 17) % 14);
+        ctx.fillStyle = rgba(col, 0.7 * (1 - r / 20));
+        ctx.beginPath();
+        ctx.arc(H.x + Math.cos(an) * r, H.y + Math.sin(an) * r, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (k >= 1) [0, 260].forEach(dl => {
+        const r = clamp((el - T - dl) / 640, 0, 1);
+        if (r <= 0) return;
+        ctx.strokeStyle = rgba(col, 0.85 * (1 - r));
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(B.x, B.y, 8 + r * 26, 0, Math.PI * 2);
+        ctx.arc(B.x, B.y, 7 + r * 30, 0, Math.PI * 2);
         ctx.stroke();
-      }
-      requestAnimationFrame(() => { D.ver++; });
+      });
     }
+    // the wave's name in a chip at its end
+    const lb = ewLabels(d.type, d.deg)[i - 1] || '';
+    if (lb && k >= 0.6) {
+      ctx.globalAlpha = clamp((k - 0.6) / 0.4, 0, 1);
+      tag(lb, B.x + 12, B.y - 16, col, 'left');
+      ctx.globalAlpha = 1;
+    }
+    if (live) requestAnimationFrame(() => { D.ver++; });
     ctx.restore();
   }
 
@@ -10781,7 +10805,7 @@
     const a = sh[i - 1], b = sh[i];
     if (a && b) svgs += '<line x1="' + X(a).toFixed(1) + '" y1="' + Y(a).toFixed(1) + '" x2="' + X(b).toFixed(1) + '" y2="' + Y(b).toFixed(1) + '" class="run"/>';
     for (let k = 0; k < fullN; k++) {
-      const q = sh[k], lb = k ? labs[k - 1] : '0';
+      const q = sh[k], lb = k ? labs[k - 1] : '';
       const above = kind === 'imp' ? (k % 2 === 1) === up : (k % 2 === 0) === up;
       svgs += '<circle cx="' + X(q).toFixed(1) + '" cy="' + Y(q).toFixed(1) + '" r="' + (k === i || k === i - 1 ? 3.2 : 2) + '" class="' + (k === i ? 'pt on' : k < n ? 'pt' : 'pt fu') + '"/>' +
         '<text x="' + X(q).toFixed(1) + '" y="' + (Y(q) + (above ? -6 : 13)).toFixed(1) + '" class="' + (k === i ? 'on' : '') + '">' + esc(lb) + '</text>';
@@ -10820,7 +10844,18 @@
       }
     } else {
       tip = G.w;
-      if (i >= 2) R('n', t('igNow', { w: labs[i - 1], v: (L(i) / L(1)).toFixed(2) + '× ' + labs[0] }));
+      if (i % 2 === 0) {
+        // X: a pull-back of the W (or Y) before it
+        const pd = p[i - 1] - p[i - 2];
+        R('z', t('tZone', { w: labs[i - 1] }), fp(p[i - 1] - pd * 0.382) + ' – ' + fp(p[i - 1] - pd * 0.786));
+        if (n > i) R('n', t('igNow', { w: labs[i - 1], v: (L(i) / L(i - 1) * 100).toFixed(1) + '%' }));
+        m = { id: d.id, ia: i - 2, ib: i - 1, base: { p: p[i - 1], i: i - 1 }, rs: [0.382, 0.618, 0.786], k: 'r' };
+      } else if (i >= 3) {
+        // Y (or Z): often about as long as W
+        R('t', t('tTgt', { w: labs[i - 1] }), fp(p[i - 1] + dir * 0.618 * L(1)) + ' · ' + fp(p[i - 1] + dir * L(1)) + ' · ' + fp(p[i - 1] + dir * 1.618 * L(1)));
+        if (n > i) R('n', t('igNow', { w: labs[i - 1], v: (L(i) / L(1)).toFixed(2) + '× ' + labs[0] }));
+        m = { id: d.id, ia: 0, ib: 1, base: { p: p[i - 1], i: i - 1 }, rs: [0.618, 1, 1.618], k: 'e' };
+      } else R('n', t('igNow', { w: labs[0], v: fp(p[1]) }));
     }
     D.efInfo.m = m;
     // ---- inner code, diagonal, extension ----
@@ -10856,7 +10891,7 @@
       ext = '<div class="ig-r ' + (Ls[big] >= 1.618 * ref ? 'e' : 'n') + '"><span>' + esc(Ls[big] >= 1.618 * ref ? t('igExt', { w: names[big], x: (Ls[big] / Math.min(...others)).toFixed(2), r: names[Ls.indexOf(Math.min(...others))] }) : t('igNoExt')) + '</span></div>';
     }
     return '<div class="ig" style="--ic:' + col + '"><div class="ig-h"><b>' + esc(t('igH', { w: labs[i - 1] || '' })) + '</b>' +
-      (m ? '<button type="button" data-ef="meas">' + svg('target') + esc(t('igMeas')) + '</button>' : '') + '</div>' + svgs +
+      (m ? '<button type="button" data-ef="meas" class="' + (D.measOn ? 'on' : '') + '">' + svg('target') + esc(t('igMeas')) + '</button>' : '') + '</div>' + svgs +
       (tip ? '<div class="ig-tip"><span>' + esc(tip[0]) + '</span><small>' + esc(tip[1]) + '</small></div>' : '') +
       rows.join('') + codeRow + ext + '</div>';
   }
@@ -10984,7 +11019,12 @@
     } else { el.style.left = ''; el.style.right = ''; }
   }
   const _rec = renderEwCard;
-  renderEwCard = function () { _rec(); placeEwCard(); };
+  renderEwCard = function () { if (D.efHide && D.sel !== D.efHide) D.efHide = null; _rec(); placeEwCard(); };
+  // 3.8.3: earlier versions switched focus mode off for good with the card's ✕ — switch it back on once
+  // (runs after boot has loaded the saved state)
+  window.addEventListener('load', () => setTimeout(() => {
+    try { if (!localStorage.getItem('spz.chart.mig383')) { localStorage.setItem('spz.chart.mig383', '1'); if (ST.ewFocus === false) { ST.ewFocus = true; saveState(false); D.ver++; } } } catch (e) { /* ignore */ }
+  }, 400));
   const _rac = renderAwCard;
   renderAwCard = function () { _rac(); placeEwCard(); };
   window.addEventListener('resize', () => setTimeout(placeEwCard, 60));
