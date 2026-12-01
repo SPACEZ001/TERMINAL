@@ -127,9 +127,51 @@
     del:{ en:'Delete account', th:'ลบบัญชี' }, delSure:{ en:'Tap again to delete for good', th:'แตะอีกครั้งเพื่อยืนยันการลบ' },
     needKey:{ en:'Unlock this page with the admin key below first.', th:'ปลดล็อกหน้านี้ด้วยรหัสแอดมินด้านล่างก่อนค่ะ' },
     oldWorker:{ en:'The Worker has no account system yet — paste the new line-qr-worker.js into Cloudflare and Deploy.', th:'Worker ยังไม่มีระบบบัญชี — นำไฟล์ line-qr-worker.js ใหม่ไปวางใน Cloudflare แล้วกด Deploy' },
-    links:{ en:'Sign-in apps linked', th:'แอปที่ผูกไว้' }, linksSoon:{ en:'Linking LINE / Telegram to an account comes in the next round.', th:'การผูก LINE / Telegram เข้ากับบัญชีจะเพิ่มในรอบถัดไป' }
+    links:{ en:'Sign-in apps linked', th:'แอปที่ผูกไว้' }, linksSoon:{ en:'Linking LINE / Telegram to an account comes in the next round.', th:'การผูก LINE / Telegram เข้ากับบัญชีจะเพิ่มในรอบถัดไป' },
+    /* 2026-12-01: end date (auto delete) + which sites */
+    nameNew:{ en:'Display name (only when making 1 account)', th:'ชื่อที่แสดง (ใส่ได้เมื่อสร้างทีละ 1 บัญชี)' }, namePh:{ en:'e.g. Somchai, class 3/1', th:'เช่น สมชาย, ห้อง ม.3/1' },
+    sites:{ en:'Can sign in to', th:'ใช้ได้กับเว็บ' }, siteT:{ en:'SPACEZ TERMINAL', th:'SPACEZ TERMINAL' }, siteC:{ en:'SPACEZ Chart', th:'SPACEZ Chart' },
+    siteTD:{ en:'Member pages of the main site', th:'หน้าสมาชิกของเว็บหลัก' }, siteCD:{ en:'The chart app', th:'แอปกราฟ' },
+    exp:{ en:'Usable until (then deleted automatically)', th:'ใช้ได้ถึงวันที่ (เลยแล้วลบบัญชีอัตโนมัติ)' },
+    expNone:{ en:'No end', th:'ไม่กำหนด' }, d7:{ en:'7 days', th:'7 วัน' }, d15:{ en:'15 days', th:'15 วัน' }, d30:{ en:'30 days', th:'30 วัน' }, d90:{ en:'90 days', th:'90 วัน' },
+    expHint:{ en:'No end date: TERMINAL stays open; the Chart is a trial until 15 Dec 2026. After the end date the account cannot sign in to either site and is deleted.', th:'ไม่กำหนด = เข้า TERMINAL ได้ตลอด ส่วน Chart ใช้ได้ถึง 15 ธ.ค. 2569 (ช่วงทดลอง) · ถ้ากำหนดวัน เลยวันนั้นแล้วจะเข้าไม่ได้ทั้งสองเว็บ และบัญชีจะถูกลบ' },
+    until:{ en:'Usable until', th:'ใช้ได้ถึง' }, left:{ en:'{n} days left · then deleted', th:'เหลือ {n} วัน · เลยแล้วลบอัตโนมัติ' }, today:{ en:'ends today', th:'หมดวันนี้' },
+    noEnd:{ en:'no end date', th:'ไม่มีวันหมดอายุ' }, setExp:{ en:'Save date', th:'บันทึกวัน' },
+    how:{ en:'Hand the person the username + password. They sign in at the Member tab (SPACEZ TERMINAL or SPACEZ Chart).', th:'ส่งชื่อผู้ใช้ + รหัสผ่านให้ผู้ใช้ แล้วให้เข้าที่แท็บ "สมาชิก" ของ SPACEZ TERMINAL หรือ SPACEZ Chart' },
+    copyHead:{ en:'Sign in at the Member tab', th:'เข้าที่แท็บ "สมาชิก"' }, user:{ en:'Username', th:'ชื่อผู้ใช้' }, pass:{ en:'Password', th:'รหัสผ่าน' }
   };
-  var adm = { list:null, busy:false, err:'', sel:'', q:'', made:null, role:'member', count:1, note:'', pw:null, delArm:'', copied:false };
+  var DAY = 86400000;
+  function endOfDay(str){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str || ''); if(!m) return 0; return new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59).getTime(); }
+  function ymd(ms){ var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function plusDays(n){ return ymd(Date.now() + n * DAY); }
+  function fmtD(ms){ try { return new Date(ms).toLocaleDateString(L() === 'th' ? 'th-TH' : 'en-GB', { year:'numeric', month:'short', day:'numeric' }); } catch(e){ return ''; } }
+  function daysLeft(ms){ return Math.ceil((ms - Date.now()) / DAY); }
+  function siteOf(a){ var s = (a && a.sites) || {}; return { terminal: s.terminal !== false, chart: s.chart !== false }; }
+  var IC = {
+    t:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9l3 2.5L7 14M12 14h5M9 21h6"/></svg>',
+    c:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M7 15V9M7 7V5M12 16v-5M12 9V6M17 13V7M17 5V3"/><rect x="5.5" y="9" width="3" height="6" rx=".6"/><rect x="10.5" y="11" width="3" height="5" rx=".6"/><rect x="15.5" y="7" width="3" height="6" rx=".6"/></svg>',
+    cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M8 14h3"/></svg>',
+    usr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M18 8v6M15 11h6"/></svg>'
+  };
+  function siteChips(cur, attr){
+    return '<div class="acc-sites">' + [['terminal', 't', A.siteT, A.siteTD], ['chart', 'c', A.siteC, A.siteCD]].map(function(x){
+      return '<button type="button" class="acc-site' + (cur[x[0]] ? ' on' : '') + '" ' + attr + '="' + x[0] + '"><i>' + IC[x[1]] + '</i><b>' + esc(T(x[2])) + '</b><span>' + esc(T(x[3])) + '</span><em class="acc-tick"></em></button>';
+    }).join('') + '</div>';
+  }
+  function expChips(cur, attr){
+    return '<div class="acc-exps">' + [['0', A.expNone], ['7', A.d7], ['15', A.d15], ['30', A.d30], ['90', A.d90]].map(function(x){
+      var on = x[0] === '0' ? !cur : cur === plusDays(+x[0]);
+      return '<button type="button" class="acc-exp' + (on ? ' on' : '') + '" ' + attr + '="' + x[0] + '">' + esc(T(x[1])) + '</button>';
+    }).join('') + '</div>';
+  }
+  function expTag(a){
+    if(!a.expiresAt) return '';
+    var n = daysLeft(a.expiresAt);
+    return '<em class="acc-tag' + (n <= 3 ? ' warn' : '') + '">' + esc(n <= 0 ? T(A.today) : T(A.until) + ' ' + fmtD(a.expiresAt)) + '</em>';
+  }
+  function siteTag(a){ var s = siteOf(a); return (s.terminal ? '<em class="acc-tag t">TERMINAL</em>' : '') + (s.chart ? '<em class="acc-tag c">Chart</em>' : ''); }
+  var adm = { list:null, busy:false, err:'', sel:'', q:'', made:null, role:'member', count:1, note:'', pw:null, delArm:'', copied:false,
+    name:'', exp:'', sites:{ terminal:true, chart:true }, eexp:null };
   function akey(){ try { return sessionStorage.getItem(ADMIN_KEY_STORAGE) || ''; } catch(e){ return ''; } }
   function fmt(ms){ if(!ms) return T(A.never); try { return new Date(ms).toLocaleString(L() === 'th' ? 'th-TH' : 'en-GB', { year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }); } catch(e){ return ''; } }
 
@@ -159,9 +201,15 @@
       '<div class="acc-roles">' + ['member', 'student', 'editor'].map(function(r){ return '<button type="button" class="acc-chip' + (adm.role === r ? ' on' : '') + '" data-acc-role="' + r + '"><b>' + esc(T(A.roles[r])) + '</b><span>' + esc(T(A.roleD[r])) + '</span></button>'; }).join('') + '</div>' +
       '<div class="acc-row"><label><span>' + esc(T(A.count)) + '</span><input type="number" min="1" max="30" value="' + adm.count + '" data-acc-in="count"></label>' +
       '<label class="grow"><span>' + esc(T(A.note)) + '</span><input type="text" maxlength="60" value="' + esc(adm.note) + '" data-acc-in="note"></label></div>' +
-      '<button type="button" class="acc-btn" data-acc-act="create"' + (adm.busy ? ' disabled' : '') + '>' + esc(T(A.go)) + '</button>';
+      '<div class="acc-row"><label class="grow"><span>' + esc(T(A.nameNew)) + '</span><input type="text" maxlength="60" placeholder="' + esc(T(A.namePh)) + '" value="' + esc(adm.name) + '" data-acc-in="name"' + (adm.count > 1 ? ' disabled' : '') + '></label></div>' +
+      '<div class="acc-bh">' + esc(T(A.sites)) + '</div>' + siteChips(adm.sites, 'data-acc-nsite') +
+      '<div class="acc-bh">' + esc(T(A.exp)) + '</div>' + expChips(adm.exp, 'data-acc-nexp') +
+      '<div class="acc-row acc-daterow"><i class="acc-ci">' + IC.cal + '</i><input type="date" min="' + plusDays(0) + '" value="' + esc(adm.exp) + '" data-acc-in="exp"></div>' +
+      '<div class="acc-hint acc-exphint">' + esc(T(A.expHint)) + '</div>' +
+      '<button type="button" class="acc-btn" data-acc-act="create"' + (adm.busy ? ' disabled' : '') + '>' + IC.usr + '<span>' + esc(T(A.go)) + '</span></button>';
     if(adm.made && adm.made.length){
-      h += '<div class="acc-made"><div class="acc-bh">' + esc(T(A.newT)) + '</div>' + adm.made.map(function(m){ return '<div class="acc-cred"><code>' + esc(m.username) + '</code><code>' + esc(m.password) + '</code><em>' + esc(T(A.roles[m.role])) + '</em></div>'; }).join('') +
+      h += '<div class="acc-made"><div class="acc-bh">' + esc(T(A.newT)) + '</div>' + adm.made.map(function(m){ return '<div class="acc-cred"><code>' + esc(m.username) + '</code><code>' + esc(m.password) + '</code><em>' + esc(T(A.roles[m.role])) + (m.displayName ? ' · ' + esc(m.displayName) : '') + '</em>' + siteTag(m) + expTag(m) + '</div>'; }).join('') +
+        '<div class="acc-hint">' + esc(T(A.how)) + '</div>' +
         '<button type="button" class="acc-mini" data-acc-act="copy">' + esc(T(adm.copied ? A.copied : A.copy)) + '</button></div>';
     }
     h += '</div><div class="acc-box"><div class="acc-bh">' + esc(T(A.list)) + ' <small>' + (adm.list ? adm.list.length : '…') + '</small></div>' +
@@ -170,7 +218,7 @@
     var list = (adm.list || []).filter(function(a){ return !q || (a.username + ' ' + a.displayName + ' ' + a.note + ' ' + a.role).toLowerCase().indexOf(q) !== -1; });
     h += list.length ? list.map(function(a){
       return '<button type="button" class="acc-li' + (a.username === adm.sel ? ' on' : '') + (a.disabled ? ' off' : '') + '" data-acc-sel="' + esc(a.username) + '"><b>' + esc(a.displayName || T(A.noName)) + '</b>' +
-        '<span><code>' + esc(a.username) + '</code> · ' + esc(T(A.roles[a.role] || A.roles.member)) + (a.disabled ? ' · ' + esc(T(A.off)) : '') + (a.note ? ' · ' + esc(a.note) : '') + '</span></button>';
+        '<span><code>' + esc(a.username) + '</code> · ' + esc(T(A.roles[a.role] || A.roles.member)) + (a.disabled ? ' · ' + esc(T(A.off)) : '') + (a.note ? ' · ' + esc(a.note) : '') + '</span><span class="acc-tags">' + siteTag(a) + expTag(a) + '</span></button>';
     }).join('') : '<div class="acc-empty">' + esc(T(A.none)) + '</div>';
     return h + '</div></div>';
   }
@@ -179,6 +227,11 @@
     if(!a) return '<div class="acc-box acc-pick">' + esc(T(A.pick)) + '</div>';
     var h = '<div class="acc-box"><div class="acc-dh"><div class="acc-ava">' + esc((a.displayName || a.username).slice(0, 1).toUpperCase()) + '</div><div><b>' + esc(a.displayName || T(A.noName)) + '</b><code>' + esc(a.username) + '</code></div></div>' +
       '<div class="acc-meta"><span>' + esc(T(A.created)) + ': ' + esc(fmt(a.createdAt)) + '</span><span>' + esc(T(A.last)) + ': ' + esc(fmt(a.lastLoginAt)) + '</span></div>' +
+      '<div class="acc-life' + (a.expiresAt && daysLeft(a.expiresAt) <= 3 ? ' warn' : '') + '"><i>' + IC.cal + '</i><div><b>' + esc(a.expiresAt ? T(A.until) + ' ' + fmtD(a.expiresAt) : T(A.noEnd)) + '</b><span>' +
+        esc(a.expiresAt ? (daysLeft(a.expiresAt) <= 0 ? T(A.today) : T(A.left).replace('{n}', daysLeft(a.expiresAt))) : T(A.expHint)) + '</span></div></div>' +
+      '<div class="acc-bh">' + esc(T(A.sites)) + '</div>' + siteChips(siteOf(a), 'data-acc-esite') +
+      '<div class="acc-bh">' + esc(T(A.exp)) + '</div>' + expChips(adm.eexp !== null ? adm.eexp : (a.expiresAt ? ymd(a.expiresAt) : ''), 'data-acc-eexp') +
+      '<div class="acc-row acc-daterow"><i class="acc-ci">' + IC.cal + '</i><input type="date" min="' + plusDays(0) + '" value="' + esc(adm.eexp !== null ? adm.eexp : (a.expiresAt ? ymd(a.expiresAt) : '')) + '" data-acc-in="eexp"><button type="button" class="acc-mini" data-acc-act="saveexp">' + esc(T(A.setExp)) + '</button></div>' +
       '<div class="acc-bh">' + esc(T(A.role)) + '</div><div class="acc-roles">' + ['member', 'student', 'editor'].map(function(r){ return '<button type="button" class="acc-chip' + (a.role === r ? ' on' : '') + '" data-acc-setrole="' + r + '"><b>' + esc(T(A.roles[r])) + '</b><span>' + esc(T(A.roleD[r])) + '</span></button>'; }).join('') + '</div>' +
       '<div class="acc-bh">' + esc(T(A.dname)) + '</div><div class="acc-row"><input type="text" class="grow" maxlength="60" value="' + esc(a.displayName) + '" data-acc-dname="1"><button type="button" class="acc-mini" data-acc-act="savename">' + esc(T(A.save)) + '</button></div>' +
       '<button type="button" class="acc-link" data-acc-act="clearname">' + esc(T(A.clearName)) + '</button>' +
@@ -217,32 +270,46 @@
   }
   function onInput(ev){
     var t = ev.target, k = t.getAttribute('data-acc-in');
-    if(k === 'count') adm.count = Math.max(1, Math.min(30, parseInt(t.value, 10) || 1));
+    if(k === 'count'){ var oc = adm.count; adm.count = Math.max(1, Math.min(30, parseInt(t.value, 10) || 1)); if((oc > 1) !== (adm.count > 1)){ var nm = host && host.querySelector('[data-acc-in="name"]'); if(nm) nm.disabled = adm.count > 1; } }
     else if(k === 'note') adm.note = t.value;
+    else if(k === 'name') adm.name = t.value;
+    else if(k === 'exp'){ adm.exp = t.value; admPaint(1); }
+    else if(k === 'eexp'){ adm.eexp = t.value; }
     else if(k === 'q'){ adm.q = t.value; admPaint(1); }
   }
   function onClick(ev){
     var t = ev.target;
     var r = t.closest('[data-acc-role]'); if(r){ adm.role = r.getAttribute('data-acc-role'); admPaint(1); return; }
-    var s = t.closest('[data-acc-sel]'); if(s){ adm.sel = s.getAttribute('data-acc-sel'); adm.delArm = ''; adm.pw = null; admPaint(1); return; }
+    var s = t.closest('[data-acc-sel]'); if(s){ adm.sel = s.getAttribute('data-acc-sel'); adm.delArm = ''; adm.pw = null; adm.eexp = null; admPaint(1); return; }
+    var ns = t.closest('[data-acc-nsite]'); if(ns){ var k1 = ns.getAttribute('data-acc-nsite'); adm.sites[k1] = !adm.sites[k1]; if(!adm.sites.terminal && !adm.sites.chart) adm.sites[k1 === 'terminal' ? 'chart' : 'terminal'] = true; admPaint(1); return; }
+    var ne = t.closest('[data-acc-nexp]'); if(ne){ var d1 = +ne.getAttribute('data-acc-nexp'); adm.exp = d1 ? plusDays(d1) : ''; admPaint(1); return; }
+    var es = t.closest('[data-acc-esite]'); if(es){ var cur = siteOf(admSel()), k2 = es.getAttribute('data-acc-esite'); cur[k2] = !cur[k2]; if(!cur.terminal && !cur.chart) cur[k2 === 'terminal' ? 'chart' : 'terminal'] = true; upd({ username:adm.sel, sites:cur }); return; }
+    var ee = t.closest('[data-acc-eexp]'); if(ee){ var d2 = +ee.getAttribute('data-acc-eexp'); adm.eexp = d2 ? plusDays(d2) : ''; upd({ username:adm.sel, expiresAt: adm.eexp ? endOfDay(adm.eexp) : 0 }).then(function(){ adm.eexp = null; admPaint(1); }); return; }
     var sr = t.closest('[data-acc-setrole]'); if(sr){ upd({ username:adm.sel, role:sr.getAttribute('data-acc-setrole') }); return; }
     var b = t.closest('[data-acc-act]'); if(!b) return;
     var act = b.getAttribute('data-acc-act'), a = admSel();
     if(act === 'create'){
       adm.busy = true; adm.made = null; adm.copied = false; admPaint(1);
-      post('/api/admin/accounts/create', { count:adm.count, role:adm.role, note:adm.note }, akey()).then(function(j){
+      post('/api/admin/accounts/create', { count:adm.count, role:adm.role, note:adm.note, name: adm.count === 1 ? adm.name : '', sites:adm.sites, expiresAt: adm.exp ? endOfDay(adm.exp) : 0 }, akey()).then(function(j){
         adm.busy = false;
-        if(j && j.ok){ adm.made = j.created; adm.list = null; admLoad(); }
+        if(j && j.ok){ adm.made = j.created; adm.list = null; adm.name = ''; admLoad(); }
         else { adm.err = (j && j.__status === 404) ? T(A.oldWorker) : 'Error'; admPaint(1); }
       });
     }
     else if(act === 'copy' && adm.made){
-      var txt = adm.made.map(function(m){ return m.username + '  /  ' + m.password; }).join('\n');
+      var txt = adm.made.map(function(m){
+        var s0 = siteOf(m), w = [];
+        if(s0.terminal) w.push('SPACEZ TERMINAL  https://terminal.spacezblack.workers.dev');
+        if(s0.chart) w.push('SPACEZ Chart  https://spacez001.github.io/TERMINAL/chart/');
+        return (m.displayName ? m.displayName + '\n' : '') + T(A.user) + ': ' + m.username + '\n' + T(A.pass) + ': ' + m.password + '\n' + T(A.copyHead) + '\n' + w.join('\n') +
+          (m.expiresAt ? '\n' + T(A.until) + ' ' + fmtD(m.expiresAt) : '');
+      }).join('\n\n');
       try { navigator.clipboard.writeText(txt); } catch(e){}
       adm.copied = true; admPaint(1);
     }
     else if(!a) return;
     else if(act === 'savename'){ var dn = host.querySelector('[data-acc-dname]'); upd({ username:a.username, displayName:dn ? dn.value : '' }); }
+    else if(act === 'saveexp'){ var ex = adm.eexp !== null ? adm.eexp : (a.expiresAt ? ymd(a.expiresAt) : ''); upd({ username:a.username, expiresAt: ex ? endOfDay(ex) : 0 }).then(function(){ adm.eexp = null; admPaint(1); }); }
     else if(act === 'savenote'){ var nt = host.querySelector('[data-acc-note]'); upd({ username:a.username, note:nt ? nt.value : '' }); }
     else if(act === 'clearname') upd({ username:a.username, clearName:true });
     else if(act === 'reset') upd({ username:a.username, resetPassword:true });
@@ -303,7 +370,38 @@
     '.acc-dh{display:flex;gap:12px;align-items:center;} .acc-dh b{display:block;font-size:16px;color:var(--white,#fff);} .acc-dh code{font:600 12.5px "IBM Plex Mono",monospace;color:var(--grey,#9aa3ad);}' +
     '.acc-ava{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#071022;background:linear-gradient(135deg,#19d3ff,#a6f000);}' +
     '.acc-meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:11.5px;color:var(--grey,#9aa3ad);}' +
-    'html[data-theme="light"] .acc-box{background:rgba(0,0,0,.02);}';
+    'html[data-theme="light"] .acc-box{background:rgba(0,0,0,.02);}' +
+    /* 2026-12-01: end date + sites + a cleaner look */
+    '.acc-wrap{position:relative;}' +
+    '.acc-head{position:relative;padding:18px 20px;margin-bottom:16px;border-radius:16px;border:1px solid rgba(120,160,255,.18);background:radial-gradient(120% 140% at 0% 0%,rgba(25,211,255,.10),transparent 55%),radial-gradient(120% 140% at 100% 100%,rgba(167,139,250,.10),transparent 55%),rgba(10,16,32,.55);}' +
+    '.acc-head h3{background:linear-gradient(90deg,#9fdcff,#c4b5fd 55%,#f5c97a);-webkit-background-clip:text;background-clip:text;color:transparent;}' +
+    '.acc-head p{margin:0;}' +
+    '.acc-box{border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012));box-shadow:0 1px 0 rgba(255,255,255,.04) inset;}' +
+    '.acc-bh{display:flex;align-items:center;gap:8px;} .acc-bh::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.12),transparent);}' +
+    '.acc-sites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}' +
+    '.acc-site{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;grid-template-columns:34px 1fr;column-gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--border-dim,rgba(255,255,255,.14));transition:border-color .2s,background .2s;}' +
+    '.acc-site i{grid-row:span 2;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05);color:var(--grey,#9aa3ad);} .acc-site i svg{width:18px;height:18px;}' +
+    '.acc-site b{font-size:13px;color:var(--white,#fff);} .acc-site span{font-size:11px;color:var(--grey,#9aa3ad);}' +
+    '.acc-site .acc-tick{position:absolute;top:8px;right:8px;width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);}' +
+    '.acc-site.on{border-color:rgba(25,211,255,.55);background:rgba(25,211,255,.07);} .acc-site.on i{color:#071022;background:linear-gradient(135deg,#19d3ff,#a78bfa);}' +
+    '.acc-site.on .acc-tick{border-color:transparent;background:#19d3ff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23071022%27 stroke-width=%273.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M5 12.5l4.5 4.5L19 7.5%27/%3E%3C/svg%3E") center/11px no-repeat;}' +
+    '.acc-exps{display:flex;flex-wrap:wrap;gap:6px;}' +
+    '.acc-exp{all:unset;cursor:pointer;padding:7px 12px;border-radius:999px;border:1px solid var(--border-dim,rgba(255,255,255,.16));font-size:12.5px;color:var(--white,#fff);}' +
+    '.acc-exp.on{border-color:transparent;color:#071022;font-weight:700;background:linear-gradient(90deg,#9fdcff,#c4b5fd);}' +
+    '.acc-daterow{align-items:center;} .acc-ci{display:flex;color:var(--grey,#9aa3ad);} .acc-ci svg{width:18px;height:18px;}' +
+    '.acc-daterow input[type=date]{flex:1;max-width:220px;color-scheme:dark;}' +
+    'html[data-theme="light"] .acc-daterow input[type=date]{color-scheme:light;}' +
+    '.acc-exphint{margin-top:8px;font-size:11.5px;line-height:1.55;}' +
+    '.acc-btn{display:flex;align-items:center;justify-content:center;gap:8px;} .acc-btn svg{width:18px;height:18px;}' +
+    '.acc-tags{display:flex !important;flex-wrap:wrap;gap:4px;margin-top:6px !important;}' +
+    '.acc-tag{font-style:normal;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.16);color:var(--grey,#9aa3ad);}' +
+    '.acc-tag.t{color:#9fdcff;border-color:rgba(25,211,255,.35);} .acc-tag.c{color:#c4b5fd;border-color:rgba(167,139,250,.4);} .acc-tag.warn{color:#ffb4a2;border-color:rgba(255,120,90,.5);}' +
+    '.acc-life{display:flex;gap:12px;align-items:center;margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(25,211,255,.25);background:rgba(25,211,255,.05);}' +
+    '.acc-life i{display:flex;color:#9fdcff;} .acc-life i svg{width:22px;height:22px;} .acc-life b{display:block;font-size:14px;color:var(--white,#fff);} .acc-life span{display:block;font-size:11.5px;color:var(--grey,#9aa3ad);margin-top:2px;line-height:1.5;}' +
+    '.acc-life.warn{border-color:rgba(255,120,90,.45);background:rgba(255,120,90,.07);} .acc-life.warn i{color:#ffb4a2;}' +
+    '.acc-cred .acc-tag{margin-left:2px;}' +
+    '.acc-row label.grow:first-child input{width:100%;}' +
+    '@media(max-width:520px){.acc-sites{grid-template-columns:1fr;}}';
   (document.head || document.documentElement).appendChild(css);
 
   /* ------------------------------------------------------------------ boot */

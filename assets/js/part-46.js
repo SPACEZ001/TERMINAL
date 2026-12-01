@@ -456,6 +456,8 @@
     accBad:{en:'Wrong username or password.',th:'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'},
     accLocked:{en:'Too many tries — wait 15 minutes.',th:'ลองผิดหลายครั้งเกินไป รอ 15 นาที'},
     accOff:{en:'This account is turned off.',th:'บัญชีนี้ถูกปิดใช้งาน'},
+    accExp:{en:'This account has reached its end date and was closed.',th:'บัญชีนี้หมดอายุแล้ว และถูกปิดไปแล้ว'},
+    accNoSite:{en:'This account is not allowed on SPACEZ TERMINAL.',th:'บัญชีนี้ไม่ได้รับสิทธิ์เข้า SPACEZ TERMINAL'},
     accOr:{en:'or connect an app',th:'หรือเชื่อมต่อผ่านแอป'},
     memberLoggedS:{en:'You have member access.',th:'คุณเข้าสู่ระบบระดับ MEMBER แล้ว'},
     lineLoggedT:{en:'LINE',th:'LINE'},
@@ -539,14 +541,14 @@
     adminGroupPublish:{en:'Publish',th:'เผยแพร่เนื้อหา'},
     adminGroupReports:{en:'Reports',th:'รายงาน'},
     adminGroupTools:{en:'Tools',th:'เครื่องมือ'},
-    bulk:{en:'📋 Paste all 50 at once',th:'📋 วางทีเดียว 50 ชุด'},
-    mask:{en:'👁 Show / hide',th:'👁 แสดง/ซ่อน'},
-    clear:{en:'🗑 Clear all',th:'🗑 ล้างทั้งหมด'},
+    bulk:{en:'Paste all 50 at once',th:'วางทีเดียว 50 ชุด'},
+    mask:{en:'Show / hide',th:'แสดง/ซ่อน'},
+    clear:{en:'Clear all',th:'ล้างทั้งหมด'},
     spread:{en:'↳ Spread into all 50 fields',th:'↳ กระจายลงช่องทั้ง 50'},
     bulkHint:{en:'1 line = 1 field. Leading numbering like "01. " is stripped automatically.',
                th:'1 บรรทัด = 1 ช่อง ระบบตัดเลขนำหน้าเช่น "01. " ให้อัตโนมัติ'},
     bulkPh:{en:'Paste all 50 lines here',th:'วางรหัสทั้ง 50 บรรทัดตรงนี้'},
-    importTxt:{en:'📂 Import .txt file',th:'📂 นำเข้าไฟล์ .txt'},
+    importTxt:{en:'Import .txt file',th:'นำเข้าไฟล์ .txt'},
     importDone:{en:'Filled {n} / 50 fields from the file',th:'เติมจากไฟล์แล้ว {n} / 50 ช่อง'},
     importBad:{en:'Could not read that file. Use the SPACEZ_ADMIN_CODES_....txt file from ADMIN_GENERATOR.',th:'อ่านไฟล์นี้ไม่ได้ ใช้ไฟล์ SPACEZ_ADMIN_CODES_....txt จาก ADMIN_GENERATOR'},
     step:[
@@ -869,11 +871,11 @@
             '<div class="cag-prog"><i id="cagAdvBar"></i></div>' +
             '<div class="cag-grid" id="cagAdvGrid"></div>' +
             '<div class="cag-tools">' +
-              '<button class="cag-tool" type="button" id="cagImportBtn" data-x="importTxt"></button>' +
+              '<button class="cag-tool" type="button" id="cagImportBtn">' + '<svg class="cag-tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M12 10.5v6M9.5 14l2.5 2.5 2.5-2.5"/></svg>' + '<span data-x="importTxt"></span></button>' +
               '<input type="file" id="cagImportFile" accept=".txt,text/plain" hidden>' +
-              '<button class="cag-tool" type="button" id="cagBulkBtn" data-x="bulk"></button>' +
-              '<button class="cag-tool" type="button" id="cagMaskBtn" data-x="mask"></button>' +
-              '<button class="cag-tool" type="button" id="cagClearBtn" data-x="clear"></button>' +
+              '<button class="cag-tool" type="button" id="cagBulkBtn">' + '<svg class="cag-tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="4" width="10" height="4" rx="1.2"/><path d="M15.5 6H18a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.5"/><path d="M8.5 13h7M8.5 16.5h4.5"/></svg>' + '<span data-x="bulk"></span></button>' +
+              '<button class="cag-tool" type="button" id="cagMaskBtn">' + '<svg class="cag-tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' + '<span data-x="mask"></span></button>' +
+              '<button class="cag-tool" type="button" id="cagClearBtn">' + '<svg class="cag-tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4.5h6V7"/></svg>' + '<span data-x="clear"></span></button>' +
             '</div>' +
             '<div class="cag-bulk" id="cagBulkBox">' +
               '<textarea id="cagBulkText" spellcheck="false"></textarea>' +
@@ -1195,7 +1197,7 @@
       window.__SPZ_ACC.login(u, pw).then(function(r){
         accBtn.disabled = false;
         if(r && r.ok){ accP.value = ''; accU.value = ''; gate.hidden = true; return; }
-        showErr(accErr, Tt(r && r.error === 'locked' ? TXT.accLocked : r && r.error === 'disabled' ? TXT.accOff : TXT.accBad));
+        showErr(accErr, Tt(r && r.error === 'locked' ? TXT.accLocked : r && r.error === 'disabled' ? TXT.accOff : r && r.error === 'expired' ? TXT.accExp : r && r.error === 'no_site' ? TXT.accNoSite : TXT.accBad));
       });
     }
     if(accBtn) accBtn.addEventListener('click', accTry);
