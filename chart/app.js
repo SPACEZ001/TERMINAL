@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.9.4';
+  const APP_VERSION = '3.9.5';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -11559,8 +11559,9 @@
   function triBad(p, k) {
     const tk = triKind(p), L = j => Math.abs(p[j] - p[j - 1]);
     if (tk.k === 'exp' || k < 3 || k >= p.length) return false;
-    const tol = tk.k === 'bar' && ((tk.flat === 'bd' && k === 4) || (tk.flat === 'ac' && k === 3)) ? tk.tol : 0;
-    return tol ? L(k) > L(k - 1) + tol : L(k) >= L(k - 1);
+    // 3.9.5: strict — the moment a leg goes past the end of the leg two before it, it breaks the rule (a barrier's
+    // "almost level" room used to let C / D run several percent past before anything was said)
+    return L(k) > L(k - 1) * (1 + 1e-9);
   }
   IG_SHAPE.tb = [[0, 6], [1, 1], [2, 4.6], [3, 2], [4, 4.6], [5, 3]];
   const _igp = igPattern;
@@ -12294,7 +12295,7 @@
       const txt = t('rvAlert', { w: rvSayText(hit.item, lang()).replace(t('rvSay'), '').trim() || hit.item.code });
       Island.flash('warn', txt, { ms: 4600 });
       const isl = document.getElementById('island');
-      if (isl) { isl.classList.remove('alert'); void isl.offsetWidth; isl.classList.add('alert'); clearTimeout(ruleWatch.tm); ruleWatch.tm = setTimeout(() => isl.classList.remove('alert'), 1800); }
+      if (isl) { isl.classList.remove('alert'); void isl.offsetWidth; isl.classList.add('alert'); clearTimeout(ruleWatch.tm); ruleWatch.tm = setTimeout(() => isl.classList.remove('alert'), 3200); }
       rvPlay(hit.item);
     }
   }
