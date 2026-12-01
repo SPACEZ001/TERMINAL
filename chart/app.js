@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.9.2';
+  const APP_VERSION = '3.9.3';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -12085,6 +12085,296 @@
       try { psSet(mainS.priceScale(), Math.max(keep.from, ST.scale.mode === 1 ? keep.to * 1e-3 : -Infinity), keep.to); } catch (e) { /* ignore */ }
       syncScaleBtns();
       D.ver++;
+    }
+  };
+
+  /* ===================================================================
+     9l. VERSION 3.9.3 — a spoken / sound warning when a wave count breaks a rule (Thai and English, the computer's own
+         voice or your own MP3 files), a red pulse in the Dynamic Island; the log scale switch in Settings keeps the view
+     =================================================================== */
+  Object.assign(I18N.th, {
+    rvH: 'เสียงเตือนเมื่อคลื่นผิดกฎ', rvOn: 'เปิดเสียงเตือน', rvSrc: 'เสียงที่ใช้', rvTts: 'เสียงอ่านของเครื่อง', rvMp3: 'ไฟล์เสียงของฉัน (MP3)',
+    rvLang: 'ภาษาของเสียง', rvLangAuto: 'ตามภาษาแอป', rvLangBoth: 'ไทย + English', rvVol: 'ความดัง', rvVol1: 'เบา', rvVol2: 'กลาง', rvVol3: 'ดัง',
+    rvFileTh: 'ไฟล์ภาษาไทย', rvFileEn: 'ไฟล์ภาษาอังกฤษ', rvNoFile: 'ยังไม่มีไฟล์', rvPick: 'เลือกไฟล์', rvDel: 'ลบ',
+    rvTestTh: 'ทดลองฟัง ไทย', rvTestEn: 'Test English',
+    rvNote: 'ดังเมื่อวาดเสร็จหรือลากจุดแล้วเกิดการผิดกฎใหม่ (ไม่ดังซ้ำกับของเดิม) · ไฟล์ MP3 เก็บไว้ในเครื่องนี้เท่านั้น · ถ้ายังไม่ใส่ไฟล์ จะใช้เสียงอ่านของเครื่องแทน',
+    rvSaved: 'บันทึกไฟล์เสียงแล้ว', rvBig: 'ไฟล์ใหญ่เกินไป (เกิน 3 MB)', rvAlert: 'ผิดกฎ · {w}',
+    rvSay: 'ระวัง โครงสร้างคลื่นผิดกฎ', rvSayDir: 'คลื่น {w} ไปทางเดียวกับคลื่น {v}', rvSayTri: 'คลื่น {w} เลยปลายคลื่น {v} ผิดกฎสามเหลี่ยม',
+    rvSayW2: 'คลื่น {w} เลยจุดเริ่มคลื่น {v}', rvSayW3: 'คลื่น {w} สั้นที่สุด', rvSayW4: 'คลื่น {w} ทับเขตคลื่น {v}', rvSayTime: 'คลื่น {w} อยู่ก่อนคลื่น {v} ตามเวลา'
+  });
+  Object.assign(I18N.en, {
+    rvH: 'Sound when a count breaks a rule', rvOn: 'Warning sound on', rvSrc: 'Voice', rvTts: "The computer's voice", rvMp3: 'My own sound files (MP3)',
+    rvLang: 'Language of the voice', rvLangAuto: 'Same as the app', rvLangBoth: 'Thai + English', rvVol: 'Volume', rvVol1: 'Soft', rvVol2: 'Medium', rvVol3: 'Loud',
+    rvFileTh: 'Thai file', rvFileEn: 'English file', rvNoFile: 'no file yet', rvPick: 'Choose file', rvDel: 'Remove',
+    rvTestTh: 'ทดลองฟัง ไทย', rvTestEn: 'Test English',
+    rvNote: 'Plays when you finish a drawing or move a point and a new rule breaks (not again for the same one) · MP3 files stay on this device only · without a file the computer reads it out instead',
+    rvSaved: 'Sound file saved', rvBig: 'File too large (over 3 MB)', rvAlert: 'Rule broken · {w}',
+    rvSay: 'Warning. The wave structure breaks a rule.', rvSayDir: 'Wave {w} goes the same way as wave {v}.', rvSayTri: 'Wave {w} went beyond the end of wave {v}. Triangle rule broken.',
+    rvSayW2: 'Wave {w} went beyond the start of wave {v}.', rvSayW3: 'Wave {w} is the shortest.', rvSayW4: 'Wave {w} overlaps wave {v}.', rvSayTime: 'Wave {w} comes before wave {v} in time.'
+  });
+
+  // ---------- settings (this device only) ----------
+  const RV_KEY = 'spz.chart.ruleVoice';
+  const RV = { on: true, src: 'tts', lang: 'auto', vol: 0.8 };
+  try { Object.assign(RV, JSON.parse(localStorage.getItem(RV_KEY) || '{}') || {}); } catch (e) { /* defaults */ }
+  const rvSave = () => { try { localStorage.setItem(RV_KEY, JSON.stringify(RV)); } catch (e) { /* private window */ } };
+
+  // own MP3 files live in IndexedDB (too big for localStorage)
+  const RVDB = {
+    db: null, names: { th: '', en: '' }, urls: { th: '', en: '' },
+    open() {
+      if (this.db) return Promise.resolve(this.db);
+      return new Promise((res, rej) => {
+        let rq;
+        try { rq = indexedDB.open('spz-chart-audio', 1); } catch (e) { rej(e); return; }
+        rq.onupgradeneeded = () => rq.result.createObjectStore('clips');
+        rq.onsuccess = () => { this.db = rq.result; res(this.db); };
+        rq.onerror = () => rej(rq.error);
+      });
+    },
+    async get(k) {
+      const db = await this.open();
+      return new Promise(res => { const r = db.transaction('clips').objectStore('clips').get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); });
+    },
+    async put(k, v) {
+      const db = await this.open();
+      return new Promise((res, rej) => { const tx = db.transaction('clips', 'readwrite'); tx.objectStore('clips').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+    },
+    async del(k) {
+      const db = await this.open();
+      return new Promise(res => { const tx = db.transaction('clips', 'readwrite'); tx.objectStore('clips').delete(k); tx.oncomplete = res; tx.onerror = res; });
+    },
+    async load() {
+      for (const k of ['th', 'en']) {
+        try {
+          const v = await this.get(k);
+          if (this.urls[k]) URL.revokeObjectURL(this.urls[k]);
+          this.urls[k] = v && v.blob ? URL.createObjectURL(v.blob) : '';
+          this.names[k] = v ? v.name || 'mp3' : '';
+        } catch (e) { this.urls[k] = ''; this.names[k] = ''; }
+      }
+    }
+  };
+  RVDB.load().catch(() => {});
+
+  // ---------- the sound itself ----------
+  function rvChime(vol) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ac = rvChime.ac || (rvChime.ac = new AC());
+      if (ac.state === 'suspended') ac.resume();
+      const t0 = ac.currentTime + 0.02;
+      [[880, 0], [660, 0.16]].forEach(([f, d]) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'sine';
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t0 + d);
+        g.gain.exponentialRampToValueAtTime(0.22 * vol, t0 + d + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.32);
+        o.connect(g).connect(ac.destination);
+        o.start(t0 + d);
+        o.stop(t0 + d + 0.35);
+      });
+    } catch (e) { /* no sound device */ }
+  }
+  function rvVoice(lg) {
+    const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+    const m = vs.filter(v => (v.lang || '').toLowerCase().indexOf(lg) === 0);
+    if (!m.length) return null;
+    const pref = lg === 'th' ? /kanya|premwadee|narisa|google/i : /samantha|google us|ava|allison|karen|daniel/i;
+    return m.find(v => pref.test(v.name)) || m.find(v => v.localService) || m[0];
+  }
+  if (window.speechSynthesis) { try { speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged', () => speechSynthesis.getVoices()); } catch (e) { /* ignore */ } }
+  function rvSpeak(text, lg) {
+    return new Promise(res => {
+      if (!window.speechSynthesis || !text) { res(); return; }
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        const v = rvVoice(lg);
+        if (v) u.voice = v;
+        u.lang = v ? v.lang : (lg === 'th' ? 'th-TH' : 'en-US');
+        u.volume = RV.vol;
+        u.rate = lg === 'th' ? 1 : 1.02;
+        u.onend = u.onerror = () => res();
+        speechSynthesis.speak(u);
+        setTimeout(res, 9000);
+      } catch (e) { res(); }
+    });
+  }
+  function rvPlayFile(lg) {
+    return new Promise(res => {
+      const url = RVDB.urls[lg];
+      if (!url) { res(false); return; }
+      try {
+        const a = new Audio(url);
+        a.volume = RV.vol;
+        a.onended = a.onerror = () => res(true);
+        a.play().catch(() => res(false));
+        setTimeout(() => res(true), 15000);
+      } catch (e) { res(false); }
+    });
+  }
+  // a label as it is said: "(iii)" → "3", "ⓒ" → "C"
+  function rvLab(s) {
+    let x = String(s || '').replace(/[()[\]{}]/g, '').trim();
+    const c = x.charCodeAt(0);
+    if (c >= 0x24b6 && c <= 0x24cf) x = String.fromCharCode(65 + c - 0x24b6);
+    else if (c >= 0x24d0 && c <= 0x24e9) x = String.fromCharCode(65 + c - 0x24d0);
+    else if (c >= 0x2460 && c <= 0x2473) x = String(c - 0x2460 + 1);
+    const R = { i: 1, ii: 2, iii: 3, iv: 4, v: 5 };
+    if (R[x.toLowerCase()]) x = String(R[x.toLowerCase()]);
+    return x.toUpperCase();
+  }
+  function rvLangs() {
+    if (RV.lang === 'both') return ['th', 'en'];
+    if (RV.lang === 'th' || RV.lang === 'en') return [RV.lang];
+    return [lang()];
+  }
+  function rvSayText(item, lg) {
+    const L = I18N[lg];
+    const fill = s => String(s || '').replace(/\{(\w+)\}/g, (m, k) => item[k] != null ? item[k] : m);
+    return fill(L.rvSay) + ' ' + fill(L[item.say] || '');
+  }
+  let rvBusy = false;
+  async function rvPlay(item, force) {
+    if ((!RV.on && !force) || rvBusy) return;
+    rvBusy = true;
+    try {
+      rvChime(RV.vol);
+      await new Promise(r => setTimeout(r, 420));
+      for (const lg of rvLangs()) {
+        const played = RV.src === 'mp3' ? await rvPlayFile(lg) : false;
+        if (!played) await rvSpeak(rvSayText(item, lg), lg);
+      }
+    } finally { rvBusy = false; }
+  }
+
+  // ---------- which rules a count breaks (the same checks the red marks use) ----------
+  function ruleList(d) {
+    const T = TOOLS[d.type];
+    if (!T || !T.ew || !d.pts || d.pts.length < 2) return [];
+    const p = d.pts.map(x => x.p), n = p.length, labs = ewLabels(d.type, d.deg);
+    const L = k => Math.abs(p[k] - p[k - 1]), nm = k => (k ? labs[k - 1] : '0');
+    const out = [], add = (code, k, w, v, say) => out.push({ code, k, w: rvLab(w), v: rvLab(v), lw: w, lv: v, say });
+    for (let k = 1; k < n; k++) if (d.pts[k].t < d.pts[k - 1].t) add('time', k, nm(k), nm(k - 1), 'rvSayTime');
+    for (let k = 2; k < n; k++) if (Math.sign(p[k] - p[k - 1]) === Math.sign(p[k - 1] - p[k - 2]) && p[k] !== p[k - 1]) add('dir', k, nm(k), nm(k - 1), 'rvSayDir');
+    const up = p[1] >= p[0];
+    if (T.ew === 'tri') for (let k = 3; k < n; k++) if (triBad(p, k)) add('tri', k, nm(k), nm(k - 2), 'rvSayTri');
+    if (T.ew === 'imp') {
+      if (n >= 3 && (up ? p[2] <= p[0] : p[2] >= p[0])) add('w2', 2, nm(2), nm(1), 'rvSayW2');
+      if (n >= 5 && (up ? p[4] <= p[1] : p[4] >= p[1]) && !diaKind(p)) add('w4', 4, nm(4), nm(1), 'rvSayW4');
+      if (n >= 6 && L(3) < L(1) && L(3) < L(5)) add('w3', 3, nm(3), '', 'rvSayW3');
+    }
+    return out;
+  }
+  // watch: after a drawing is finished or a point is let go, a rule that was not broken before → warn once
+  const RW = { key: '', map: {}, at: 0, wait: false };
+  function ruleWatch() {
+    if (D.drag || D.creating) { RW.wait = true; return; }
+    const key = loadedKey + '|' + (ST.dsets && ST.dsets.cur != null ? ST.dsets.cur : '');
+    let list;
+    try { list = dList(); } catch (e) { return; }
+    const fresh = key !== RW.key;
+    if (fresh) { RW.key = key; RW.map = {}; }
+    let hit = null;
+    list.forEach(d => {
+      if (!TOOLS[d.type] || !TOOLS[d.type].ew) return;
+      const items = ruleList(d), sig = items.map(x => x.code + x.k);
+      const old = RW.map[d.id];
+      if (!fresh && old && RW.wait) {
+        const nw = items.find(x => old.indexOf(x.code + x.k) < 0);
+        if (nw && !hit) hit = { d, item: nw };
+      } else if (!fresh && !old && RW.wait && items.length && !hit) hit = { d, item: items[0] };
+      RW.map[d.id] = sig;
+    });
+    RW.wait = false;
+    if (hit && performance.now() - RW.at > 2500) {
+      RW.at = performance.now();
+      const txt = t('rvAlert', { w: rvSayText(hit.item, lang()).replace(t('rvSay'), '').trim() || hit.item.code });
+      Island.flash('warn', txt, { ms: 4600 });
+      const isl = document.getElementById('island');
+      if (isl) { isl.classList.remove('alert'); void isl.offsetWidth; isl.classList.add('alert'); clearTimeout(ruleWatch.tm); ruleWatch.tm = setTimeout(() => isl.classList.remove('alert'), 1800); }
+      rvPlay(hit.item);
+    }
+  }
+  const _render393 = render;
+  render = function (g, opts) {
+    _render393(g, opts);
+    if (!opts || !opts.clean) { try { ruleWatch(); } catch (e) { /* ignore */ } }
+  };
+
+  // ---------- the settings section ----------
+  function rvHTML() {
+    const chip = (v, on, label) => '<button type="button" class="chip2' + (on ? ' on' : '') + '" data-rv="' + v + '">' + esc(label) + '</button>';
+    let h = '<div class="set-sec rv-sec"><div class="set-h">' + esc(t('rvH')) + '</div>';
+    h += '<div class="set-row"><span>' + esc(t('rvOn')) + '</span><button type="button" class="tg' + (RV.on ? ' on' : '') + '" data-rv="on" aria-label="' + esc(t('rvOn')) + '"></button></div>';
+    h += '<div class="rv-l">' + esc(t('rvSrc')) + '</div><div class="chips2">' + chip('src:tts', RV.src === 'tts', t('rvTts')) + chip('src:mp3', RV.src === 'mp3', t('rvMp3')) + '</div>';
+    if (RV.src === 'mp3') {
+      [['th', 'rvFileTh'], ['en', 'rvFileEn']].forEach(([k, w]) => {
+        h += '<div class="rv-file"><span><b>' + esc(t(w)) + '</b><small>' + esc(RVDB.names[k] || t('rvNoFile')) + '</small></span>' +
+          '<button type="button" data-rv="pick:' + k + '">' + svg('plus') + esc(t('rvPick')) + '</button>' +
+          (RVDB.names[k] ? '<button type="button" data-rv="del:' + k + '">' + svg('trash') + esc(t('rvDel')) + '</button>' : '') +
+          '<input type="file" accept="audio/mpeg,audio/mp3,audio/*" hidden data-rvf="' + k + '"></div>';
+      });
+    }
+    h += '<div class="rv-l">' + esc(t('rvLang')) + '</div><div class="chips2">' + chip('lang:auto', RV.lang === 'auto', t('rvLangAuto')) + chip('lang:th', RV.lang === 'th', 'ไทย') + chip('lang:en', RV.lang === 'en', 'English') + chip('lang:both', RV.lang === 'both', t('rvLangBoth')) + '</div>';
+    h += '<div class="rv-l">' + esc(t('rvVol')) + '</div><div class="chips2">' + chip('vol:0.4', RV.vol < 0.55, t('rvVol1')) + chip('vol:0.8', RV.vol >= 0.55 && RV.vol < 0.95, t('rvVol2')) + chip('vol:1', RV.vol >= 0.95, t('rvVol3')) + '</div>';
+    h += '<div class="rv-test"><button type="button" data-rv="test:th">' + svg('bell') + esc(t('rvTestTh')) + '</button><button type="button" data-rv="test:en">' + svg('bell') + esc(t('rvTestEn')) + '</button></div>';
+    h += '<div class="pp-note">' + esc(t('rvNote')) + '</div></div>';
+    return h;
+  }
+  const _rs393 = renderSettings;
+  renderSettings = function () {
+    _rs393.apply(this, arguments);
+    if (setTabNow === 'tree' || setTabNow === 'layout') return;
+    const b = document.getElementById('setBody');
+    if (b && !b.querySelector('.rv-sec')) b.insertAdjacentHTML('beforeend', rvHTML());
+  };
+  function rvRepaint() {
+    const old = document.querySelector('#setBody .rv-sec');
+    if (old) old.outerHTML = rvHTML();
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#setBody [data-rv]');
+    if (!b) return;
+    e.stopPropagation();
+    const [k, v] = b.dataset.rv.split(':');
+    if (k === 'on') RV.on = !RV.on;
+    else if (k === 'src') RV.src = v;
+    else if (k === 'lang') RV.lang = v;
+    else if (k === 'vol') RV.vol = +v;
+    else if (k === 'pick') { const f = document.querySelector('#setBody [data-rvf="' + v + '"]'); if (f) f.click(); return; }
+    else if (k === 'del') { RVDB.del(v).then(() => RVDB.load()).then(rvRepaint); return; }
+    else if (k === 'test') {
+      const keep = RV.lang;
+      RV.lang = v;
+      const sample = { code: 'tri', k: 5, w: 'E', v: 'C', say: 'rvSayTri' };
+      rvPlay(sample, true).finally(() => { RV.lang = keep; });
+      return;
+    }
+    rvSave();
+    rvRepaint();
+  }, true);
+  document.addEventListener('change', e => {
+    const f = e.target.closest && e.target.closest('#setBody [data-rvf]');
+    if (!f || !f.files || !f.files[0]) return;
+    const file = f.files[0], k = f.dataset.rvf;
+    if (file.size > 3 * 1024 * 1024) { Island.flash('warn', t('rvBig'), { ms: 2200 }); return; }
+    RVDB.put(k, { name: file.name, blob: file }).then(() => RVDB.load()).then(() => { Island.flash('check', t('rvSaved'), { ms: 1600 }); rvRepaint(); })
+      .catch(() => Island.flash('warn', t('rvBig'), { ms: 2200 }));
+  }, true);
+
+  // ---------- switching the price scale type in Settings keeps the view too (not only the L button) ----------
+  let lastMode393 = null;
+  const _as393 = applyScale;
+  applyScale = function () {
+    let keep = null;
+    if (mainS && lastMode393 != null && lastMode393 !== ST.scale.mode && !ST.scale.auto) { try { keep = mainS.priceScale().getVisibleRange(); } catch (e) { keep = null; } }
+    _as393.apply(this, arguments);
+    lastMode393 = ST.scale.mode;
+    if (keep && isFinite(keep.from) && isFinite(keep.to) && keep.to > keep.from && ST.scale.mode !== 2) {
+      try { psSet(mainS.priceScale(), Math.max(keep.from, ST.scale.mode === 1 ? keep.to * 1e-3 : -Infinity), keep.to); } catch (e) { /* ignore */ }
     }
   };
 
