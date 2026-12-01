@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.9.1';
+  const APP_VERSION = '3.9.2';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -3749,7 +3749,9 @@
     if (!r || !isFinite(r.from) || !isFinite(r.to)) return;
     const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
     const k = Math.exp(clamp(dy, -120, 120) * 0.0018);
-    const mid = (r.from + r.to) / 2, half = (r.to - r.from) / 2 * k;
+    // 3.9.2: on a log scale the maths runs on log prices (a linear stretch could reach 0 or below → black screen)
+    const X = pa.i === 0 ? psX() : PS_LIN;
+    const mid = (X.f(r.from) + X.f(r.to)) / 2, half = (X.f(r.to) - X.f(r.from)) / 2 * k;
     // limits from the candles that are on screen: not thinner than 1% of their range, not wider than 40×
     let lo = Infinity, hi = -Infinity;
     if (pa.i === 0 && bars.length) {
@@ -3759,16 +3761,20 @@
     }
     let from = mid - half, to = mid + half;
     if (isFinite(lo) && hi > lo) {
+      lo = X.f(lo);
+      hi = X.f(hi);
       const span = hi - lo;
-      const w = clamp(to - from, span * 0.01, span * 40);
+      const w = clamp(to - from, span * 0.01, span * (X.log ? 12 : 40));
       let c = (from + to) / 2;
       // keep at least part of the candles in view
       c = clamp(c, lo - w * 0.45, hi + w * 0.45);
       from = c - w / 2;
       to = c + w / 2;
     }
+    from = X.b(from);
+    to = X.b(to);
     if (!(to > from)) return;
-    try { ps.setVisibleRange({ from, to }); } catch (err) { return; }
+    try { if (pa.i === 0) { if (!psSet(ps, from, to)) return; } else ps.setVisibleRange({ from, to }); } catch (err) { return; }
     if (pa.i === 0 && ST.scale.auto) { ST.scale.auto = false; saveState(false); syncScaleBtns(); }
     D.ver++;
   }
@@ -5838,7 +5844,7 @@
         const l0 = lOf(H.t0), l1 = lOf(H.t1), pad = Math.max(2, (l1 - l0) * 0.08);
         chart.timeScale().setVisibleLogicalRange({ from: l0 - pad, to: l1 + pad });
         const pp = (H.hi - H.lo) * 0.08;
-        mainS.priceScale().setVisibleRange({ from: H.lo - pp, to: H.hi + pp });
+        psSet(mainS.priceScale(), H.lo - pp, H.hi + pp);
         ST.scale.auto = false;
         syncScaleBtns();
       } catch (e) { /* ignore */ }
@@ -6605,7 +6611,7 @@
       (L.bgMode === 'gradient' ? '<label><input type="color" data-lc="bg2" value="' + L.bg2 + '"><span>' + esc(t('bgBottom')) + '</span></label>' : '') +
       '<label><input type="color" data-lc="text" value="' + L.text + '"><span>' + esc(t('textColor')) + '</span></label></div>' +
       tg('wm', L.wm, t('wmark2')) + '</div>';
-    h += '<div class="set-sec"><div class="set-h">' + esc(t('setBgArt')) + '</div><div class="art-grid">' + BG_ART.map(b =>
+    h += '<div class="set-sec"><div class="set-h">' + esc(t('setBgArt')) + '</div><div class="art-grid">' + BG_ART.filter(b => !b.hide).map(b =>
       '<button type="button" class="art-tile art-' + b.k + (ST.bgArt === b.k ? ' on' : '') + '" data-art="' + b.k + '"><i></i><span>' + esc(t(b.w)) + '</span></button>').join('') + '</div><div class="pp-note">' + esc(t('bgArtNote')) + '</div></div>';
     h += '<div class="set-sec"><div class="set-h">' + esc(t('setGrid')) + '</div>' + tg('gridV', L.gridV, t('gridV')) + tg('gridH', L.gridH, t('gridH')) +
       '<div class="set-row"><span>' + esc(t('gridA')) + '</span><input type="range" min="0" max="0.3" step="0.01" value="' + L.gridA + '" data-lr="gridA"></div></div>';
@@ -9383,6 +9389,7 @@
     const T3 = stBuild();
     h += leadCardHTML(T3, stLead(T3)) + treeHTML(T3);
     h += '<button type="button" class="awc-sys' + (ST.aw.sys ? ' on' : '') + '" data-aw="sys">' + svg(ST.aw.sys ? 'check' : 'plus') + esc(t('awSysOn')) + '</button>';
+    h += awRangeHTML();
     if (ST.aw.sys) h += '<div class="awc-seg">' + [['both', t('awBoth')], ['big', t('awBig')], ['small', t('awSmall')]].map(([k, w]) => '<button type="button" data-aw="size:' + k + '" class="' + (sz === k ? 'on' : '') + '">' + esc(w) + '</button>').join('') + '</div>';
     ['big', 'small'].forEach(k => {
       if (!ST.aw.sys) return;
@@ -9428,6 +9435,7 @@
     else if (v[0] === 'pin') { const d = findD(v[1]); if (d) { pushUndo(); d.pin = !d.pin; if (!d.pin) delete d.pin; d.updated = Date.now(); changed(); } }
     else if (v[0] === 'show') { const d = findD(v[1]); if (d) { D.sel = d.id; D.lastEw = d.id; D.panel = null; renderProps(); } }
     else if (v[0] === 'pick') AW.pick[v[1]] = +v[2];
+    else if (v[0] === 'rng') awRangeAct(v[1]);
     else if (v[0] === 'save') {
       const r = AW.res && AW.res[v[1]] && AW.res[v[1]].list[AW.pick[v[1]]];
       if (r) {
@@ -11329,16 +11337,18 @@
       if (Math.abs(e.deltaY) > 0 && y <= g.h) {
         const ps = mainS.priceScale(), r = ps.getVisibleRange(), v2 = ts.getVisibleLogicalRange();
         if (r && isFinite(r.from) && isFinite(r.to)) {
-          const w = r.to - r.from, per = w / Math.max(80, g.h), sh = e.deltaY * per; // the chart follows the fingers
-          let c = (r.from + r.to) / 2 - sh;
+          // 3.9.2: log prices on a log scale; the range goes in the way the chart library expects it (psSet)
+          const X = psX(), A = X.f(r.from), B = X.f(r.to);
+          const w = B - A, per = w / Math.max(80, g.h), sh = e.deltaY * per; // the chart follows the fingers
+          let c = (A + B) / 2 - sh;
           let blo = Infinity, bhi = -Infinity;
           if (v2 && n) {
             const a = clamp(Math.floor(v2.from), 0, n - 1), b = clamp(Math.ceil(v2.to), 0, n - 1);
             for (let i = a; i <= b; i++) { if (bars[i].low < blo) blo = bars[i].low; if (bars[i].high > bhi) bhi = bars[i].high; }
           }
           // up / down: part of the candles on screen always stays in view
-          if (isFinite(blo) && bhi > blo) c = clamp(c, blo - w * 0.42, bhi + w * 0.42);
-          ps.setVisibleRange({ from: c - w / 2, to: c + w / 2 });
+          if (isFinite(blo) && bhi > blo) c = clamp(c, X.f(blo) - w * 0.42, X.f(bhi) + w * 0.42);
+          psSet(ps, X.b(c - w / 2), X.b(c + w / 2));
           if (ST.scale.auto) { ST.scale.auto = false; saveState(false); syncScaleBtns(); }
         }
       }
@@ -11638,9 +11648,10 @@
     let lo = Infinity, hi = -Infinity;
     for (let i = a; i <= b; i++) { if (bars[i].low < lo) lo = bars[i].low; if (bars[i].high > hi) hi = bars[i].high; }
     if (!isFinite(lo) || !(hi >= lo)) return;
-    const w = r.to - r.from, c = (r.from + r.to) / 2, c2 = clamp(c, lo - w * 0.42, hi + w * 0.42);
+    const X = psX(), A = X.f(r.from), B = X.f(r.to);
+    const w = B - A, c = (A + B) / 2, c2 = clamp(c, X.f(lo) - w * 0.42, X.f(hi) + w * 0.42);
     if (Math.abs(c2 - c) > w * 0.001) {
-      try { mainS.priceScale().setVisibleRange({ from: c2 - w / 2, to: c2 + w / 2 }); } catch (e) { return; }
+      try { psSet(mainS.priceScale(), X.b(c2 - w / 2), X.b(c2 + w / 2)); } catch (e) { return; }
       D.ver++;
     }
   };
@@ -11653,7 +11664,7 @@
     if (now - CTT.at < 300) return CTT.v;
     CTT.at = now;
     const w = document.getElementById('chartWrap'), tabs = document.getElementById('ctabs');
-    if (!w || !tabs || ST.tab !== 'chart') { CTT.v = 0; return 0; }
+    if (!w || !tabs || !ST || ST.tab !== 'chart') { CTT.v = 0; return 0; }
     const v = Math.round(tabs.getBoundingClientRect().bottom - w.getBoundingClientRect().top);
     CTT.v = v > 4 ? v : 0;
     return CTT.v;
@@ -11742,6 +11753,339 @@
     const was = cardSig('awCard');
     _rac391.apply(this, arguments);
     if (cardSig('awCard') !== was) D.ver++;
+  };
+
+  /* ===================================================================
+     9k. VERSION 3.9.2 — log scale that never goes black (and never switches "A" on by itself), the dock floats over
+         a full-height chart and folds into a corner button with an animation, the wave assistant can count a part of
+         the chart you pick, thin scrollbars, a clean island edge, new background art (aurora retired)
+     =================================================================== */
+  Object.assign(I18N.th, {
+    dockHint: 'แถบเมนูย่ออยู่ตรงนี้ · กดเพื่อเปิดกลับ', dockMinL: 'ย่อแถบเมนู', dockShowL: 'แสดงแถบเมนู',
+    awrH: 'ช่วงที่ให้ระบบนับ', awrAuto: 'อัตโนมัติ · คลื่นล่าสุด', awrSel: '{a} → {b} · {n} แท่ง', awrNow: 'แท่งล่าสุด',
+    awrPickBtn: 'เลือกช่วงเอง', awrPicking: 'ยกเลิกการเลือก', awrClear: 'กลับเป็นอัตโนมัติ',
+    awrPick1: 'แตะจุดเริ่มของช่วงบนกราฟ', awrPick2: 'แตะจุดจบ · หรือแตะตรงนี้ = ถึงแท่งล่าสุด', awrSet: 'ระบบนับเฉพาะช่วงที่เลือกแล้ว',
+    awrShort: 'ช่วงสั้นเกินไป · เลือกให้ยาวกว่า 12 แท่ง', awrBand: 'ช่วงที่ระบบนับ',
+    bgNebula: 'เนบิวลา', bgDusk: 'ไล่สีนุ่ม'
+  });
+  Object.assign(I18N.en, {
+    dockHint: 'The dock is folded here · tap to bring it back', dockMinL: 'Fold the dock', dockShowL: 'Show the dock',
+    awrH: 'Part the system counts', awrAuto: 'Automatic · latest waves', awrSel: '{a} → {b} · {n} bars', awrNow: 'latest bar',
+    awrPickBtn: 'Pick a part', awrPicking: 'Cancel picking', awrClear: 'Back to automatic',
+    awrPick1: 'Tap where the part starts', awrPick2: 'Tap where it ends · or tap here = up to the latest bar', awrSet: 'The system now counts only the part you picked',
+    awrShort: 'Too short · pick more than 12 bars', awrBand: 'Part the system counts',
+    bgNebula: 'Nebula', bgDusk: 'Soft glow'
+  });
+
+  // ---------- price scale ranges on a log scale ----------
+  // The chart library's priceScale().getVisibleRange() gives prices, but setVisibleRange() takes the scale's own
+  // inner numbers — on a log scale those are log10(price + 10^-L) + L. Passing prices there made a range of
+  // 10^3000 (the black screen), and switching the log scale off then turned "A" (auto scale) on by itself.
+  const PS_LIN = { log: false, f: v => v, b: v => v };
+  const PS_LOG = { log: true, f: v => Math.log(Math.max(v, 1e-9)), b: v => Math.exp(v) };
+  function psX() { return ST.scale.mode === 1 ? PS_LOG : PS_LIN; }
+  const PSL = { L: 4 };
+  function psSet(ps, from, to) {
+    if (!(to > from) || !isFinite(from) || !isFinite(to)) return false;
+    if (ST.scale.mode !== 1) { ps.setVisibleRange({ from, to }); return true; }
+    if (!(from > 0)) from = to * 1e-3;
+    const tol = (to - from) * 0.02 + 1e-9;
+    const tryL = L => {
+      const k = Math.pow(10, -L);
+      ps.setVisibleRange({ from: Math.log10(from + k) + L, to: Math.log10(to + k) + L });
+      const r = ps.getVisibleRange();
+      return !!(r && isFinite(r.from) && isFinite(r.to) && Math.abs(r.from - from) <= tol && Math.abs(r.to - to) <= tol);
+    };
+    if (tryL(PSL.L)) return true;
+    for (let L = 4; L <= 16; L++) if (L !== PSL.L && tryL(L)) { PSL.L = L; return true; }
+    ps.setVisibleRange({ from: Math.log10(from + 1e-4) + 4, to: Math.log10(to + 1e-4) + 4 });
+    return false;
+  }
+
+  // ---------- the dock floats over the chart; folding it flies it into the corner button (and back) ----------
+  function dockMorph(from, to, done) {
+    if (BgFx.reduced() || !from || !to || !from.width || !to.width || !document.body.animate) { done(); return; }
+    const gh = document.createElement('div');
+    gh.className = 'dock-ghost';
+    document.body.appendChild(gh);
+    const box = r => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: Math.min(r.height / 2, 26) + 'px' });
+    const a = gh.animate([Object.assign(box(from), { opacity: 1 }), Object.assign(box(to), { opacity: 0.95 })],
+      { duration: 460, easing: 'cubic-bezier(.32,.9,.24,1)', fill: 'forwards' });
+    a.onfinish = () => { gh.remove(); done(); };
+    a.oncancel = a.onfinish;
+  }
+  function dockHint() {
+    let h = document.getElementById('dockHint');
+    if (!h) {
+      h = document.createElement('div');
+      h.id = 'dockHint';
+      h.className = 'dock-hint';
+      document.getElementById('app').appendChild(h);
+    }
+    h.textContent = t('dockHint');
+    h.classList.remove('show');
+    void h.offsetWidth;
+    h.classList.add('show');
+    clearTimeout(dockHint.tm);
+    dockHint.tm = setTimeout(() => h.classList.remove('show'), 2600);
+  }
+  function dockLabels() {
+    const b = document.getElementById('dockMinB'), f = document.getElementById('dockFab');
+    if (b) { b.removeAttribute('title'); delete b.dataset.i18nAl; b.setAttribute('aria-label', t('dockMinL')); b.dataset.label = t('dockMinL'); }
+    if (f) { f.removeAttribute('title'); delete f.dataset.i18nAl; f.setAttribute('aria-label', t('dockShowL')); f.dataset.label = t('dockShowL'); }
+  }
+  dockSet = function (on) {
+    const app = document.getElementById('app'), dock = document.getElementById('dock'), fab = document.getElementById('dockFab');
+    if (!app || !dock || !fab) return;
+    dockLabels();
+    if (on === app.classList.contains('dockmin')) return;
+    try { localStorage.setItem(DOCK_KEY, on ? '1' : '0'); } catch (e) { /* private window */ }
+    const after = () => { layoutSync(); try { applyScale(); } catch (e) { /* ignore */ } D.ver++; };
+    if (on) {
+      const r0 = dock.getBoundingClientRect();
+      app.classList.add('dockmin');
+      fab.style.visibility = 'hidden';
+      const r1 = fab.getBoundingClientRect();
+      dockMorph(r0, r1, () => { fab.style.visibility = ''; fab.classList.remove('pop'); void fab.offsetWidth; fab.classList.add('pop'); dockHint(); });
+    } else {
+      const r0 = fab.getBoundingClientRect();
+      const hint = document.getElementById('dockHint');
+      if (hint) hint.classList.remove('show');
+      app.classList.remove('dockmin');
+      dock.style.visibility = 'hidden';
+      const r1 = dock.getBoundingClientRect();
+      dockMorph(r0, r1, () => { dock.style.visibility = ''; dock.classList.remove('dock-in'); void dock.offsetWidth; dock.classList.add('dock-in'); setTimeout(() => dock.classList.remove('dock-in'), 600); });
+    }
+    setTimeout(after, 80);
+  };
+
+  // ---------- the wave assistant counts the part of the chart you pick ----------
+  const AWR_KEY = 'spz.chart.awRange';
+  let AWR = {};
+  try { AWR = JSON.parse(localStorage.getItem(AWR_KEY) || '{}') || {}; } catch (e) { AWR = {}; }
+  const AWP = { on: false, t0: null, hx: null };
+  const awRngKey = () => ST.symbol + '|' + ST.tf;
+  function awIdx(tm) {
+    const n = times.length;
+    if (!n) return 0;
+    let lo = 0, hi = n - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (times[m] <= tm) lo = m; else hi = m - 1; }
+    return lo;
+  }
+  function awRng() {
+    const r = AWR[awRngKey()];
+    if (!r || !bars.length) return null;
+    const i0 = awIdx(r.t0), i1 = r.t1 === 'now' ? bars.length - 1 : awIdx(r.t1);
+    if (i1 - i0 < 12) return null;
+    return { i0, i1, t0: r.t0, t1: r.t1 };
+  }
+  function awRngSave(v) {
+    if (v) AWR[awRngKey()] = v; else delete AWR[awRngKey()];
+    try { localStorage.setItem(AWR_KEY, JSON.stringify(AWR)); } catch (e) { /* private window */ }
+  }
+  const _awRun392 = AW.run;
+  AW.run = function () {
+    const R = ST.aw.on && bars.length ? awRng() : null;
+    if (!R) return _awRun392.call(this);
+    this.key = loadedKey + '|' + bars.length + '|' + bars[0].time;
+    this.lastRun = Date.now();
+    const full = bars, out = {};
+    try {
+      // the engine reads up to the last bar it is given: hand it the bars up to the end of the part
+      bars = full.slice(0, R.i1 + 1);
+      [['big', 1500, 34], ['small', 320, 8]].forEach(([k, win, mult]) => { out[k] = awAnalyse(Math.max(R.i0, bars.length - win), mult); });
+    } finally { bars = full; }
+    this.res = out;
+    ['big', 'small'].forEach(k => { if (!out[k].list[this.pick[k]]) this.pick[k] = 0; });
+    this.card();
+    D.ver++;
+  };
+  function awDay(tm) { return fmtDate(tm, TF[ST.tf] && TF[ST.tf].s < 86400); }
+  function awRangeHTML() {
+    if (!ST.aw.sys && !AWP.on) return '';
+    const R = awRng();
+    const txt = R ? t('awrSel', { a: awDay(R.t0), b: R.t1 === 'now' ? t('awrNow') : awDay(R.t1), n: R.i1 - R.i0 + 1 }) : t('awrAuto');
+    return '<div class="awc-rng' + (R ? ' set' : '') + (AWP.on ? ' picking' : '') + '"><div class="awr-t">' + svg('ruler') + '<span><b>' + esc(t('awrH')) + '</b><small>' + esc(txt) + '</small></span></div>' +
+      '<div class="awr-b"><button type="button" data-aw="rng:pick" class="' + (AWP.on ? 'on' : '') + '">' + svg(AWP.on ? 'close' : 'target') + esc(t(AWP.on ? 'awrPicking' : 'awrPickBtn')) + '</button>' +
+      (R && !AWP.on ? '<button type="button" data-aw="rng:clear">' + svg('refresh') + esc(t('awrClear')) + '</button>' : '') + '</div></div>';
+  }
+  function awPickEnd(t1) {
+    if (AWP.t0 == null) return;
+    let a = AWP.t0, b = t1 === 'now' ? bars[bars.length - 1].time : t1;
+    if (b < a) { const c = a; a = b; b = c; }
+    AWP.on = false;
+    AWP.t0 = null;
+    Island.sticky = null;
+    if (awIdx(b) - awIdx(a) < 12) { Island.flash('warn', t('awrShort'), { ms: 2200 }); renderAwCard(); D.ver++; return; }
+    awRngSave({ t0: a, t1: (t1 === 'now' || b >= bars[bars.length - 1].time) ? 'now' : b });
+    if (!ST.aw.sys) { ST.aw.sys = true; saveState(false); }
+    AW.run();
+    Island.flash('check', t('awrSet'), { ms: 2000 });
+    renderAwCard();
+    D.ver++;
+  }
+  function awPickCancel() {
+    AWP.on = false;
+    AWP.t0 = null;
+    Island.sticky = null;
+    Island.compact();
+    renderAwCard();
+    D.ver++;
+  }
+  function awRangeAct(k) {
+    if (k === 'pick') {
+      if (AWP.on) { awPickCancel(); return; }
+      AWP.on = true;
+      AWP.t0 = null;
+      if (!ST.aw.sys) { ST.aw.sys = true; saveState(false); }
+      Island.flash('target', t('awrPick1'), { sticky: true, onTap: awPickCancel });
+    } else if (k === 'clear') {
+      awRngSave(null);
+      AW.run();
+    }
+  }
+  // picking: the two taps go to the picker, not to the chart / drawings
+  function awPickXY(e) {
+    const w = document.getElementById('chartWrap');
+    if (!w || !e.target || !e.target.closest || !w.contains(e.target) || onOverlayUI(e)) return null;
+    const p = e.touches ? e.touches[0] : e;
+    const r = w.getBoundingClientRect(), g = G();
+    if (!p || !g) return null;
+    const x = p.clientX - r.left, y = p.clientY - r.top;
+    if (x < 0 || x > g.w || y < 0 || y > g.h) return null;
+    return { x, i: clamp(Math.round((x - g.x0) / g.bs), 0, bars.length - 1) };
+  }
+  ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => document.addEventListener(ev, e => {
+    if (!AWP.on || !bars.length) return;
+    const q = awPickXY(e);
+    if (!q) return;
+    e.stopPropagation();
+    if (e.cancelable) e.preventDefault();
+    if (ev !== 'pointerdown') return;
+    const tm = bars[q.i].time;
+    if (AWP.t0 == null) {
+      AWP.t0 = tm;
+      Island.flash('target', t('awrPick2'), { sticky: true, onTap: () => awPickEnd('now') });
+      D.ver++;
+    } else awPickEnd(tm);
+  }, { capture: true, passive: false }));
+  document.addEventListener('pointermove', e => {
+    if (!AWP.on) return;
+    const q = awPickXY(e);
+    AWP.hx = q ? q.i : null;
+    D.ver++;
+  }, true);
+  // the picked part on the chart: a soft band with its name; while picking, a guide line under the finger
+  function awBand(g, i0, i1, live) {
+    const x0 = g.x0 + i0 * g.bs, x1 = g.x0 + i1 * g.bs;
+    if (x1 < -20 || x0 > g.w + 20) return;
+    const a = Math.min(x0, x1), b = Math.max(x0, x1), soft = Math.min(28, (b - a) / 3);
+    ctx.save();
+    ctx.setLineDash([]);
+    const gr = ctx.createLinearGradient(a, 0, b, 0), c = PAPER ? '11,111,168' : '125,211,252', al = live ? 0.1 : 0.06;
+    gr.addColorStop(0, 'rgba(' + c + ',0)');
+    gr.addColorStop(Math.min(0.45, soft / Math.max(1, b - a)), 'rgba(' + c + ',' + al + ')');
+    gr.addColorStop(Math.max(0.55, 1 - soft / Math.max(1, b - a)), 'rgba(' + c + ',' + al + ')');
+    gr.addColorStop(1, 'rgba(' + c + ',0)');
+    ctx.fillStyle = gr;
+    ctx.fillRect(a, 0, b - a, g.h);
+    ctx.strokeStyle = 'rgba(' + c + ',.55)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 4]);
+    seg({ x: a, y: 0 }, { x: a, y: g.h });
+    seg({ x: b, y: 0 }, { x: b, y: g.h });
+    ctx.setLineDash([]);
+    tag(t('awrBand'), a + 6, ctTop() + 22, PAPER ? '#0b6fa8' : '#7dd3fc', 'left');
+    ctx.restore();
+  }
+  const _daw392 = drawAutoWave;
+  drawAutoWave = function (g) {
+    _daw392(g);
+    if (!ST.aw.on) return;
+    if (AWP.on) {
+      if (AWP.t0 != null && AWP.hx != null) awBand(g, awIdx(AWP.t0), AWP.hx, true);
+      else if (AWP.hx != null) {
+        const x = g.x0 + AWP.hx * g.bs;
+        ctx.save();
+        ctx.strokeStyle = PAPER ? 'rgba(11,111,168,.7)' : 'rgba(125,211,252,.75)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        seg({ x, y: 0 }, { x, y: g.h });
+        ctx.restore();
+      }
+      return;
+    }
+    const R = awRng();
+    if (R) awBand(g, R.i0, R.i1, false);
+  };
+  // a new market / timeframe has its own picked part
+  let awLastKey = '';
+  setInterval(() => {
+    if (!ST || !ST.aw || !ST.aw.on) return;
+    const k = awRngKey();
+    if (k !== awLastKey) { awLastKey = k; if (AWP.on) awPickCancel(); }
+  }, 800);
+
+  // ---------- background art: aurora retired, two calmer ones ----------
+  (() => {
+    const i = BG_ART.findIndex(b => b.k === 'aurora');
+    if (i >= 0) BG_ART[i].hide = true;
+    BG_ART.push({ k: 'nebula', w: 'bgNebula' }, { k: 'dusk', w: 'bgDusk' });
+  })();
+  const _bgStart392 = BgFx.start.bind(BgFx);
+  BgFx.start = function () {
+    if (ST.bgArt === 'aurora') { ST.bgArt = 'nebula'; saveState(false); }
+    _bgStart392();
+    if (this.kind === 'dusk') this.stars = [];
+    if (this.kind === 'nebula') this.stars = this.stars.filter((s, j) => j % 2 === 0);
+  };
+  const _bgDraw392 = BgFx.draw;
+  BgFx.draw = function (now) {
+    if (this.kind !== 'nebula' && this.kind !== 'dusk') return _bgDraw392.call(this, now);
+    const c = this.ctx, tm = now / 1000, W = this.w, H = this.h, still = this.reduced();
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    const blob = (x, y, r, col, a) => {
+      const g1 = c.createRadialGradient(x, y, 0, x, y, r);
+      g1.addColorStop(0, 'rgba(' + col + ',' + a + ')');
+      g1.addColorStop(0.45, 'rgba(' + col + ',' + (a * 0.45).toFixed(3) + ')');
+      g1.addColorStop(1, 'rgba(' + col + ',0)');
+      c.fillStyle = g1;
+      c.fillRect(0, 0, W, H);
+    };
+    const s = still ? 0 : tm;
+    if (this.kind === 'nebula') {
+      // slow drifting clouds of deep blue, violet and teal (periods of a minute or more)
+      blob(W * (0.68 + 0.06 * Math.sin(s / 47)), H * (0.32 + 0.05 * Math.cos(s / 61)), Math.max(W, H) * 0.55, '76,60,190', 0.13);
+      blob(W * (0.24 + 0.05 * Math.cos(s / 53)), H * (0.7 + 0.05 * Math.sin(s / 71)), Math.max(W, H) * 0.5, '20,110,160', 0.11);
+      blob(W * (0.5 + 0.08 * Math.sin(s / 89)), H * (0.5 + 0.06 * Math.sin(s / 43)), Math.max(W, H) * 0.35, '170,60,170', 0.055);
+    } else {
+      // one soft glow rising from the bottom and a faint cool light from the top right
+      blob(W * 0.5, H * 1.08, Math.max(W, H) * 0.75, '47,90,220', 0.18 + (still ? 0 : 0.02 * Math.sin(s / 9)));
+      blob(W * 0.92, H * -0.1, Math.max(W, H) * 0.5, '40,170,200', 0.08);
+    }
+    for (const st of this.stars) {
+      const a = still ? st.a : st.a * (0.55 + 0.45 * Math.sin(tm * st.sp + st.ph));
+      c.fillStyle = 'rgba(' + st.c + ',' + (a * 0.8).toFixed(3) + ')';
+      c.beginPath();
+      c.arc(st.x, st.y, st.r, 0, 6.2832);
+      c.fill();
+    }
+  };
+  setTimeout(() => { try { dockLabels(); if (ST.bgArt === 'aurora') BgFx.start(); } catch (e) { /* ignore */ } }, 600);
+
+  // switching the log scale on / off with the scale held: the chart library keeps the old inner numbers (a price
+  // range read as log numbers = black screen), so the range is carried over by hand
+  const _sa392 = scaleAct;
+  scaleAct = function (k) {
+    let keep = null;
+    if ((k === 'log' || k === 'pct') && !ST.scale.auto && mainS) { try { keep = mainS.priceScale().getVisibleRange(); } catch (e) { keep = null; } }
+    _sa392(k);
+    if (keep && !ST.scale.auto && isFinite(keep.from) && isFinite(keep.to) && keep.to > keep.from && ST.scale.mode !== 2) {
+      try { psSet(mainS.priceScale(), Math.max(keep.from, ST.scale.mode === 1 ? keep.to * 1e-3 : -Infinity), keep.to); } catch (e) { /* ignore */ }
+      syncScaleBtns();
+      D.ver++;
+    }
   };
 
   /* ===================================================================

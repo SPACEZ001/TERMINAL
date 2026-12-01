@@ -1044,9 +1044,9 @@ input{font:inherit;color:inherit;}
 #app.ctfull:not(.ctmulti)[data-tab="chart"] .chart-wrap{border-top-left-radius:0;border-top-right-radius:0;margin-right:0;}
 #app.ctfull:not(.ctmulti)[data-tab="chart"] #chartWrap .legend{top:calc(var(--ct-top,0px) + 6px);}
 #app.ctfull:not(.ctmulti)[data-tab="chart"] #chartWrap .focus-chip{top:calc(var(--ct-top,0px) + 44px);}
-#app.ctfull:not(.ctmulti)[data-tab="chart"] #chartWrap .ew-card{max-height:calc(100% - 56px - var(--ct-top,0px));}
+#app.ctfull:not(.ctmulti)[data-tab="chart"] #chartWrap .ew-card{max-height:calc(100% - 56px - var(--ct-top,0px) - var(--dk,0px));}
 @media (min-width:761px){
-  #app.ctfull:not(.ctmulti)[data-tab="chart"] #chartWrap .aw-card{top:calc(var(--ct-top,0px) + 44px);max-height:calc(100% - 100px - var(--ct-top,0px));}
+  #app.ctfull:not(.ctmulti)[data-tab="chart"] #chartWrap .aw-card{top:calc(var(--ct-top,0px) + 44px);max-height:calc(100% - 100px - var(--ct-top,0px) - var(--dk,0px));}
   #app.ctfull:not(.ctmulti)[data-tab="chart"] #chartWrap .aw-chip{top:calc(var(--ct-top,0px) + 44px);}
 }
 /* the dock folds into one round button in the bottom-right corner */
@@ -1070,3 +1070,82 @@ input{font:inherit;color:inherit;}
 .island:not(.full):not(.msg):hover{box-shadow:0 12px 28px -14px rgba(0,0,0,.95),0 0 22px -8px color-mix(in srgb,var(--r1) 85%,transparent);}
 .island:not(.full):hover .island-ring{animation-duration:2.2s;}
 @media (prefers-reduced-motion:reduce){.isl-dot,.dock-fab{animation:none!important;}}
+
+/* ---------- 3.9.2 ---------- */
+/* the chart always runs to the bottom; the dock floats over it, the chart's own chips and bars move up above it */
+#app[data-tab="chart"]{--dk:calc(var(--dock-h) + 12px);}
+#app.dockmin[data-tab="chart"]{--dk:0px;}
+#app[data-tab="chart"] .chart-body{bottom:calc(var(--safe-b) + 6px);}
+#chartWrap .draw-hint{bottom:calc(34px + var(--dk,0px));}
+#chartWrap .selbar,#chartWrap .propbar{bottom:calc(32px + var(--dk,0px));}
+#chartWrap .proppanel{bottom:calc(78px + var(--dk,0px));max-height:calc(52% - var(--dk,0px));}
+#chartWrap .go-latest{bottom:calc(40px + var(--dk,0px));}
+#chartWrap .lock-chip{bottom:calc(76px + var(--dk,0px));}
+#chartWrap .ew-card{bottom:calc(36px + var(--safe-b,0px) + var(--dk,0px));}
+@media (max-width:760px){
+  #chartWrap .aw-card{bottom:calc(8px + var(--dk,0px));}
+  #chartWrap .aw-chip{bottom:calc(40px + var(--dk,0px));}
+  #chartWrap .scale-btns{bottom:var(--dk,0px);}
+}
+.dock.dock-in > *{animation:dockIn .45s cubic-bezier(.2,.9,.3,1) both;}
+@keyframes dockIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.dock-ghost{position:fixed;z-index:45;pointer-events:none;background:var(--glass);border:1px solid rgba(147,197,253,.5);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);box-shadow:0 0 26px -6px rgba(96,165,250,.6),0 18px 40px -18px rgba(0,0,0,.9);}
+/* the corner button: its own dark disc with a turning ring, a label that slides out on hover, a hint after folding */
+.dock-fab{position:fixed;width:46px;height:46px;border-radius:23px;bottom:calc(var(--safe-b) + 40px);border:0;overflow:visible;color:#eaf1ff;
+  background:radial-gradient(120% 120% at 30% 18%,#1c2748 0%,#0a0e1a 55%,#05070c 100%);
+  box-shadow:0 0 0 4px rgba(0,0,0,.55),0 16px 30px -14px rgba(0,0,0,.95),0 0 22px -8px rgba(96,165,250,.7);}
+.dock-fab::before{content:"";position:absolute;inset:-1.5px;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--spin),#60a5fa,#a78bfa,#f5b942,#60a5fa);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:islSpin 6s linear infinite;}
+.dock-fab svg{width:20px;height:20px;stroke-width:1.9;}
+.dock-fab:hover{transform:translateY(-1px);box-shadow:0 0 0 4px rgba(0,0,0,.55),0 18px 32px -14px rgba(0,0,0,.95),0 0 28px -6px rgba(96,165,250,.95);}
+.dock-fab::after,.dock-min-b::after{content:attr(data-label);position:absolute;opacity:0;pointer-events:none;white-space:nowrap;padding:7px 12px;border-radius:12px;
+  background:rgba(10,13,22,.95);border:1px solid rgba(147,197,253,.38);color:#e6ebf3;font:700 12px/1.2 var(--font);
+  box-shadow:0 12px 28px -12px rgba(0,0,0,.95);transition:opacity .18s,transform .22s;}
+.dock-fab::after{right:calc(100% + 12px);top:50%;transform:translate(6px,-50%);}
+.dock-fab:hover::after,.dock-fab:focus-visible::after{opacity:1;transform:translate(0,-50%);}
+.dock-min-b{position:relative;}
+.dock-min-b::after{bottom:calc(100% + 12px);right:-6px;transform:translateY(6px);}
+.dock-min-b:hover::after,.dock-min-b:focus-visible::after{opacity:1;transform:none;}
+.dock-fab.pop{animation:fabPop .5s cubic-bezier(.2,1.3,.3,1) both,fabRing 1.1s .15s ease-out 2;}
+@keyframes fabPop{0%{transform:scale(.55);}60%{transform:scale(1.12);}100%{transform:none;}}
+@keyframes fabRing{0%{box-shadow:0 0 0 4px rgba(0,0,0,.55),0 0 0 4px rgba(96,165,250,.55);}100%{box-shadow:0 0 0 4px rgba(0,0,0,.55),0 0 0 18px rgba(96,165,250,0);}}
+.dock-hint{position:fixed;z-index:37;right:calc(72px + var(--safe-r));bottom:calc(var(--safe-b) + 48px);max-width:min(260px,calc(100vw - 110px));padding:8px 12px;border-radius:12px;
+  background:rgba(10,13,22,.96);border:1px solid rgba(147,197,253,.42);color:#e6ebf3;font-size:12px;font-weight:700;line-height:1.35;
+  box-shadow:0 14px 30px -14px rgba(0,0,0,.95);opacity:0;transform:translateX(10px);pointer-events:none;transition:opacity .25s,transform .3s;}
+.dock-hint::after{content:"";position:absolute;right:-6px;top:50%;width:10px;height:10px;background:inherit;border-right:1px solid rgba(147,197,253,.42);border-top:1px solid rgba(147,197,253,.42);transform:translateY(-50%) rotate(45deg);}
+.dock-hint.show{opacity:1;transform:none;}
+#app:not(.dockmin) .dock-hint,#app:not([data-tab="chart"]) .dock-hint{display:none;}
+/* the wave assistant: "count this part" row */
+.awc-rng{margin:8px 0 2px;padding:9px 10px;border-radius:14px;background:rgba(125,211,252,.06);border:1px solid rgba(125,211,252,.18);display:grid;gap:8px;}
+.awc-rng.set{border-color:rgba(125,211,252,.42);background:rgba(125,211,252,.1);}
+.awc-rng.picking{border-color:rgba(125,211,252,.7);box-shadow:0 0 18px -8px rgba(125,211,252,.9);}
+.awr-t{display:flex;align-items:center;gap:8px;}
+.awr-t svg{width:16px;height:16px;flex:none;color:#7dd3fc;}
+.awr-t span{display:grid;gap:1px;min-width:0;}
+.awr-t b{font-size:12px;color:#e6f4ff;}
+.awr-t small{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums;}
+.awr-b{display:flex;gap:6px;flex-wrap:wrap;}
+.awr-b button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;background:rgba(255,255,255,.06);color:#dbe7f6;font-size:11.5px;font-weight:700;border:1px solid rgba(255,255,255,.08);}
+.awr-b button svg{width:14px;height:14px;}
+.awr-b button:hover{background:rgba(255,255,255,.1);}
+.awr-b button.on{background:rgba(125,211,252,.2);border-color:rgba(125,211,252,.55);color:#fff;}
+/* thin scrollbars that sit quietly on the dark cards */
+#app *,.dsm,.tgt-pop{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.16) transparent;}
+#app *:hover{scrollbar-color:rgba(255,255,255,.28) transparent;}
+#app ::-webkit-scrollbar,.dsm::-webkit-scrollbar{width:6px;height:6px;}
+#app ::-webkit-scrollbar-track,.dsm::-webkit-scrollbar-track{background:transparent;}
+#app ::-webkit-scrollbar-thumb,.dsm::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:6px;}
+#app ::-webkit-scrollbar-corner{background:transparent;}
+/* island: the ring is always on top (the opening's picture used to cover it at the sides), one even glow */
+.island-ring{z-index:4;}
+.if-art{inset:1.5px !important;}
+.island{box-shadow:0 14px 26px -16px rgba(0,0,0,.9),0 0 16px -6px color-mix(in srgb,var(--r1) 50%,transparent);}
+.island.full{box-shadow:0 26px 50px -22px rgba(0,0,0,.9),0 0 0 .5px color-mix(in srgb,var(--r1) 30%,transparent),0 0 34px -10px color-mix(in srgb,var(--r1) 60%,transparent);}
+/* background art tiles */
+.art-nebula i{background:radial-gradient(60% 70% at 70% 35%,rgba(76,60,190,.6),transparent 70%),radial-gradient(55% 60% at 25% 75%,rgba(20,110,160,.55),transparent 70%),radial-gradient(1px 1px at 40% 30%,#fff,transparent),#000;}
+.art-dusk i{background:radial-gradient(90% 80% at 50% 115%,rgba(47,90,220,.65),transparent 70%),radial-gradient(60% 60% at 95% -10%,rgba(40,170,200,.35),transparent 70%),#000;}
+@media (prefers-reduced-motion:reduce){.dock-fab::before,.dock-fab.pop,.dock.dock-in > *{animation:none!important;}}
+.dock-fab:hover ~ .dock-hint{opacity:0;transform:translateX(10px);}
