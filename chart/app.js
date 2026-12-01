@@ -23,7 +23,7 @@
   /* ===================================================================
      0. SETTINGS + CONNECTION POINTS
      =================================================================== */
-  const APP_VERSION = '3.9.3';
+  const APP_VERSION = '3.9.4';
   const LS_KEY = 'spz.chart.layout.v1'; // the whole layout: drawings per market, tabs, look, indicators, preferences
   const LS_GOLD = 'spz.chart.goldoff';  // last measured gap between PAXG and spot gold
 
@@ -12349,7 +12349,7 @@
     else if (k === 'test') {
       const keep = RV.lang;
       RV.lang = v;
-      const sample = { code: 'tri', k: 5, w: 'E', v: 'C', say: 'rvSayTri' };
+      const sample = { code: 'tri', k: 5, w: 'E', v: 'C', say: 'rvSayTri', clip: 'tri_e' };
       rvPlay(sample, true).finally(() => { RV.lang = keep; });
       return;
     }
@@ -12376,6 +12376,84 @@
     if (keep && isFinite(keep.from) && isFinite(keep.to) && keep.to > keep.from && ST.scale.mode !== 2) {
       try { psSet(mainS.priceScale(), Math.max(keep.from, ST.scale.mode === 1 ? keep.to * 1e-3 : -Infinity), keep.to); } catch (e) { /* ignore */ }
     }
+  };
+
+  /* ===================================================================
+     9m. VERSION 3.9.4 — the owner's own voice pack (voice/<code>-en.mp3, voice/<code>-th.mp3, made with ElevenLabs):
+         each broken rule plays its own clip; four more checks (wave 3 past wave 1, diagonal wave 4, diagonal shape,
+         expanding triangle) and the A-B-C checks feed the sound too
+     =================================================================== */
+  Object.assign(I18N.th, { rvPack: 'เสียงอนิเมะของ SPACEZ' });
+  Object.assign(I18N.en, { rvPack: 'SPACEZ anime voice' });
+  // clips that exist in voice/ (both languages)
+  const VPACK = ['any', 'time', 'dir', 'imp_w2', 'imp_w3_short', 'imp_w3_end', 'imp_w4', 'dia_w4', 'dia_shape',
+    'abc_b_far', 'abc_c_short', 'tri_c', 'tri_d', 'tri_e', 'tri_exp'];
+  // the pack is the default until the owner picks something else
+  try { const sv = JSON.parse(localStorage.getItem(RV_KEY) || '{}') || {}; if (!sv.src) RV.src = 'pack'; } catch (e) { RV.src = 'pack'; }
+
+  ruleList = function (d) {
+    const T = TOOLS[d.type];
+    if (!T || !T.ew || !d.pts || d.pts.length < 2) return [];
+    const p = d.pts.map(x => x.p), n = p.length, labs = ewLabels(d.type, d.deg);
+    const L = k => Math.abs(p[k] - p[k - 1]), nm = k => (k ? labs[k - 1] : '0');
+    const out = [], add = (code, k, w, v, say, clip) => out.push({ code, k, w: rvLab(w), v: rvLab(v), lw: w, lv: v, say, clip: clip || code });
+    for (let k = 1; k < n; k++) if (d.pts[k].t < d.pts[k - 1].t) add('time', k, nm(k), nm(k - 1), 'rvSayTime');
+    for (let k = 2; k < n; k++) if (Math.sign(p[k] - p[k - 1]) === Math.sign(p[k - 1] - p[k - 2]) && p[k] !== p[k - 1]) add('dir', k, nm(k), nm(k - 1), 'rvSayDir');
+    const up = p[1] >= p[0], past = (a, b) => (up ? a > b : a < b);
+    if (T.ew === 'tri') {
+      const tk = triKind(p);
+      for (let k = 3; k < n; k++) if (triBad(p, k)) add('tri', k, nm(k), nm(k - 2), 'rvSayTri', ['', '', '', 'tri_c', 'tri_d', 'tri_e'][k]);
+      if (tk.k === 'exp') for (let k = 3; k < n; k++) if (L(k) <= L(k - 1)) { add('triexp', k, nm(k), nm(k - 1), 'rvSayTri', 'tri_exp'); break; }
+    }
+    if (T.ew === 'imp') {
+      if (n >= 3 && (up ? p[2] <= p[0] : p[2] >= p[0])) add('w2', 2, nm(2), nm(1), 'rvSayW2', 'imp_w2');
+      if (n >= 4 && !past(p[3], p[1])) add('w3end', 3, nm(3), nm(1), 'rvSayW2', 'imp_w3_end');
+      const over = n >= 5 && (up ? p[4] <= p[1] : p[4] >= p[1]), dk = n >= 5 ? diaKind(p) : null;
+      if (over && !dk) add('w4', 4, nm(4), nm(1), 'rvSayW4', n >= 6 ? 'dia_shape' : 'imp_w4');
+      if (over && dk && !past(p[4], p[2])) add('diaw4', 4, nm(4), nm(2), 'rvSayW4', 'dia_w4');
+      if (n >= 6 && L(3) < L(1) && L(3) < L(5)) add('w3', 3, nm(3), '', 'rvSayW3', 'imp_w3_short');
+    }
+    if (T.ew === 'abc' && n >= 3) {
+      if (L(2) > L(1) * 1.382) add('bfar', 2, nm(2), nm(1), 'rvSayW2', 'abc_b_far');
+      if (n >= 4 && !past(p[3], p[1])) add('cshort', 3, nm(3), nm(1), 'rvSayW2', 'abc_c_short');
+    }
+    return out;
+  };
+
+  function packPlay(clip, lg) {
+    return new Promise(res => {
+      const name = VPACK.indexOf(clip) >= 0 ? clip : 'any';
+      try {
+        const a = new Audio('voice/' + name + '-' + lg + '.mp3');
+        a.volume = RV.vol;
+        a.onended = () => res(true);
+        a.onerror = () => res(false);
+        a.play().catch(() => res(false));
+        setTimeout(() => res(true), 12000);
+      } catch (e) { res(false); }
+    });
+  }
+  let rvBusy394 = false;
+  rvPlay = async function (item, force) {
+    if ((!RV.on && !force) || rvBusy394) return;
+    rvBusy394 = true;
+    try {
+      if (RV.src !== 'pack') rvChime(RV.vol);
+      if (RV.src !== 'pack') await new Promise(r => setTimeout(r, 420));
+      for (const lg of rvLangs()) {
+        let played = false;
+        if (RV.src === 'pack') played = await packPlay(item.clip || item.code, lg);
+        else if (RV.src === 'mp3') played = await rvPlayFile(lg);
+        if (!played) await rvSpeak(rvSayText(item, lg), lg);
+      }
+    } finally { rvBusy394 = false; }
+  };
+  // the voice chooser gets the pack as the first choice
+  const _rvh394 = rvHTML;
+  rvHTML = function () {
+    const h = _rvh394();
+    const pack = '<button type="button" class="chip2' + (RV.src === 'pack' ? ' on' : '') + '" data-rv="src:pack">' + esc(t('rvPack')) + '</button>';
+    return h.replace('<button type="button" class="chip2' + (RV.src === 'tts' ? ' on' : '') + '" data-rv="src:tts">', pack + '$&');
   };
 
   /* ===================================================================
