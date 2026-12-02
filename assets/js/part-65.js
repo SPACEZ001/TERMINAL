@@ -67,12 +67,15 @@
       /* Round AD: an Editor reads the same content with their own code --
          the Worker accepts it for this read-only endpoint only. */
       if(!k && window.__SPZ_TIER && window.__SPZ_TIER() === 'editor') k = sessionStorage.getItem('spz_editor_code') || '';
+      if(!k && window.__SPZ_READKEY) k = window.__SPZ_READKEY();
       return k;
     } catch(e){ return ''; }
   }
   function canRead(){
     var t = window.__SPZ_TIER ? window.__SPZ_TIER() : 'basic';
-    if(t === 'full' || t === 'editor') return true;
+    if(t === 'full') return true;
+    /* 2026-12-02: the exam room / classroom switch per account (Editor code: always on) */
+    if(typeof window.__SPZ_CAN === 'function' ? window.__SPZ_CAN('exams') : t === 'editor') return true;
     /* 2026-10-30 (user request): the Stock Classroom is readable by everyone,
        no sign-in -- its lessons come from the Worker's public endpoint, which
        returns only the 'sk-' (stock room) nodes. The Elliott room stays

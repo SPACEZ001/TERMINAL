@@ -22,7 +22,8 @@
   };
   var sec = null, state = 'idle';   // idle | loading | ready | fail
   /* 2026-11-04: Admin and Editor both open the board */
-  function isAdmin(){ try { var t = typeof window.__SPZ_TIER === 'function' && window.__SPZ_TIER(); return t === 'full' || t === 'editor'; } catch(e){ return false; } }
+  function isAdmin(){ try { if(typeof window.__SPZ_CAN === 'function') return window.__SPZ_CAN('brain');   /* 2026-12-02: per-account switch */
+    var t = typeof window.__SPZ_TIER === 'function' && window.__SPZ_TIER(); return t === 'full' || t === 'editor'; } catch(e){ return false; } }
   function msg(k){ if(sec && state !== 'ready') sec.querySelector('[data-bz="slot"]').innerHTML = '<div class="bz-stubmsg">' + T(U[k]) + '</div>'; }
   /* 2026-11-07 (user choice A): the board's code is stored ENCRYPTED in the public repo
      (assets/js/min/part-83.bin, AES-256-GCM). The key is a Cloudflare Worker secret
@@ -36,6 +37,7 @@
     try {
       var k = sessionStorage.getItem('spz_admin_users_key') || '';
       if(!k && window.__SPZ_TIER && window.__SPZ_TIER() === 'editor') k = sessionStorage.getItem('spz_editor_code') || '';
+      if(!k && window.__SPZ_READKEY) k = window.__SPZ_READKEY();
       return k;
     } catch(e){ return ''; }
   }

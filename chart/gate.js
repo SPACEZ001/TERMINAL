@@ -17,7 +17,7 @@
     th: {
       brand: 'SPACEZ CHART', gateT: 'ACCESS GATE', status: 'ตรวจสอบสิทธิ์การเข้าถึง', sub: 'ใช้บัญชีเดียวกับ SPACEZ TERMINAL',
       line: 'LINE', tg: 'Telegram', mem: 'สมาชิก', rev: 'ผู้ประเมิน', ed: 'EDITOR', ad: 'แอดมิน',
-      adT: 'ADMIN LOGIN', adS: 'รหัสผ่าน 50 ช่อง · นำเข้าไฟล์ .txt หรือพิมพ์เอง', edT: 'EDITOR LOGIN', edS: 'รหัส Editor', revT: 'REVIEWER LOGIN', revS: 'รหัสผู้ประเมิน (ได้รับจากแอดมิน)',
+      adT: 'ADMIN LOGIN', adS: 'รหัสผ่าน 50 ช่อง · นำเข้าไฟล์ .txt หรือพิมพ์เอง', edT: 'EDITOR LOGIN', edS: 'รหัส Editor', revT: 'REVIEWER LOGIN', revS: 'ชื่อผู้ใช้ + รหัสผ่านผู้ประเมินที่ได้รับจากแอดมิน', notRev: 'บัญชีนี้ไม่ใช่บัญชีผู้ประเมิน ให้เข้าที่แท็บสมาชิกแทนนะคะ',
       memT: 'MEMBER LOGIN', memS: 'ชื่อผู้ใช้ + รหัสผ่านที่ได้รับจากแอดมิน', lineT: 'LINE LOGIN', tgT: 'TELEGRAM LOGIN', qrS: 'สแกน QR ด้วยมือถือ หรือกดปุ่มด้านล่าง',
       user: 'ชื่อผู้ใช้', userPh: 'เช่น SPZ-AB2CD', pass: 'รหัสผ่าน', code: 'รหัส', go: 'เข้าสู่ระบบ',
       imp: 'นำเข้าไฟล์ .txt', bulk: 'วางทีเดียว 50 ชุด', mask: 'แสดง/ซ่อน', clear: 'ล้างทั้งหมด', spread: 'กระจายลงช่องทั้ง 50',
@@ -35,7 +35,7 @@
     en: {
       brand: 'SPACEZ CHART', gateT: 'ACCESS GATE', status: 'Checking access', sub: 'Same accounts as SPACEZ TERMINAL',
       line: 'LINE', tg: 'Telegram', mem: 'MEMBER', rev: 'REVIEWER', ed: 'EDITOR', ad: 'ADMIN',
-      adT: 'ADMIN LOGIN', adS: '50 fields · import the .txt file or type them in', edT: 'EDITOR LOGIN', edS: 'Editor code', revT: 'REVIEWER LOGIN', revS: 'Reviewer code (from the admin)',
+      adT: 'ADMIN LOGIN', adS: '50 fields · import the .txt file or type them in', edT: 'EDITOR LOGIN', edS: 'Editor code', revT: 'REVIEWER LOGIN', revS: 'The reviewer username + password the admin gave you', notRev: 'This is not a reviewer account. Use the Member tab for it.',
       memT: 'MEMBER LOGIN', memS: 'The username + password the admin gave you', lineT: 'LINE LOGIN', tgT: 'TELEGRAM LOGIN', qrS: 'Scan the QR with your phone, or use the button below',
       user: 'Username', userPh: 'e.g. SPZ-AB2CD', pass: 'Password', code: 'Code', go: 'Sign in',
       imp: 'Import .txt file', bulk: 'Paste all 50 at once', mask: 'Show / hide', clear: 'Clear all', spread: 'Spread into all 50 fields',
@@ -232,15 +232,15 @@
         '<input type="file" id="g50f" accept=".txt,text/plain" hidden>' +
         '<div class="g-bulk" id="g50k"><textarea id="g50t" spellcheck="false"></textarea><button type="button" class="g-tool" data-tool="spread">' + ic('bulk') + '<span>' + esc(t('spread')) + '</span></button><small>' + esc(t('bulkHint')) + '</small></div>' +
         '<button class="g-go" type="submit">' + esc(t('go')) + '</button></form>' + hint('hAd') + '<button type="button" class="g-link" data-act="usekey">' + esc(t('useKey')) + '</button>';
-    } else if (tab === 'ad' || tab === 'ed' || tab === 'rev') {
-      var k1 = tab === 'ad' ? 'adT' : tab === 'ed' ? 'edT' : 'revT', k2 = tab === 'ad' ? 'keyL' : tab === 'ed' ? 'edS' : 'revS';
+    } else if (tab === 'ad' || tab === 'ed') {
+      var k1 = tab === 'ad' ? 'adT' : 'edT', k2 = tab === 'ad' ? 'keyL' : 'edS';
       body = '<form data-f="code">' + head(k1, k2) + '<input id="gCode" type="password" autocomplete="current-password" spellcheck="false" placeholder="' + esc(t('code')) + '">' +
         '<button class="g-go" type="submit">' + esc(t('go')) + '</button></form>' + hint(tab === 'ad' ? 'hAd' : 'hEd') +
         (tab === 'ad' ? '<button type="button" class="g-link" data-act="use50">' + esc(t('use50')) + '</button>' : '');
-    } else if (tab === 'mem') {
-      body = '<form data-f="acc">' + head('memT', 'memS') + '<label for="gUser">' + esc(t('user')) + '</label><input id="gUser" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="' + esc(t('userPh')) + '">' +
+    } else if (tab === 'mem' || tab === 'rev') {
+      body = '<form data-f="acc">' + head(tab === 'rev' ? 'revT' : 'memT', tab === 'rev' ? 'revS' : 'memS') + '<label for="gUser">' + esc(t('user')) + '</label><input id="gUser" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="' + esc(t('userPh')) + '">' +
         '<label for="gPass">' + esc(t('pass')) + '</label><input id="gPass" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false">' +
-        '<button class="g-go" type="submit">' + esc(t('go')) + '</button></form>' + hint('hMem');
+        '<button class="g-go" type="submit">' + esc(t('go')) + '</button></form>' + hint(tab === 'rev' ? 'hEd' : 'hMem');
     } else {
       body = head(tab === 'tg' ? 'tgT' : 'lineT', 'qrS') + '<div class="g-qr" id="gQr" style="--qc:' + (tab === 'tg' ? '#38bdf8' : '#4ade80') + '"><div class="g-spin"></div></div>' + hint('hTrial');
     }
@@ -258,7 +258,7 @@
   function signIn(body) {
     var btn = root && root.querySelector('.g-go'); if (btn) btn.disabled = true;
     return post('/api/chart/login', body).then(function (j) {
-      if (j.ok && j.token) { fresh = true; store.set({ token: j.token, role: j.role, exp: j.exp, until: j.until || 0, name: j.name || '', as: tab === 'rev' ? 'reviewer' : '' }); return open(); }
+      if (j.ok && j.token) { fresh = true; store.set({ token: j.token, role: j.role, exp: j.exp, until: j.until || 0, name: j.name || '', as: j.as || '' }); return open(); }
       if (j.error === 'trial_over') { over('trial'); return; }
       if (j.error === 'expired') { over('exp'); return; }
       if (btn) btn.disabled = false;
@@ -354,6 +354,10 @@
     if (!u || !p2) { setMsg(t('empty')); return; }
     var btn = f.querySelector('.g-go'); if (btn) btn.disabled = true;
     post('/api/acc/login', { username: u, password: p2, site: 'chart' }).then(function (j) {
+      if (j.ok && j.token && tab === 'rev' && (!j.account || j.account.role !== 'reviewer')) {
+        post('/api/acc/logout', { token: j.token }).catch(function () { /* ignore */ });
+        if (btn) btn.disabled = false; setMsg(t('notRev')); return;
+      }
       if (j.ok && j.token) return signIn({ key: 'acc.' + j.token });
       if (j.error === 'expired') { over('exp'); return; }
       if (btn) btn.disabled = false;
@@ -385,7 +389,7 @@
       return crypto.subtle.importKey('raw', b64(j.key), 'AES-GCM', false, ['decrypt'])
         .then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.subarray(5, 17) }, k, buf.subarray(17)); })
         .then(function (plain) {
-          window.__SPZ_GATE = { role: j.role, as: s.as || '', exp: s.exp, until: j.until || 0, name: j.name || s.name || '', trialEnd: j.trialEnd, fresh: fresh, logout: logout };
+          window.__SPZ_GATE = { role: j.role, as: j.as || s.as || '', exp: s.exp, until: j.until || 0, name: j.name || s.name || '', trialEnd: j.trialEnd, fresh: fresh, logout: logout };
           var url = URL.createObjectURL(new Blob([plain], { type: 'text/javascript' }));
           var sc = document.createElement('script');
           sc.src = url;

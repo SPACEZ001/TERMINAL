@@ -482,8 +482,13 @@
     tabReviewer:{en:'REVIEWER',th:'ผู้ประเมิน'},
     reviewerT:{en:'REVIEWER ACCESS',th:'สิทธิ์ผู้ประเมิน'},
     reviewerS:{en:'For lecturers, deans, teachers and school directors evaluating this work',th:'สำหรับอาจารย์ คณบดี คณะครู และผู้อำนวยการที่มาประเมินผลงาน'},
-    reviewerNote:{en:'Enter the reviewer code you were given. It opens every analysis page the owner can read (read-only) so you can see the whole site. Thank you for taking the time to review it.',
-                  th:'กรอกรหัสผู้ประเมินที่ได้รับ ระบบจะเปิดหน้าวิเคราะห์ทุกหน้าที่เจ้าของเว็บอ่านได้ (อ่านอย่างเดียว) เพื่อให้ดูผลงานได้ครบทั้งเว็บ ขอบคุณที่สละเวลามาประเมินค่ะ'},
+    /* 2026-12-02 (user request): reviewers sign in with a username + password the admin makes in Connected Users;
+       the shared reviewer code (= the Editor code) no longer works in this tab. */
+    reviewerNote:{en:'Enter the reviewer username and password the owner gave you. It opens the analysis pages the owner switched on for you (read-only) so you can see the whole site. Thank you for taking the time to review it.',
+                  th:'กรอกชื่อผู้ใช้และรหัสผ่านผู้ประเมินที่ได้รับจากเจ้าของเว็บ ระบบจะเปิดหน้าวิเคราะห์ที่เปิดสิทธิ์ให้ (อ่านอย่างเดียว) เพื่อให้ดูผลงานได้ครบ ขอบคุณที่สละเวลามาประเมินค่ะ'},
+    revUser:{en:'Reviewer username (e.g. SPZ-AB2CD)',th:'ชื่อผู้ใช้ผู้ประเมิน (เช่น SPZ-AB2CD)'},
+    revPass:{en:'Password',th:'รหัสผ่าน'},
+    revNotRev:{en:'This is not a reviewer account. Use the Member tab for it.',th:'บัญชีนี้ไม่ใช่บัญชีผู้ประเมิน ให้เข้าที่แท็บสมาชิกแทนนะคะ'},
     reviewerLoggedT:{en:'REVIEWER',th:'ผู้ประเมิน'},
     reviewerLoggedS:{en:'Reviewer mode — every analysis page is open to you (read-only).',th:'โหมดผู้ประเมิน — เปิดดูหน้าวิเคราะห์ได้ทุกหน้า (อ่านอย่างเดียว)'},
     reviewerBadge:{en:'Reviewer mode',th:'โหมดผู้ประเมิน'},
@@ -861,6 +866,10 @@
             '<div class="cag-pw-wrap">' +
               '<input class="cag-pw" type="password" id="cagEditorInput" autocomplete="off" spellcheck="false">' +
             '</div>' +
+            '<div class="cag-rev-acc" id="cagRevAcc" hidden>' +
+              '<input class="cag-pw cag-acc-in" type="text" id="cagRevUser" autocomplete="username" spellcheck="false" autocapitalize="characters">' +
+              '<input class="cag-pw cag-acc-in" type="password" id="cagRevPass" autocomplete="current-password" spellcheck="false">' +
+            '</div>' +
             '<div class="cag-err hidden" id="cagErrEditor"></div>' +
             '<button class="cag-btn" type="button" id="cagEditorSubmit" data-x="editorSubmit"></button>' +
           '</div>' +
@@ -1097,6 +1106,8 @@
     btnAdv.addEventListener('click', tryFull);
     btnEditor.addEventListener('click', tryEditor);
     editorInput.addEventListener('keydown', function(ev){ if(ev.key === 'Enter') tryEditor(); });
+    gate.querySelector('#cagRevPass').addEventListener('keydown', function(ev){ if(ev.key === 'Enter') tryEditor(); });
+    gate.querySelector('#cagRevUser').addEventListener('keydown', function(ev){ if(ev.key === 'Enter') gate.querySelector('#cagRevPass').focus(); });
 
     tabsEl.querySelectorAll('[data-tab]').forEach(function(btn){
       btn.addEventListener('click', function(){
@@ -1237,9 +1248,20 @@
     if(tabsEl) tabsEl.style.display = loggedIn ? 'none' : 'flex';
     var adminLinks = gate.querySelector('#cagAdminLinks');
     if(adminLinks){
-      adminLinks.classList.toggle('hidden', currentTier !== 'full' && currentTier !== 'editor');
+      /* 2026-12-02: a member account also sees the panel, but only Market Brain / exam room / Print Report —
+         locked when its switch is off. Connected Users and the other admin tools: admin only. */
+      var memberOnly = currentTier !== 'full' && currentTier !== 'editor';
+      adminLinks.classList.toggle('hidden', memberOnly && !accLinked);
       ['#cagBtnAddAnalysis','#cagBtnAnnouncements','#cagBtnConnectedUsers','#cagBtnCompareDownload','#cagBtnNotes','#cagBtnGradebook','#cagBtnPrintReport','#cagBtnPrintAll','#cagBtnBoard','#cagBtnEbook'].forEach(function(sel){
-        var b = adminLinks.querySelector(sel); if(b) b.classList.toggle('hidden', currentTier === 'editor');
+        var b = adminLinks.querySelector(sel); if(b) b.classList.toggle('hidden', currentTier !== 'full');
+      });
+      var prb = adminLinks.querySelector('#cagBtnPrintReport');
+      if(prb && currentTier !== 'full') prb.classList.remove('hidden');
+      if(memberOnly) adminLinks.querySelectorAll('.cag-admin-link').forEach(function(b){
+        if(['cagBtnBrain','cagBtnArena','cagBtnPrintReport'].indexOf(b.id) === -1) b.classList.add('hidden');
+      });
+      [['#cagBtnBrain','brain'],['#cagBtnArena','exams'],['#cagBtnPrintReport','print']].forEach(function(x){
+        var b = adminLinks.querySelector(x[0]); if(b) b.classList.toggle('cag-perm-off', !canPerm(x[1]));
       });
       /* 2026-11-16: an Editor / Reviewer saw empty "publish" and "reports" headings -- hide a group with nothing in it */
       adminLinks.querySelectorAll('.cag-admin-group').forEach(function(g){
@@ -1367,6 +1389,11 @@
     });
     gate.querySelector('#cagBulkText').placeholder = Tt(TXT.bulkPh);
     if(editorInput) editorInput.placeholder = Tt(TXT.editorPh);
+    var ru = gate.querySelector('#cagRevUser'), rp = gate.querySelector('#cagRevPass');
+    if(ru){ ru.placeholder = Tt(TXT.revUser); rp.placeholder = Tt(TXT.revPass); }
+    var rev = activeTab === 'reviewer', ra = gate.querySelector('#cagRevAcc'), cw = editorInput && editorInput.closest('.cag-pw-wrap');
+    if(ra) ra.hidden = !rev;
+    if(cw) cw.style.display = rev ? 'none' : '';
   }
 
   function lockedNow(){ return Date.now() < lockUntil; }
@@ -1449,7 +1476,28 @@
       }).catch(function(){ return false; });
     } catch(e){ return Promise.resolve(false); }
   }
+  function tryReviewer(){
+    var ru = gate.querySelector('#cagRevUser'), rp = gate.querySelector('#cagRevPass');
+    var u = (ru.value || '').trim(), pw = (rp.value || '').trim();
+    if(!u || !pw){ showErr(errEditor, Tt(TXT.errEmpty)); return; }
+    if(!window.__SPZ_ACC){ showErr(errEditor, Tt(TXT.accBad)); return; }
+    btnEditor.disabled = true; clearErr(errEditor);
+    window.__SPZ_ACC.login(u, pw).then(function(r){
+      btnEditor.disabled = false;
+      if(!r || !r.ok){
+        showErr(errEditor, Tt(r && r.error === 'locked' ? TXT.accLocked : r && r.error === 'disabled' ? TXT.accOff : r && r.error === 'expired' ? TXT.accExp : r && r.error === 'no_site' ? TXT.accNoSite : TXT.accBad));
+        return;
+      }
+      var st0 = window.__SPZ_ACC.state();
+      if(!st0 || st0.role !== 'reviewer'){ window.__SPZ_ACC.logout(); showErr(errEditor, Tt(TXT.revNotRev)); return; }
+      ru.value = ''; rp.value = '';
+      /* part-74 apply() has already set spz.role = reviewer and opened the editor tier */
+      if(pendingRoute) return;
+      location.hash = '#/home';
+    });
+  }
   function tryEditor(){
+    if(activeTab === 'reviewer'){ tryReviewer(); return; }
     if(lockedNow()){ showErr(errEditor, Tt(TXT.errLock) + Math.ceil((lockUntil - Date.now()) / 1000) + 's'); return; }
     var pw = editorInput.value.trim();
     if(!pw){ showErr(errEditor, Tt(TXT.errEmpty)); return; }
@@ -1460,7 +1508,7 @@
       clearErr(errEditor);
       editorInput.value = '';
       try { sessionStorage.setItem(EDITOR_CODE_KEY, pw); } catch(e){}
-      var asRev = activeTab === 'reviewer';
+      var asRev = false;   /* 2026-12-02: the code only opens Editor; reviewers use their own account */
       try { if(asRev) sessionStorage.setItem('spz.role', 'reviewer'); else sessionStorage.removeItem('spz.role'); } catch(e){}
       finishUnlock('editor');
       /* a pending locked page (from the lock pop-up) wins; otherwise Editor lands on the Asset Analysis Log
@@ -1528,7 +1576,7 @@
   }
   /* an Editor-role account becomes an Editor here once part-74 has verified it with the Worker */
   window.__spzAccEditor = function(){
-    try { var st = window.__SPZ_ACC && window.__SPZ_ACC.state(); if(st && st.status === 'linked' && st.role === 'editor' && currentTier !== 'full') finishUnlock('editor'); } catch(e){}
+    try { var st = window.__SPZ_ACC && window.__SPZ_ACC.state(); if(st && st.status === 'linked' && (st.role === 'editor' || st.role === 'reviewer') && currentTier !== 'full') finishUnlock('editor'); } catch(e){}
   };
   function lineIsLinkedNow(){
     try { return !!(window.__SPZ_LINE && window.__SPZ_LINE.state && window.__SPZ_LINE.state().status === 'linked'); }
@@ -1548,9 +1596,33 @@
     try { return !!(window.__SPZ_GOOGLE && window.__SPZ_GOOGLE.state && window.__SPZ_GOOGLE.state().status === 'linked'); }
     catch(e){ return false; }
   }
+  /* 2026-12-02 (user request): three things are switched on per account in Connected Users —
+     Market Brain, the exam room + Elliott classroom, and Print Report. Admin: always. Editor code: always.
+     Editor / reviewer accounts: on unless switched off. Member accounts: off unless switched on. */
+  var PERM_OF = { brain:'brain', exams:'exams', elliott:'exams', printreport:'print' };
+  function accStNow(){ try { var a = window.__SPZ_ACC && window.__SPZ_ACC.state(); return a && a.status === 'linked' ? a : null; } catch(e){ return null; } }
+  function canPerm(p){
+    if(currentTier === 'full') return true;
+    var a = accStNow(), pm = (a && a.perms) || {};
+    if(a && (a.role === 'editor' || a.role === 'reviewer')) return pm[p] !== false;
+    if(currentTier === 'editor') return true;
+    if(a) return pm[p] === true;
+    return false;
+  }
+  window.__SPZ_CAN = canPerm;
+  /* the key other modules send to the Worker: admin key, else the Editor code / account key */
+  window.__SPZ_READKEY = function(){
+    try {
+      var k = sessionStorage.getItem('spz_admin_users_key') || '';
+      if(!k && currentTier === 'editor') k = sessionStorage.getItem(EDITOR_CODE_KEY) || '';
+      if(!k){ var t = window.__SPZ_ACC && window.__SPZ_ACC.token && window.__SPZ_ACC.token(); if(t) k = 'acc.' + t; }
+      return k;
+    } catch(e){ return ''; }
+  };
   function isLockedRoute(id){
     if(LOCKED_ROUTES.indexOf(id) === -1) return false;
     if(currentTier === 'full') return false;
+    if(PERM_OF[id]) return !canPerm(PERM_OF[id]);
     if(currentTier === 'editor') return EDITOR_ROUTES.indexOf(id) === -1;
     /* Round AA (#264): the old `currentTier === 'member'` branch that used
        to sit here is gone -- it trusted the exact same unsigned

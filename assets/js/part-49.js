@@ -339,6 +339,7 @@
     try {
       var k = sessionStorage.getItem(ADMIN_KEY_STORAGE) || '';
       if(!k && window.__SPZ_TIER && window.__SPZ_TIER() === 'editor') k = sessionStorage.getItem('spz_editor_code') || '';
+      if(!k && window.__SPZ_READKEY) k = window.__SPZ_READKEY();
       return k;
     } catch(e){ return ''; }
   }
@@ -3183,7 +3184,7 @@
     // can render. She already unlocks this same key once per session for
     // the other admin tools, so in practice this rarely shows once she's
     // used any one of them.
-    if(window.__SPZ_TIER && window.__SPZ_TIER() !== 'full' && window.__SPZ_TIER() !== 'editor'){
+    if(typeof window.__SPZ_CAN === 'function' ? !window.__SPZ_CAN('print') : (window.__SPZ_TIER && window.__SPZ_TIER() !== 'full' && window.__SPZ_TIER() !== 'editor')){   /* 2026-12-02: per-account switch */
       host.innerHTML = '<div class="qrp-locked">' + esc(T(UI.adminOnly)) + '</div>';
       return;
     }

@@ -70,7 +70,7 @@
     encL:I('Enclosure page (page 2)', 'หน้าสิ่งที่ส่งมาด้วย (หน้า 2)'),
     oGuide:I('Add page 2: how to open the website and the Market Brain', 'เพิ่มหน้า 2: คู่มือการเข้าใช้งานเว็บไซต์และสมองตลาด'),
     oAcc:I('Include a sign-in box on page 2', 'ใส่กล่องข้อมูลเข้าระบบในหน้า 2'),
-    accUser:I('User name (optional)', 'ชื่อผู้ใช้ (ถ้ามี)'), accCode:I('Sign-in code — not saved, type it each time (empty = a line to write by hand)', 'รหัสเข้าระบบ — ไม่บันทึก ต้องพิมพ์ใหม่ทุกครั้ง (เว้นว่าง = เว้นเส้นให้เขียนด้วยมือ)'),
+    accUser:I('Reviewer username', 'ชื่อผู้ใช้ผู้ประเมิน'), accCode:I('Password — not saved, filled or typed each time (empty = a line to write by hand)', 'รหัสผ่าน — ไม่บันทึก ดึงหรือพิมพ์ใหม่ทุกครั้ง (เว้นว่าง = มีเส้นให้เขียนเอง)'),
     accWarn:I('Page 2 is never part of the story picture, so the code never goes on a story.', 'หน้า 2 ไม่อยู่ในรูปสตอรี่ รหัสจึงไม่หลุดไปในสตอรี่'),
     /* 2026-11-23: blanks with choices, more layouts */
     slotL:I('Fill in the blanks', 'เติมช่องว่าง'), slotHint:I('Tap an example to put it in the text, or type your own — the text below changes by itself.', 'กดเลือกตัวอย่างเพื่อใส่ลงในเนื้อความ หรือพิมพ์เอง ข้อความด้านล่างจะเปลี่ยนให้อัตโนมัติ'),
@@ -753,7 +753,13 @@
     return a || '........................................';
   }
   function toSub(){ return [String(D.toPos || '').trim(), String(D.toOrg || '').trim()].filter(Boolean).join(L() === 'th' ? ' ' : ', '); }
-  var ACC_CODE = ''; /* sign-in code to print — memory only, never saved */
+  var ACC_CODE = ''; /* sign-in password to print — memory only, never saved */
+  /* 2026-12-02: fill the box from a reviewer account (part-74 picker, admin only) */
+  if(window.__SPZ_ACCPICK) window.__SPZ_ACCPICK.on('letter', function(u, pw){
+    var eu = document.querySelector('[data-lt="accUser"]'), ec = document.querySelector('[data-lt-code]');
+    if(eu){ eu.value = u; eu.dispatchEvent(new Event('input', { bubbles:true })); } else { D.accUser = u; save(); }
+    ACC_CODE = pw; if(ec){ ec.value = pw; ec.dispatchEvent(new Event('input', { bubbles:true })); }
+  });
   function dateStr(){ var own = String(D.date || '').trim(); if(own) return own; var d = new Date(), l = L(); return l === 'th' ? d.getDate() + ' ' + MTH.th[d.getMonth()] + ' ' + (d.getFullYear() + 543) : d.getDate() + ' ' + MTH.en[d.getMonth()] + ' ' + d.getFullYear(); }
   /* the analyst credential (part-70 window.__SPZ_CRED) — shown under the signature only when it is ticked */
   function credHTML(){ var C = window.__SPZ_CRED; return C && C.on() ? '<div class="lt-cred">' + C.docHTML(L()) + '</div>' : ''; }
@@ -876,7 +882,7 @@
       chk('qr', TX.oQr) +
       (f === 'letter' || f === 'memo' ? '<label class="pr-ev-in"><span>' + esc(T(TX.oUrgent)) + '</span><select data-lt="urgent">' + TX.urg.map(function(o, i){ return '<option value="' + i + '"' + (+D.urgent === i ? ' selected' : '') + '>' + esc(T(o)) + '</option>'; }).join('') + '</select></label>' : '');
     if(f === 'letter') h += H(TX.encL) + chk('guide', TX.oGuide) + (D.guide ? chk('acc', TX.oAcc) +
-      (D.acc ? '<div class="pr-ev-grid2">' + inp('accUser', TX.accUser, D.accUser) + '<label class="pr-ev-in"><span>' + esc(T(TX.accCode)) + '</span><input type="text" data-lt-code="1" value="' + esc(ACC_CODE) + '" autocomplete="off" spellcheck="false"></label></div><div class="pr-hint">' + esc(T(TX.accWarn)) + '</div>' : '') : '');
+      (D.acc ? (window.__SPZ_ACCPICK ? window.__SPZ_ACCPICK.html('letter') : '') + '<div class="pr-ev-grid2">' + inp('accUser', TX.accUser, D.accUser) + '<label class="pr-ev-in"><span>' + esc(T(TX.accCode)) + '</span><input type="text" data-lt-code="1" value="' + esc(ACC_CODE) + '" autocomplete="off" spellcheck="false"></label></div><div class="pr-hint">' + esc(T(TX.accWarn)) + '</div>' : '') : '');
     h += H(TX.saveL) + '<div class="pr-lt-save">' +
       '<button type="button" class="pr-lt-png" data-lt-png="a4"><i></i>' + esc(T(TX.pngA4)) + '</button>' +
       '<button type="button" class="pr-lt-png story" data-lt-png="story"><i></i>' + esc(T(TX.pngStory)) + '</button></div>' +
@@ -1072,7 +1078,7 @@
     var steps = [
       I('Open <b>' + SITE_SHOW + '</b> (or scan the QR code). A computer screen shows everything best.', 'เปิดเว็บไซต์ <b>' + SITE_SHOW + '</b> (หรือสแกนคิวอาร์โค้ด) แนะนำให้ใช้คอมพิวเตอร์ จะเห็นข้อมูลครบที่สุด'),
       I('Press <b>Sign in</b> at the bottom right of the screen.', 'กดปุ่ม <b>เข้าสู่ระบบ</b> ที่มุมขวาล่างของหน้าจอ'),
-      I('Choose the <b>Reviewer</b> tab and type the code from the box below.', 'เลือกแท็บ <b>ผู้ประเมิน</b> แล้วใส่รหัสจากกล่องข้อมูลเข้าระบบด้านล่าง'),
+      I('Choose the <b>Reviewer</b> tab and type the username and password from the box below.', 'เลือกแท็บ <b>ผู้ประเมิน</b> แล้วกรอกชื่อผู้ใช้และรหัสผ่านจากกล่องข้อมูลเข้าระบบด้านล่าง'),
       I('Press the menu button (☰) in the top bar → <b>Executive suite</b> → the <b>Market Brain</b> card.', 'กดปุ่มเมนู (☰) บนแถบด้านบน → ส่วน <b>พื้นที่ผู้บริหาร</b> → การ์ด <b>สมองตลาด</b>'),
       I('The tabs across the top of the Market Brain hold each part. The <b>Print / PDF</b> tab saves any part as a document.', 'แท็บด้านบนของสมองตลาดคือแต่ละส่วนของเนื้อหา แท็บ <b>พิมพ์ / PDF</b> บันทึกส่วนใดก็ได้เป็นเอกสาร')
     ];
@@ -1092,9 +1098,9 @@
       h += '<h4 class="lt-h4">' + esc(T({ en:'2. Sign-in details (confidential — for the addressee only)', th:'2. ข้อมูลเข้าระบบ (เป็นความลับ เฉพาะผู้รับหนังสือ)' })) + '</h4><table class="lt-acc">' +
         '<tr><th>' + esc(T({ en:'Website', th:'เว็บไซต์' })) + '</th><td>' + esc(SITE_SHOW) + '</td></tr>' +
         '<tr><th>' + esc(T({ en:'Sign-in tab', th:'แท็บที่เลือก' })) + '</th><td>' + esc(T({ en:'Reviewer', th:'ผู้ประเมิน' })) + '</td></tr>' +
-        '<tr><th>' + esc(T({ en:'User name', th:'ชื่อผู้ใช้' })) + '</th><td>' + (user ? esc(user) : esc(T({ en:'— not needed —', th:'— ไม่ต้องใช้ —' }))) + '</td></tr>' +
-        '<tr><th>' + esc(T({ en:'Code', th:'รหัสเข้าระบบ' })) + '</th><td class="cd">' + (code ? esc(code) : line) + '</td></tr></table>' +
-        '<p class="lt-note">' + esc(T({ en:'Please do not pass the code on. It can be changed after the review.', th:'โปรดอย่าส่งต่อรหัสนี้ให้ผู้อื่น และสามารถเปลี่ยนรหัสได้หลังการตรวจเสร็จสิ้น' })) + '</p>';
+        '<tr><th>' + esc(T({ en:'Username', th:'ชื่อผู้ใช้' })) + '</th><td class="cd">' + (user ? esc(user) : line) + '</td></tr>' +
+        '<tr><th>' + esc(T({ en:'Password', th:'รหัสผ่าน' })) + '</th><td class="cd">' + (code ? esc(code) : line) + '</td></tr></table>' +
+        '<p class="lt-note">' + esc(T({ en:'Please do not pass these details on. The password can be changed after the review.', th:'โปรดอย่าส่งต่อรหัสนี้ให้ผู้อื่น และสามารถเปลี่ยนรหัสได้หลังการตรวจเสร็จสิ้น' })) + '</p>';
     }
     h += '<h4 class="lt-h4">' + esc(T(D.acc ? { en:'3. Parts to review in the Market Brain', th:'3. ส่วนที่ขอให้ตรวจในสมองตลาด' } : { en:'2. Parts to review in the Market Brain', th:'2. ส่วนที่ขอให้ตรวจในสมองตลาด' })) + '</h4>' +
       '<table class="lt-parts"><thead><tr><th>' + esc(T({ en:'Tab', th:'แท็บ' })) + '</th><th>' + esc(T({ en:'What is inside', th:'เนื้อหา' })) + '</th><th>' + esc(T({ en:'Please check', th:'ประเด็นที่ขอให้ตรวจ' })) + '</th></tr></thead><tbody>' +

@@ -43,8 +43,9 @@
     devShow:I('Print the developer name', 'พิมพ์ชื่อผู้พัฒนา'),
     revL:I('Reviewer name (leave blank to write by hand)', 'ชื่อผู้ประเมิน (เว้นว่างไว้ให้เขียนเองได้)'),
     revPosL:I('Position', 'ตำแหน่ง'), revOrgL:I('Organisation', 'หน่วยงาน'),
-    codeL:I('Sign-in code to print (optional, never saved)', 'รหัสเข้าใช้งานที่จะพิมพ์ลงเอกสาร (ไม่บังคับ · ไม่บันทึกไว้)'),
-    codeHint:I('Reviewers sign in with the same code as Editor. Leave it blank to write it on the paper yourself.', 'ผู้ประเมินใช้รหัสเดียวกับ Editor ถ้าเว้นว่าง เอกสารจะมีกรอบว่างให้เขียนรหัสด้วยมือ'),
+    codeL:I('Reviewer sign-in to print (optional, never saved)', 'ข้อมูลเข้าระบบผู้ประเมินที่จะพิมพ์ลงเอกสาร (ไม่บังคับ · ไม่บันทึกไว้)'),
+    userL:I('Username', 'ชื่อผู้ใช้'), passL:I('Password', 'รหัสผ่าน'),
+    codeHint:I('Pick or make a reviewer account above (admin only), or type it in. Leave it blank to write it on the paper yourself.', 'เลือกหรือสร้างบัญชีผู้ประเมินด้านบน (เฉพาะแอดมิน) หรือพิมพ์เอง ถ้าเว้นว่าง เอกสารจะมีกรอบว่างให้เขียนเอง'),
     optsL:I('Include in the form', 'ส่วนประกอบในเอกสาร'),
     oGuide:I('How to open the site and reach each part', 'วิธีเข้าใช้งานเว็บไซต์และวิธีเข้าแต่ละส่วน'),
     oLog:I('Short issue log (tick boxes, little writing)', 'ตารางจุดที่ควรแก้ไขแบบสั้น (ติ๊กเป็นหลัก เขียนน้อย)'),
@@ -77,12 +78,12 @@
     steps:[
       I('Open the address above in any web browser, or scan the QR code with your phone camera.', 'เปิดที่อยู่เว็บไซต์ด้านบนด้วยเบราว์เซอร์ใดก็ได้ หรือสแกน QR ด้วยกล้องโทรศัพท์'),
       I('Read the terms of use that appear first, then press accept.', 'อ่านข้อตกลงการใช้งานที่แสดงขึ้นก่อน แล้วกดยอมรับ'),
-      I('The sign-in window opens by itself (if not, press the round person button at the bottom right). Choose the “Reviewer” tab and type the code from the box below.', 'หน้าต่างเข้าสู่ระบบจะเปิดขึ้นเอง (ถ้าไม่ขึ้น กดปุ่มวงกลมรูปคนที่มุมขวาล่าง) เลือกแท็บ “ผู้ประเมิน” แล้วกรอกรหัสในกรอบด้านล่าง'),
+      I('The sign-in window opens by itself (if not, press the round person button at the bottom right). Choose the “Reviewer” tab and type the username and password from the box below.', 'หน้าต่างเข้าสู่ระบบจะเปิดขึ้นเอง (ถ้าไม่ขึ้น ให้กดปุ่มรูปคนกลม ๆ มุมขวาล่าง) เลือกแท็บ “ผู้ประเมิน” แล้วกรอกชื่อผู้ใช้และรหัสผ่านจากกล่องด้านล่าง'),
       I('When it works, a gold “Reviewer mode” badge appears at the bottom left — every page is now open to you, read-only.', 'เมื่อเข้าสำเร็จ จะมีป้าย “โหมดผู้ประเมิน” สีทองที่มุมซ้ายล่าง ท่านเปิดดูได้ทุกหน้า (อ่านอย่างเดียว)')
     ],
     tips:I('Tips: “EN / TH” at the top right switches language · “Search” (or the / key) finds any page · the sun / moon button switches light and dark.',
            'เคล็ดลับ: ปุ่ม “EN / TH” มุมขวาบนใช้สลับภาษา · ปุ่ม “ค้นหา” (หรือกดปุ่ม /) ใช้หาหน้าได้ทันที · ปุ่มพระอาทิตย์ / พระจันทร์ใช้สลับโหมดสว่าง–มืด'),
-    codeBoxL:I('Sign-in code', 'รหัสเข้าใช้งาน'),
+    codeBoxL:I('Sign-in code', 'รหัสเข้าใช้งาน'), boxUser:I('Username', 'ชื่อผู้ใช้'), boxPass:I('Password', 'รหัสผ่าน'),
     codeBoxN:I('Reviewer tab', 'แท็บ “ผู้ประเมิน”'),
     scopeH:I('Parts we kindly ask you to review — and how to reach them', 'ส่วนที่ขอความอนุเคราะห์ให้ประเมิน และวิธีเข้าแต่ละส่วน'),
     colPart:I('Part of the site', 'ส่วนของเว็บไซต์'), colHow:I('How to get there', 'วิธีเข้า'),
@@ -194,7 +195,12 @@
     ['admin', I('Admin system (board, reports)', 'ระบบผู้ดูแล (บอร์ดบริหาร พิมพ์รายงาน)'), I('Shown by the developer (needs admin rights)', 'ผู้พัฒนาเป็นผู้สาธิตให้ชม (ต้องใช้สิทธิ์ผู้ดูแลระบบ)')]
   ];
   var LS = 'spz.review.form.v2';
-  var CODE = '';   /* sign-in code to print -- memory only, never saved */
+  var CODE = '';   /* sign-in password to print -- memory only, never saved */
+  var USER = '';   /* 2026-12-02: reviewers have their own account (username + password) */
+  if(window.__SPZ_ACCPICK) window.__SPZ_ACCPICK.on('review', function(u, pw){
+    USER = u; CODE = pw;
+    ['__user', '__code'].forEach(function(k){ var e = document.querySelector('[data-rv="' + k + '"]'); if(e){ e.value = k === '__user' ? u : pw; e.dispatchEvent(new Event('input', { bubbles:true })); } });
+  });
 
   function blank(){
     return { set:'full', scope:{ home:1, learn:1, ew:1, market:1, tools:1 }, scopeOther:'', extra:'', note:'', focus:'',
@@ -229,7 +235,8 @@
     h += '<div class="pr-ev-h2">' + esc(T(TX.scopeL)) + '</div><div class="pr-rv-scope">' + SCOPE.map(function(s){ return chk('sc_' + s[0], s[1], D.scope && D.scope[s[0]]); }).join('') + '</div>';
     h += area('scopeOther', TX.scopeOther, null, 2);
     h += area('focus', TX.focusL, null, 2) + area('note', TX.noteL, null, 2);
-    h += '<div class="pr-ev-h2">' + esc(T(TX.codeL)) + '</div>' + inp('__code', TX.codeL, '', CODE) + '<div class="pr-hint" style="margin:-4px 0 8px;">' + esc(T(TX.codeHint)) + '</div>';
+    h += '<div class="pr-ev-h2">' + esc(T(TX.codeL)) + '</div>' + (window.__SPZ_ACCPICK ? window.__SPZ_ACCPICK.html('review') : '') +
+      '<div class="pr-ev-grid2">' + inp('__user', TX.userL, 'SPZ-XXXXX', USER) + inp('__code', TX.passL, '', CODE) + '</div><div class="pr-hint" style="margin:-4px 0 8px;">' + esc(T(TX.codeHint)) + '</div>';
     h += '<div class="pr-ev-h2">' + esc(T(TX.titleL)) + ' · ' + esc(T(TX.devL)) + '</div>' + inp('title', TX.titleL) + inp('dev', TX.devL, devName()) + chk('devShow', TX.devShow, D.devShow);
     h += '<div class="pr-ev-h2">' + esc(T(TX.signRev)) + '</div>' + inp('rev', TX.revL) + '<div class="pr-ev-grid2">' + inp('revPos', TX.revPosL) + inp('revOrg', TX.revOrgL) + '</div>';
     h += '<div class="pr-ev-h2">' + esc(T(TX.optsL)) + '</div>' + chk('guide', TX.oGuide, D.guide) + chk('terms', TX.oTerms, D.terms) + chk('log', TX.oLog, D.log) + chk('qr', TX.oQr, D.qr) + chk('devSign', TX.oDevSign, D.devSign);
@@ -240,6 +247,7 @@
     if(!t || !t.getAttribute) return false;
     var k = t.getAttribute('data-rv');
     if(k === '__code'){ CODE = t.value; return true; }
+    if(k === '__user'){ USER = t.value; return true; }
     if(k){ D[k] = t.value; save(); return true; }
     var c = t.getAttribute('data-rv-ck');
     if(c){
@@ -295,7 +303,7 @@
     /* part: guide (how to open + where things are) */
     if(D.guide){
       h += sec('guide') + '<div class="rv-guide"><ol class="rv-steps">' + TX.steps.map(function(x, i){ return '<li><span class="n">' + (i + 1) + '</span><span>' + esc(T(x)) + '</span></li>'; }).join('') + '</ol>' +
-        '<div class="rv-code"><span>' + esc(T(TX.codeBoxL)) + '</span><div class="b">' + (CODE ? esc(CODE) : '') + '</div><em>' + esc(T(TX.codeBoxN)) + '</em></div></div>';
+        '<div class="rv-code rv-code2"><span>' + esc(T(TX.boxUser)) + '</span><div class="b">' + (USER ? esc(USER) : '') + '</div><span>' + esc(T(TX.boxPass)) + '</span><div class="b">' + (CODE ? esc(CODE) : '') + '</div><em>' + esc(T(TX.codeBoxN)) + '</em></div></div>';
       h += '<div class="rv-tips">' + esc(T(TX.tips)) + '</div>';
       if(scope.length) h += '<div class="rv-sub">' + esc(T(TX.scopeH)) + '</div><table class="rv-scope"><thead><tr><th class="no">' + esc(T(TX.colNo)) + '</th><th style="width:38%">' + esc(T(TX.colPart)) + '</th><th>' + esc(T(TX.colHow)) + '</th></tr></thead><tbody>' +
         scope.map(function(s, i){ return '<tr><td class="no">' + (i + 1) + '</td><td><b>' + esc(s[0]) + '</b></td><td>' + esc(s[1]) + '</td></tr>'; }).join('') + '</tbody></table>';

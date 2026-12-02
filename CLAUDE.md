@@ -650,3 +650,29 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   ready PDF `assets/docs/IC_Plain_Cram_A4.pdf` is rendered by Playwright from `window.__SPZ_IC60.cramDoc()` — regenerate it after editing `CRAM`.
 - 2026-11-29 (late): IC page has ONE plan — section 00's 14-day card became the 60-day plan card (`#stPlan60`, filled by p60 `paintMenu`);
   plan days open with a numbered "วันนี้ทำ N อย่าง" list (`.p60-today`), exam-part chip (`PART_Q`), numbered reading parts; day 1 = sec01 + `introHTML`.
+
+## Added 2026-12-02 — accounts: reviewers, per-account switches, look-up passwords
+
+- **Reviewer = an account now.** Admin makes reviewer accounts (role `reviewer`, Worker `ACC_ROLES`) in Connected Users; the
+  Reviewer tab of the TERMINAL gate (part-46 `tryReviewer`, fields `#cagRevUser/#cagRevPass`) and of the Chart gate signs in with
+  username + password. The old shared reviewer code (= Editor code) no longer works in that tab; the Editor tab is unchanged.
+  A reviewer account opens the editor tier + sessionStorage `spz.role = reviewer` (part-74 `apply`). Chart login returns `as`.
+- **Roles in Connected Users (part-74):** Member · Student (one type; old `student` accounts show as members), Reviewer, Editor.
+  Per-account switches `perms {brain, exams, print}` (Worker `accPerms`: editor / reviewer on unless off, member off unless on).
+  Site side: `window.__SPZ_CAN(perm)` and `window.__SPZ_READKEY()` in part-46; `PERM_OF` = brain→brain, exams + elliott→exams,
+  printreport→print in `isLockedRoute`; part-82 (Brain), part-65 (classroom), part-86 (exam room), part-49 (Print Report) use them.
+  Worker: `isEditorAccountKey(request, env, perm)`, brain code key = 'brain', classroom content = 'exams', print-report analysis =
+  'print'. A switched-off item still shows (lock badge `.cag-perm-off` in the panel; lock veil on menu links).
+  Member accounts now also see the admin panel with only Market Brain / exam room / Print Report. Connected Users stays admin-only
+  (its panel tile has a soft moving edge). Editor / reviewer / member printing = drafts (print guard, unchanged).
+- **Passwords can be looked up:** create / reset seal the password (AES-GCM, key HMAC(BRAIN_CODE_KEY, "spacez-accpw-v1"), `a.pwEnc`);
+  `POST /api/admin/accounts/reveal` (admin key). Eye button in the account detail; older accounts need one reset first.
+- **Connected Users layout:** page up to 1680px wide, three columns (create + grouped list · account detail · account types card
+  `typesHTML`); groups by role with counts; "my note" (admin-only, `note`) shown under each name; every change asks first
+  (`confirmBox` / `ask`), delete asks twice.
+- **Report forms:** `window.__SPZ_ACCPICK` (part-74) = pick a reviewer account (its kept password is filled) or make a new one; used
+  in the reviewer form (part-95, now username + password box) and the official letter page 2 (part-98). `window.__SPZ_ACCADM` =
+  ready / list / create / reset / reveal.
+- TERMINAL gate: the reviewer tab no longer shows a gold frame while another tab is chosen (end of part-30.css).
+- The Worker must be pasted into Cloudflare again (backup `line-qr-worker.before-2026-12-02.js`). Chart sw 4.1.1 (gate only).
+
