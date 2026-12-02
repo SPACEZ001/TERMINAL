@@ -144,7 +144,9 @@
     copyHeadRev:{ en:'Sign in at the Reviewer tab', th:'เข้าที่แท็บ "ผู้ประเมิน"' },
     perms:{ en:'What this account may open', th:'สิทธิ์ที่เปิดให้บัญชีนี้' },
     pBrain:{ en:'Market Brain', th:'สมองตลาด' }, pBrainD:{ en:'#/brain · the quant board', th:'Market Brain · กระดานวิเคราะห์' },
-    pExams:{ en:'Exam room · classroom', th:'ห้องสอบ · ห้องเรียน' }, pExamsD:{ en:'Mock exams + Elliott classroom', th:'ข้อสอบจำลอง + ห้องเรียนคลื่นเอลเลียต' },
+    pExams:{ en:'Exam room', th:'ห้องสอบ' }, pExamsD:{ en:'CEWA International + IC mock exams', th:'ข้อสอบจำลอง CEWA International + IC' },
+    pEw:{ en:'Elliott Wave classroom', th:'ห้องเรียนคลื่นเอลเลียต' }, pEwD:{ en:'Advanced · the Elliott lessons', th:'ขั้นสูง · บทเรียน Elliott Wave' },
+    pAw:{ en:'Auto wave count', th:'นับคลื่นอัตโนมัติ' }, pAwD:{ en:'Advanced · counts real charts', th:'ขั้นสูง · นับคลื่นบนกราฟจริง' },
     pPrint:{ en:'Print reports', th:'พิมพ์รายงาน · เอกสาร' }, pPrintD:{ en:'Every report kind · printed as a draft', th:'ทุกแบบ · พิมพ์ออกเป็นฉบับร่าง' },
     permHint:{ en:'Switched off = the button is still shown, with a lock.', th:'ปิดไว้ = ยังเห็นปุ่ม แต่มีกุญแจล็อก เข้าไม่ได้' },
     gAll:{ en:'All', th:'ทั้งหมด' }, gNone:{ en:'No accounts in this group yet.', th:'ยังไม่มีบัญชีในกลุ่มนี้' },
@@ -166,7 +168,7 @@
     cCreate:{ en:'Create {n} account(s) of type "{r}"?', th:'สร้างบัญชีประเภท "{r}" จำนวน {n} บัญชี ใช่ไหมคะ' },
     tH:{ en:'Account types', th:'ประเภทบัญชี' }, tS:{ en:'Who signs in where, what each can open', th:'ใครเข้าทางไหน เปิดอะไรได้บ้าง' },
     tAdmin:{ en:'Admin', th:'แอดมิน' }, tAdminD:{ en:'You. Everything, including this page and real (non-draft) documents.', th:'คุณเอง · เข้าได้ทุกหน้า รวมหน้านี้ และพิมพ์เอกสารฉบับจริง' },
-    tMemberD:{ en:'Member pages. Market Brain, exam room / classroom and printing only when switched on.', th:'หน้าสมาชิก · สมองตลาด ห้องสอบ/ห้องเรียน และพิมพ์รายงาน เปิดได้ทีละบัญชี' },
+    tMemberD:{ en:'Member pages. Market Brain, exam room, Elliott classroom, auto wave count and printing only when switched on (all off at first).', th:'หน้าสมาชิก · สมองตลาด ห้องสอบ ห้องเรียนคลื่นเอลเลียต นับคลื่นอัตโนมัติ และพิมพ์รายงาน เปิดได้ทีละบัญชี (ตอนสร้างปิดไว้ทั้งหมด)' },
     tRevD:{ en:'Reviewer tab. Reads like an Editor; documents print as drafts.', th:'แท็บผู้ประเมิน · อ่านได้แบบ Editor · เอกสารพิมพ์เป็นฉบับร่าง' },
     tEdD:{ en:'Editor tab (code) or Member tab (account). Read-only tools; drafts only.', th:'แท็บ Editor (รหัส) หรือแท็บสมาชิก (บัญชี) · อ่านอย่างเดียว · พิมพ์เป็นฉบับร่าง' },
     tLineD:{ en:'LINE / Telegram visitors: member pages; the Chart is a trial until 15 Dec 2026. Listed below.', th:'LINE / Telegram: หน้าสมาชิก · Chart ทดลองถึง 15 ธ.ค. 2569 · รายชื่ออยู่ด้านล่าง' },
@@ -193,9 +195,9 @@
   function ask(o, v, danger){ return confirmBox(fill(o, v), danger); }
   var ROLES = ['member', 'reviewer', 'editor'];
   function roleKey(r){ return r === 'student' ? 'member' : (ROLES.indexOf(r) === -1 ? 'member' : r); }
-  var PDEF = { member:{ brain:false, exams:false, print:false }, reviewer:{ brain:true, exams:true, print:true }, editor:{ brain:true, exams:true, print:true } };
-  function pdef(r){ var d = PDEF[roleKey(r)]; return { brain:d.brain, exams:d.exams, print:d.print }; }
-  function permOf(a){ var d = pdef(a && a.role), p = (a && a.perms) || {}; ['brain','exams','print'].forEach(function(k){ if(typeof p[k] === 'boolean') d[k] = p[k]; }); return d; }
+  var PKEYS = ['brain', 'exams', 'elliott', 'autowave', 'print'];
+  function pdef(r){ var on = roleKey(r) !== 'member', d = {}; PKEYS.forEach(function(k){ d[k] = on; }); return d; }   /* staff: all on · member: all off */
+  function permOf(a){ var d = pdef(a && a.role), p = (a && a.perms) || {}; PKEYS.forEach(function(k){ if(typeof p[k] === 'boolean') d[k] = p[k]; }); return d; }
   var DAY = 86400000;
   function endOfDay(str){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str || ''); if(!m) return 0; return new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59).getTime(); }
   function ymd(ms){ var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -205,15 +207,17 @@
   function siteOf(a){ var s = (a && a.sites) || {}; return { terminal: s.terminal !== false, chart: s.chart !== false }; }
   var PIC = {
     brain:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5a3 3 0 0 0-3 3v.2A3 3 0 0 0 4 10.5a3 3 0 0 0 1 2.2A3 3 0 0 0 6.5 18 3 3 0 0 0 12 19V5.5a2.5 2.5 0 0 0-3-1z"/><path d="M15 4.5a3 3 0 0 1 3 3v.2a3 3 0 0 1 2 2.8 3 3 0 0 1-1 2.2A3 3 0 0 1 17.5 18 3 3 0 0 1 12 19"/></svg>',
-    exams:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 9.5L12 4.5 2 9.5l10 5 10-5z"/><path d="M6 11.5v5c3.5 2.4 8.5 2.4 12 0v-5"/></svg>',
+    exams:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 01-10 0V4z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>',
+    elliott:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 9.5L12 4.5 2 9.5l10 5 10-5z"/><path d="M6 11.5v5c3.5 2.4 8.5 2.4 12 0v-5"/></svg>',
+    autowave:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19 7 11 11 14 15 6 18 10 22 5"/><circle cx="7" cy="11" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.3" fill="currentColor" stroke="none"/></svg>',
     print:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9V3.5h11V9"/><path d="M5.5 17.5h-2a1 1 0 01-1-1v-6a1 1 0 011-1h17a1 1 0 011 1v6a1 1 0 01-1 1h-2"/><path d="M6.5 14h11v6.5h-11z"/></svg>'
   };
   function permChips(cur, attr){
-    return '<div class="acc-sites acc-perms">' + [['brain', A.pBrain, A.pBrainD], ['exams', A.pExams, A.pExamsD], ['print', A.pPrint, A.pPrintD]].map(function(x){
+    return '<div class="acc-sites acc-perms">' + [['brain', A.pBrain, A.pBrainD], ['exams', A.pExams, A.pExamsD], ['elliott', A.pEw, A.pEwD], ['autowave', A.pAw, A.pAwD], ['print', A.pPrint, A.pPrintD]].map(function(x){
       return '<button type="button" class="acc-site acc-perm' + (cur[x[0]] ? ' on' : '') + '" ' + attr + '="' + x[0] + '"><i>' + PIC[x[0]] + '</i><b>' + esc(T(x[1])) + '</b><span>' + esc(T(x[2])) + '</span><em class="acc-tick"></em></button>';
     }).join('') + '</div><div class="acc-hint acc-exphint">' + esc(T(A.permHint)) + '</div>';
   }
-  function permTag(a){ var p = permOf(a); return (p.brain ? '<em class="acc-tag p">' + esc(T(A.pBrain)) + '</em>' : '') + (p.exams ? '<em class="acc-tag p">' + esc(T(A.pExams)) + '</em>' : '') + (p.print ? '<em class="acc-tag p">' + esc(T(A.pPrint)) + '</em>' : ''); }
+  function permTag(a){ var p = permOf(a), L0 = { brain:A.pBrain, exams:A.pExams, elliott:A.pEw, autowave:A.pAw, print:A.pPrint }; return PKEYS.map(function(k){ return p[k] ? '<em class="acc-tag p">' + esc(T(L0[k])) + '</em>' : ''; }).join(''); }
   var IC = {
     t:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9l3 2.5L7 14M12 14h5M9 21h6"/></svg>',
     c:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M7 15V9M7 7V5M12 16v-5M12 9V6M17 13V7M17 5V3"/><rect x="5.5" y="9" width="3" height="6" rx=".6"/><rect x="10.5" y="11" width="3" height="5" rx=".6"/><rect x="15.5" y="7" width="3" height="6" rx=".6"/></svg>',

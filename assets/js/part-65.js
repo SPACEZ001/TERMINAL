@@ -74,8 +74,8 @@
   function canRead(){
     var t = window.__SPZ_TIER ? window.__SPZ_TIER() : 'basic';
     if(t === 'full') return true;
-    /* 2026-12-02: the exam room / classroom switch per account (Editor code: always on) */
-    if(typeof window.__SPZ_CAN === 'function' ? window.__SPZ_CAN('exams') : t === 'editor') return true;
+    /* 2026-12-02: the Elliott classroom switch per account (Editor code: always on) */
+    if(typeof window.__SPZ_CAN === 'function' ? window.__SPZ_CAN('elliott') : t === 'editor') return true;
     /* 2026-10-30 (user request): the Stock Classroom is readable by everyone,
        no sign-in -- its lessons come from the Worker's public endpoint, which
        returns only the 'sk-' (stock room) nodes. The Elliott room stays

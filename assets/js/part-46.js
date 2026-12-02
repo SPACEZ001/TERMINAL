@@ -1258,9 +1258,10 @@
       var prb = adminLinks.querySelector('#cagBtnPrintReport');
       if(prb && currentTier !== 'full') prb.classList.remove('hidden');
       if(memberOnly) adminLinks.querySelectorAll('.cag-admin-link').forEach(function(b){
-        if(['cagBtnBrain','cagBtnArena','cagBtnPrintReport'].indexOf(b.id) === -1) b.classList.add('hidden');
+        if(['cagBtnBrain','cagBtnArena','cagBtnPrintReport','cagBtnElliott'].indexOf(b.id) === -1) b.classList.add('hidden');
       });
-      [['#cagBtnBrain','brain'],['#cagBtnArena','exams'],['#cagBtnPrintReport','print']].forEach(function(x){
+      var elb = adminLinks.querySelector('#cagBtnElliott'); if(elb && memberOnly) elb.classList.remove('hidden');
+      [['#cagBtnBrain','brain'],['#cagBtnArena','exams'],['#cagBtnPrintReport','print'],['#cagBtnElliott','elliott']].forEach(function(x){
         var b = adminLinks.querySelector(x[0]); if(b) b.classList.toggle('cag-perm-off', !canPerm(x[1]));
       });
       /* 2026-11-16: an Editor / Reviewer saw empty "publish" and "reports" headings -- hide a group with nothing in it */
@@ -1599,7 +1600,7 @@
   /* 2026-12-02 (user request): three things are switched on per account in Connected Users —
      Market Brain, the exam room + Elliott classroom, and Print Report. Admin: always. Editor code: always.
      Editor / reviewer accounts: on unless switched off. Member accounts: off unless switched on. */
-  var PERM_OF = { brain:'brain', exams:'exams', elliott:'exams', printreport:'print' };
+  var PERM_OF = { brain:'brain', exams:'exams', elliott:'elliott', autowave:'autowave', printreport:'print' };   /* 2026-12-02 (b): Elliott classroom + auto wave count have their own switches */
   function accStNow(){ try { var a = window.__SPZ_ACC && window.__SPZ_ACC.state(); return a && a.status === 'linked' ? a : null; } catch(e){ return null; } }
   function canPerm(p){
     if(currentTier === 'full') return true;

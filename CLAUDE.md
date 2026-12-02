@@ -658,7 +658,7 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   username + password. The old shared reviewer code (= Editor code) no longer works in that tab; the Editor tab is unchanged.
   A reviewer account opens the editor tier + sessionStorage `spz.role = reviewer` (part-74 `apply`). Chart login returns `as`.
 - **Roles in Connected Users (part-74):** Member · Student (one type; old `student` accounts show as members), Reviewer, Editor.
-  Per-account switches `perms {brain, exams, print}` (Worker `accPerms`: editor / reviewer on unless off, member off unless on).
+  Per-account switches `perms {brain, exams, elliott, autowave, print}` (elliott + autowave added later on 2026-12-02; classroom content now checks 'elliott') (Worker `accPerms`: editor / reviewer on unless off, member off unless on).
   Site side: `window.__SPZ_CAN(perm)` and `window.__SPZ_READKEY()` in part-46; `PERM_OF` = brain→brain, exams + elliott→exams,
   printreport→print in `isLockedRoute`; part-82 (Brain), part-65 (classroom), part-86 (exam room), part-49 (Print Report) use them.
   Worker: `isEditorAccountKey(request, env, perm)`, brain code key = 'brain', classroom content = 'exams', print-report analysis =
