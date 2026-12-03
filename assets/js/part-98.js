@@ -20,6 +20,9 @@
   'use strict';
   var LS = 'spz.letter.v1';
   var SITE = 'https://terminal.spacezblack.workers.dev', SITE_SHOW = 'terminal.spacezblack.workers.dev';
+  /* 2026-12-03: the SPACEZ Chart app (its own link + QR on the "chart" invitation) */
+  var CHART = SITE + '/chart/', CHART_SHOW = SITE_SHOW + '/chart';
+  function qrUrl(){ return D.tpl === 'chart' ? CHART : SITE; }
   function L(){ return document.documentElement.getAttribute('lang') === 'th' ? 'th' : 'en'; }
   function T(o){ return o == null ? '' : (typeof o === 'string' ? o : (o[L()] || o.en || '')); }
   function I(en, th){ return { en:en, th:th }; }
@@ -27,8 +30,8 @@
 
   var TX = {
     type:I('Official documents', 'เอกสารทางการ'),
-    hint:I('Official documents from SPACEZ TERMINAL — external letters, internal memos, certificates, announcements, orders and MOUs (64 ready-made kinds). Pick one, tap the examples to fill the blanks, then edit any line. The document follows the page language (EN / TH). Print → save as PDF, or save it as a picture.',
-           'เอกสารทางการของ SPACEZ TERMINAL — หนังสือภายนอก บันทึกข้อความ หนังสือรับรอง ประกาศ คำสั่ง และบันทึกข้อตกลง (MOU) มีให้เลือก 64 แบบ เลือกแบบที่ต้องการ กดเลือกตัวอย่างเพื่อเติมช่องว่าง แล้วแก้ได้ทุกบรรทัด ภาษาของเอกสารตามภาษาของหน้าเว็บ (EN / TH) กดพิมพ์เพื่อบันทึกเป็น PDF หรือบันทึกเป็นรูปก็ได้'),
+    hint:I('Official documents from SPACEZ TERMINAL — external letters, internal memos, certificates, announcements, orders and MOUs (65 ready-made kinds). Pick one, tap the examples to fill the blanks, then edit any line. The document follows the page language (EN / TH). Print → save as PDF, or save it as a picture.',
+           'เอกสารทางการของ SPACEZ TERMINAL — หนังสือภายนอก บันทึกข้อความ หนังสือรับรอง ประกาศ คำสั่ง และบันทึกข้อตกลง (MOU) มีให้เลือก 65 แบบ เลือกแบบที่ต้องการ กดเลือกตัวอย่างเพื่อเติมช่องว่าง แล้วแก้ได้ทุกบรรทัด ภาษาของเอกสารตามภาษาของหน้าเว็บ (EN / TH) กดพิมพ์เพื่อบันทึกเป็น PDF หรือบันทึกเป็นรูปก็ได้'),
     tplL:I('Kind of document', 'ประเภทเอกสาร / จุดประสงค์'),
     toL:I('To (เรียน)', 'เรียน (ผู้รับ)'),
     toTitle:I('Title', 'คำนำหน้า / ตำแหน่ง'), toName:I('Name', 'ชื่อ–นามสกุล'), toPos:I('Position (optional)', 'ตำแหน่ง (ถ้ามี)'), toOrg:I('Organisation (optional)', 'หน่วยงาน (ถ้ามี)'),
@@ -70,6 +73,8 @@
     encL:I('Enclosure page (page 2)', 'หน้าสิ่งที่ส่งมาด้วย (หน้า 2)'),
     oGuide:I('Add page 2: how to open the website and the Market Brain', 'เพิ่มหน้า 2: คู่มือการเข้าใช้งานเว็บไซต์และสมองตลาด'),
     oAcc:I('Include a sign-in box on page 2', 'ใส่กล่องข้อมูลเข้าระบบในหน้า 2'),
+    oGuideC:I('Add page 2: how to open and try SPACEZ Chart', 'เพิ่มหน้า 2: คู่มือการเข้าใช้งานและทดลองใช้ SPACEZ Chart'),
+    qrCapC:I('Scan to open SPACEZ Chart', 'สแกนเพื่อเปิด SPACEZ Chart'),
     accUser:I('Reviewer username', 'ชื่อผู้ใช้ผู้ประเมิน'), accCode:I('Password — not saved, filled or typed each time (empty = a line to write by hand)', 'รหัสผ่าน — ไม่บันทึก ดึงหรือพิมพ์ใหม่ทุกครั้ง (เว้นว่าง = มีเส้นให้เขียนเอง)'),
     accWarn:I('Page 2 is never part of the story picture, so the code never goes on a story.', 'หน้า 2 ไม่อยู่ในรูปสตอรี่ รหัสจึงไม่หลุดไปในสตอรี่'),
     /* 2026-11-23: blanks with choices, more layouts */
@@ -258,6 +263,18 @@
       p3:I('A guide to the website and the sign-in details are enclosed. Please keep the sign-in details confidential. Your review will be used only to improve the system.', 'ทั้งนี้ ได้แนบคู่มือการเข้าใช้งานเว็บไซต์และข้อมูลสำหรับเข้าระบบมาพร้อมนี้ ขอความกรุณาเก็บข้อมูลเข้าระบบไว้เป็นความลับ ผลการตรวจสอบจะนำไปใช้เพื่อการพัฒนาระบบเท่านั้น'),
       close:I('We would therefore be grateful for your kind consideration, and thank you sincerely in advance.', 'จึงเรียนมาเพื่อโปรดพิจารณาให้ความอนุเคราะห์ และขอขอบพระคุณเป็นอย่างสูงมา ณ โอกาสนี้'),
       att:I('1. Guide to the website, 1 copy\n2. Sign-in details (user name and code), 1 sheet\n3. Expert evaluation form, 1 copy', '1. คู่มือการเข้าใช้งานเว็บไซต์ จำนวน 1 ชุด\n2. ข้อมูลสำหรับเข้าระบบ (ชื่อผู้ใช้และรหัสผ่าน) จำนวน 1 ฉบับ\n3. แบบประเมินสำหรับผู้ทรงคุณวุฒิ จำนวน 1 ชุด') },
+    { id:'chart', g:'invite', t:I('Invite to trial and evaluate SPACEZ Chart', 'เชิญทดลองใช้และประเมินแอป SPACEZ Chart'), d:I('the chart + Elliott Wave app; with its link and QR, a guide, sign-in details and a reply form', 'แอปกราฟ + เครื่องมือ Elliott Wave · มีลิงก์และคิวอาร์โค้ดของแอป คู่มือ ข้อมูลเข้าระบบ และแบบตอบรับ'),
+      sl:[S('field', I('Their field', 'ความเชี่ยวชาญของผู้รับ'), P([['Elliott Wave and technical analysis', 'ทฤษฎีคลื่นเอลเลียตและการวิเคราะห์ทางเทคนิค'], ['trading and investing', 'การลงทุนและการเทรด'], ['user-experience and interface design', 'การออกแบบประสบการณ์และส่วนติดต่อผู้ใช้ (UX/UI)'], ['educational technology', 'เทคโนโลยีและสื่อการศึกษา'], ['computer and software development', 'คอมพิวเตอร์และการพัฒนาซอฟต์แวร์']])),
+          S('period', I('Trial period', 'ระยะเวลาทดลองใช้'), P([['7 days', '7 วัน'], ['14 days', '14 วัน'], ['30 days', '30 วัน'], ['until 15 December 2026', 'ถึงวันที่ 15 ธันวาคม 2569']]))],
+      subj:I('Invitation to trial and evaluate the SPACEZ Chart application', 'ขอเรียนเชิญทดลองใช้และประเมินแอปพลิเคชัน SPACEZ Chart'),
+      p1:I('SPACEZ TERMINAL has developed “SPACEZ Chart”, a price-chart application in the style of international charting software, with complete Elliott Wave counting tools, a rule and structure check that warns at once (on screen and by voice) when a wave is placed against the rules, an automatic wave assistant, and live prices of gold, crypto-currencies and Thai and US stocks. It runs on computers, tablets and phones and can be installed as an app.',
+           'ด้วย SPACEZ TERMINAL ได้พัฒนาแอปพลิเคชัน “SPACEZ Chart” ซึ่งเป็นแอปวิเคราะห์กราฟราคาในรูปแบบเดียวกับโปรแกรมกราฟระดับสากล พร้อมเครื่องมือนับคลื่น Elliott Wave ครบทุกรูปแบบ ระบบตรวจกฎและโครงสร้างคลื่นที่เตือนทันทีทั้งบนหน้าจอและด้วยเสียงเมื่อวางคลื่นผิดหลัก ผู้ช่วยนับคลื่นอัตโนมัติ และราคาสดของทองคำ สกุลเงินดิจิทัล และหุ้นไทย–สหรัฐ ใช้งานได้ทั้งคอมพิวเตอร์ แท็บเล็ต และโทรศัพท์มือถือ และติดตั้งเป็นแอปได้'),
+      p2:I('As you have knowledge and experience in {field}, we would be most grateful if you would trial the application for {period} and evaluate the correctness of its tools and data, its ease of use, its design and the stability of the system, using the evaluation form enclosed.',
+           'ในการนี้ SPACEZ TERMINAL พิจารณาแล้วเห็นว่าท่านเป็นผู้มีความรู้และประสบการณ์ด้าน{field} จึงใคร่ขอเรียนเชิญท่านเป็นผู้ทดลองใช้งานแอปพลิเคชันดังกล่าวเป็นระยะเวลา {period} และให้ความอนุเคราะห์ประเมินผลด้านความถูกต้องของเครื่องมือและข้อมูล ความง่ายในการใช้งาน การออกแบบ และความเสถียรของระบบ ตามแบบประเมินที่แนบมาพร้อมนี้'),
+      p3:I('The application can be opened at ' + CHART_SHOW + ' or by scanning the QR code on this letter. A guide and the sign-in details are enclosed; please keep the sign-in details confidential. Your evaluation will be used only to improve the application.',
+           'ทั้งนี้ ท่านสามารถเข้าใช้งานได้ที่ ' + CHART_SHOW + ' หรือสแกนคิวอาร์โค้ดท้ายหนังสือนี้ โดยได้แนบคู่มือการเข้าใช้งานและข้อมูลเข้าระบบมาพร้อมนี้แล้ว ขอความกรุณาเก็บรักษาข้อมูลเข้าระบบไว้เป็นความลับ ผลการประเมินของท่านจะนำไปใช้เพื่อการปรับปรุงแอปพลิเคชันเท่านั้น'),
+      close:I('We would therefore be grateful for your kind consideration, and thank you sincerely in advance.', 'จึงเรียนมาเพื่อโปรดพิจารณาให้ความอนุเคราะห์ และขอขอบพระคุณเป็นอย่างสูงมา ณ โอกาสนี้'),
+      att:I('1. Guide to SPACEZ Chart, 1 copy\n2. Sign-in details (username and password), 1 sheet\n3. Evaluation form, 1 copy\n4. Reply form, 1 sheet', '1. คู่มือการเข้าใช้งาน SPACEZ Chart จำนวน 1 ชุด\n2. ข้อมูลเข้าระบบ (ชื่อผู้ใช้และรหัสผ่าน) จำนวน 1 แผ่น\n3. แบบประเมินผลงาน จำนวน 1 ชุด\n4. แบบตอบรับ จำนวน 1 แผ่น') },
     { id:'invite', g:'invite', t:I('Invite to an event', 'เชิญเข้าร่วมกิจกรรม'), d:I('workshop, talk or class — pick the date, time, place', 'อบรม บรรยาย หรือคลาสเรียน — เลือกวัน เวลา สถานที่'),
       sl:[S('ev', I('Event', 'กิจกรรม'), O.ev), DATE(), TIME(), PLACE(), S('aim', I('Aim', 'วัตถุประสงค์'), O.aim)],
       subj:I('Invitation to attend {ev}', 'ขอเรียนเชิญเข้าร่วมกิจกรรม{ev}'),
@@ -645,7 +662,7 @@
      RP = a reply-form page (แบบตอบรับ) the addressee fills in, signs and sends back (invitations, requests).
      Both are on by default for these kinds and can be switched off per kind (D.rsOff / D.rpOff). */
   var RS = { m_approve:'approve', m_budget:'approve', m_assign:'ack', m_report:'seen', m_incident:'seen', o_assign:'ack', o_team:'ackList', o_review:'ackList' };
-  var RP = { invite:'attend', meeting:'attend', webinar:'attend', 'class':'attend', speaker:'speak', judge:'judge', preside:'preside', appoint:'advisor', expert:'expert', brain:'expert',
+  var RP = { invite:'attend', meeting:'attend', webinar:'attend', 'class':'attend', speaker:'speak', judge:'judge', preside:'preside', appoint:'advisor', expert:'expert', brain:'expert', chart:'chartTrial',
     compete:'team', trial:'permit', school:'permit', venue:'permit', data:'permit', testimonial:'consent', interview:'interview', eval:'evaluate', promo:'promo', partner:'partner', sponsor:'sponsor', proofread:'proof' };
   var DOT2 = '........................';
   var RSX = {
@@ -669,7 +686,8 @@
     promo:[I('I am glad to help publicise it.', 'ยินดีช่วยประชาสัมพันธ์'), I('I cannot this time.', 'ไม่สะดวกในครั้งนี้')],
     partner:[I('We agree in principle and would like to meet.', 'เห็นชอบในหลักการ และยินดีนัดหารือรายละเอียด'), I('Please send more information first.', 'ขอข้อมูลเพิ่มเติมก่อนพิจารณา'), I('We cannot cooperate at present.', 'ยังไม่สะดวกร่วมมือในขณะนี้')],
     sponsor:[I('We are glad to support with: ' + DOT2, 'ยินดีสนับสนุน ได้แก่ ' + DOT2), I('We cannot support this time.', 'ไม่สะดวกสนับสนุนในครั้งนี้')],
-    proof:[I('I am glad to check it.', 'ยินดีตรวจทาน'), I('I cannot this time.', 'ไม่สะดวกในครั้งนี้')]
+    proof:[I('I am glad to check it.', 'ยินดีตรวจทาน'), I('I cannot this time.', 'ไม่สะดวกในครั้งนี้')],
+    chartTrial:[I('I am glad to trial and evaluate SPACEZ Chart.', 'ยินดีทดลองใช้และประเมินแอป SPACEZ Chart'), I('I will return the evaluation form by: ' + DOT2, 'จะส่งแบบประเมินคืนภายในวันที่ ' + DOT2), I('Please send the sign-in details to: ' + DOT2, 'ขอให้ส่งข้อมูลเข้าระบบมาที่ ' + DOT2), I('I cannot this time.', 'ไม่สะดวกในครั้งนี้')]
   };
   function rsKind(t){ t = t || tplOf(D.tpl); return RS[t.id] || ''; }
   function rpKind(t){ t = t || tplOf(D.tpl); return RP[t.id] || ''; }
@@ -881,7 +899,7 @@
       '<button type="button" class="pr-rv-set' + (D.look === 'modern' ? ' on' : '') + '" data-lt-look="modern"><b>' + esc(T(TX.lkModern)) + '</b></button></div>' +
       chk('qr', TX.oQr) +
       (f === 'letter' || f === 'memo' ? '<label class="pr-ev-in"><span>' + esc(T(TX.oUrgent)) + '</span><select data-lt="urgent">' + TX.urg.map(function(o, i){ return '<option value="' + i + '"' + (+D.urgent === i ? ' selected' : '') + '>' + esc(T(o)) + '</option>'; }).join('') + '</select></label>' : '');
-    if(f === 'letter') h += H(TX.encL) + chk('guide', TX.oGuide) + (D.guide ? chk('acc', TX.oAcc) +
+    if(f === 'letter') h += H(TX.encL) + chk('guide', D.tpl === 'chart' ? TX.oGuideC : TX.oGuide) + (D.guide ? chk('acc', TX.oAcc) +
       (D.acc ? (window.__SPZ_ACCPICK ? window.__SPZ_ACCPICK.html('letter') : '') + '<div class="pr-ev-grid2">' + inp('accUser', TX.accUser, D.accUser) + '<label class="pr-ev-in"><span>' + esc(T(TX.accCode)) + '</span><input type="text" data-lt-code="1" value="' + esc(ACC_CODE) + '" autocomplete="off" spellcheck="false"></label></div><div class="pr-hint">' + esc(T(TX.accWarn)) + '</div>' : '') : '');
     h += H(TX.saveL) + '<div class="pr-lt-save">' +
       '<button type="button" class="pr-lt-png" data-lt-png="a4"><i></i>' + esc(T(TX.pngA4)) + '</button>' +
@@ -958,7 +976,7 @@
   }
   function pick(id){
     D.tpl = tplOf(id).id; D.grp = tplOf(id).g; D.tx = { en:null, th:null }; D.ed = { en:{}, th:{} }; slMiss = false;
-    D.guide = D.acc = D.tpl === 'brain' ? 1 : 0; /* page 2 is about the Market Brain — on for that purpose only (it can still be ticked by hand) */
+    D.guide = D.acc = (D.tpl === 'brain' || D.tpl === 'chart') ? 1 : 0; /* page 2 is about the Market Brain — on for that purpose only (it can still be ticked by hand) */
     save();
   }
   /* part-99 (Print Report chooser) opens a group of documents directly */
@@ -1025,7 +1043,7 @@
   function footHTML(ctx, x){
     return '<div class="lt-foot"><div class="lt-contact"><b>SPACEZ TERMINAL</b><span>' + esc(SITE_SHOW) + ' · IG @spczterminal</span>' + (String(D.contact || '').trim() ? '<span>' + esc(D.contact) + '</span>' : '') +
       (x && lines(x.cc).length ? '<span class="lt-cc">' + esc(T(TX.ccW)) + ' ' + esc(x.cc) + '</span>' : '') + '</div>' +
-      (D.qr && ctx.qr ? '<div class="lt-qr"><div class="qb">' + ctx.qr(SITE) + '</div><span>' + esc(T(TX.qrCap)) + '</span></div>' : '') + '</div>';
+      (D.qr && ctx.qr ? '<div class="lt-qr"><div class="qb">' + ctx.qr(qrUrl()) + '</div><span>' + esc(T(D.tpl === 'chart' ? TX.qrCapC : TX.qrCap)) + '</span></div>' : '') + '</div>';
   }
   function stripHTML(ctx){ return '<div class="lt-strip"><span>' + esc(T(TX.footL)) + '</span><b>' + esc(ctx.serial || '') + '</b></div>'; }
   function mouSign(ctx, t){
@@ -1074,6 +1092,7 @@
   }
   /* page 2 — enclosure: how to open the website and the Market Brain, an optional sign-in box, what to review */
   function page2(ctx){
+    if(D.tpl === 'chart') return page2Chart(ctx);
     var th = L() === 'th', code = String(ACC_CODE || '').trim(), user = String(D.accUser || '').trim();
     var steps = [
       I('Open <b>' + SITE_SHOW + '</b> (or scan the QR code). A computer screen shows everything best.', 'เปิดเว็บไซต์ <b>' + SITE_SHOW + '</b> (หรือสแกนคิวอาร์โค้ด) แนะนำให้ใช้คอมพิวเตอร์ จะเห็นข้อมูลครบที่สุด'),
@@ -1107,6 +1126,43 @@
       parts.map(function(r){ return '<tr><td><b>' + esc(T(r[0])) + '</b></td><td>' + esc(T(r[1])) + '</td><td>' + esc(T(r[2])) + '</td></tr>'; }).join('') + '</tbody></table>';
     h += '<div class="lt-foot"><div class="lt-contact"><b>SPACEZ TERMINAL</b><span>' + esc(SITE_SHOW) + ' · IG @spczterminal</span>' + (String(D.contact || '').trim() ? '<span>' + esc(D.contact) + '</span>' : '') + '</div>' +
       (D.qr && ctx.qr ? '<div class="lt-qr"><div class="qb">' + ctx.qr(SITE) + '</div><span>' + esc(T(TX.qrCap)) + '</span></div>' : '') +
+      '</div><div class="lt-strip"><span>' + esc(T(TX.footL)) + ' · ' + esc(T({ en:'page 2', th:'หน้า 2' })) + '</span><b>' + esc(ctx.serial || '') + '</b></div></div>';
+    return h;
+  }
+  /* page 2 of the SPACEZ Chart invitation: how to open it, the sign-in box and what to try */
+  function page2Chart(ctx){
+    var code = String(ACC_CODE || '').trim(), user = String(D.accUser || '').trim();
+    var steps = [
+      I('Open <b>' + CHART_SHOW + '</b> in a web browser, or scan the QR code with a phone camera. A computer or tablet shows the most.', 'เปิด <b>' + CHART_SHOW + '</b> ด้วยเบราว์เซอร์ หรือสแกนคิวอาร์โค้ดด้วยกล้องโทรศัพท์ (แนะนำคอมพิวเตอร์หรือแท็บเล็ต จะเห็นเครื่องมือครบที่สุด)'),
+      I('The SPACEZ Chart sign-in card appears. Choose the <b>Reviewer</b> tab and type the username and password from the box below.', 'จะมีการ์ดเข้าสู่ระบบของ SPACEZ Chart ขึ้นมา ให้เลือกแท็บ <b>ผู้ประเมิน</b> แล้วกรอกชื่อผู้ใช้และรหัสผ่านจากกล่องด้านล่าง'),
+      I('The app opens on its Explore page. Press <b>Chart</b> in the bar at the bottom to open the chart; the market button at the top left changes the market.', 'แอปจะเปิดที่หน้าสำรวจ กดปุ่ม <b>กราฟ</b> ที่แถบด้านล่างเพื่อเปิดกราฟ ปุ่มชื่อสินทรัพย์มุมซ้ายบนใช้เปลี่ยนสินทรัพย์'),
+      I('Pick an Elliott Wave tool (1-2-3-4-5, A-B-C, triangle, W-X-Y) and click the turning points on the chart. A wave placed against the rules turns red, the capsule at the top turns red and a voice explains why.', 'เลือกเครื่องมือคลื่น (1-2-3-4-5, A-B-C, สามเหลี่ยม, W-X-Y) แล้วคลิกจุดกลับตัวบนกราฟ ถ้าวางคลื่นผิดกฎ เส้นจะเป็นสีแดง แคปซูลด้านบนเป็นสีแดง และมีเสียงบอกเหตุผล'),
+      I('Everything you draw is saved by itself and is still there next time. Two fingers on a trackpad zoom and move the chart.', 'ทุกอย่างที่วาดจะบันทึกอัตโนมัติ เปิดครั้งหน้าก็ยังอยู่ ใช้สองนิ้วบนแทร็กแพดเพื่อซูมและเลื่อนกราฟ')
+    ];
+    var parts = [
+      [I('Elliott Wave tools', 'เครื่องมือคลื่น Elliott Wave'), I('Impulse, zigzag / flat, triangle, combinations; 8 degrees; Fibonacci, channels, targets', 'คลื่นขับ ซิกแซก / แฟลต สามเหลี่ยม ชุดซ้อน ดีกรี 8 ระดับ ฟีโบนัชชี ช่องแนวโน้ม เป้าราคา'), I('Are the labels and rules correct (EWP)? Is drawing easy?', 'ป้ายคลื่นและกฎถูกต้องตามหลัก EWP หรือไม่ · วาดง่ายหรือไม่')],
+      [I('Rule and structure check', 'การตรวจกฎและโครงสร้างคลื่น'), I('Red marks, red capsule and voice when a rule breaks; inner waves checked against their position', 'เส้นแดง แคปซูลแดง และเสียงเตือนเมื่อผิดกฎ · ตรวจคลื่นย่อยว่าอยู่ถูกตำแหน่งหรือไม่'), I('Are the warnings right and helpful?', 'คำเตือนถูกต้องและช่วยได้จริงหรือไม่')],
+      [I('Wave assistant', 'ผู้ช่วยคลื่น'), I('Automatic counting, the main count, targets and the pull-back zone', 'นับคลื่นอัตโนมัติ ชุดหลัก เป้าราคา และโซนย่อตัว'), I('Are its counts reasonable?', 'การนับอัตโนมัติสมเหตุสมผลหรือไม่')],
+      [I('Prices and charts', 'ราคาและกราฟ'), I('Gold (spot and Twelve Data), crypto, 555 stocks; indicators; up to 4 charts at once', 'ทองคำ (สปอตและ Twelve Data) คริปโต หุ้น 555 ตัว อินดิเคเตอร์ และหลายกราฟพร้อมกัน'), I('Are prices up to date? Do the charts look right?', 'ราคาเป็นปัจจุบันและกราฟถูกต้องหรือไม่')],
+      [I('Design and devices', 'การออกแบบและอุปกรณ์'), I('Dynamic Island capsule, settings, phone and tablet, installing as an app', 'แคปซูล Dynamic Island การตั้งค่า การใช้บนมือถือ/แท็บเล็ต และการติดตั้งเป็นแอป'), I('Is it easy and pleasant to use?', 'ใช้งานง่ายและน่าใช้หรือไม่')]
+    ];
+    var h = '<div class="lt-page lt-p2"><div class="lt-p2h">' + (ctx.logo ? '<img class="lt-logo s" src="' + ctx.logo + '" alt="">' : '') +
+      '<div><small>' + esc(T({ en:'Enclosure', th:'สิ่งที่ส่งมาด้วย' })) + ' · ' + esc(T(TX.no)) + ' ' + esc(ctx.serial || '') + '</small><b>' + esc(T({ en:'Guide to SPACEZ Chart — trial and evaluation', th:'คู่มือการเข้าใช้งานและทดลองใช้ SPACEZ Chart' })) + '</b></div></div><div class="lt-rule"><i></i></div>';
+    h += '<h4 class="lt-h4">' + esc(T({ en:'1. How to open and use it', th:'1. ขั้นตอนการเข้าใช้งาน' })) + '</h4><ol class="lt-steps">' + steps.map(function(x){ return '<li>' + T(x) + '</li>'; }).join('') + '</ol>';
+    if(D.acc){
+      var line = '<i class="lt-wline"></i>';
+      h += '<h4 class="lt-h4">' + esc(T({ en:'2. Sign-in details (confidential — for the addressee only)', th:'2. ข้อมูลเข้าระบบ (เป็นความลับ เฉพาะผู้รับหนังสือนี้)' })) + '</h4><table class="lt-acc">' +
+        '<tr><th>' + esc(T({ en:'App', th:'แอปพลิเคชัน' })) + '</th><td>' + esc(CHART_SHOW) + '</td></tr>' +
+        '<tr><th>' + esc(T({ en:'Sign-in tab', th:'แท็บที่เลือก' })) + '</th><td>' + esc(T({ en:'Reviewer', th:'ผู้ประเมิน' })) + '</td></tr>' +
+        '<tr><th>' + esc(T({ en:'Username', th:'ชื่อผู้ใช้' })) + '</th><td class="cd">' + (user ? esc(user) : line) + '</td></tr>' +
+        '<tr><th>' + esc(T({ en:'Password', th:'รหัสผ่าน' })) + '</th><td class="cd">' + (code ? esc(code) : line) + '</td></tr></table>' +
+        '<p class="lt-note">' + esc(T({ en:'Please do not pass these details on. The same account also opens the SPACEZ TERMINAL website.', th:'โปรดอย่าส่งต่อข้อมูลนี้ให้ผู้อื่น บัญชีเดียวกันนี้ใช้เข้าเว็บไซต์ SPACEZ TERMINAL ได้ด้วย' })) + '</p>';
+    }
+    h += '<h4 class="lt-h4">' + esc(T(D.acc ? { en:'3. What we kindly ask you to try', th:'3. สิ่งที่ขอความอนุเคราะห์ให้ทดลองใช้' } : { en:'2. What we kindly ask you to try', th:'2. สิ่งที่ขอความอนุเคราะห์ให้ทดลองใช้' })) + '</h4>' +
+      '<table class="lt-parts"><thead><tr><th>' + esc(T({ en:'Part', th:'ส่วน' })) + '</th><th>' + esc(T({ en:'What is inside', th:'เนื้อหา' })) + '</th><th>' + esc(T({ en:'Please check', th:'ประเด็นที่ขอให้พิจารณา' })) + '</th></tr></thead><tbody>' +
+      parts.map(function(r){ return '<tr><td><b>' + esc(T(r[0])) + '</b></td><td>' + esc(T(r[1])) + '</td><td>' + esc(T(r[2])) + '</td></tr>'; }).join('') + '</tbody></table>';
+    h += '<div class="lt-foot"><div class="lt-contact"><b>SPACEZ Chart · SPACEZ TERMINAL</b><span>' + esc(CHART_SHOW) + ' · IG @spczterminal</span>' + (String(D.contact || '').trim() ? '<span>' + esc(D.contact) + '</span>' : '') + '</div>' +
+      (D.qr && ctx.qr ? '<div class="lt-qr"><div class="qb">' + ctx.qr(CHART) + '</div><span>' + esc(T(TX.qrCapC)) + '</span></div>' : '') +
       '</div><div class="lt-strip"><span>' + esc(T(TX.footL)) + ' · ' + esc(T({ en:'page 2', th:'หน้า 2' })) + '</span><b>' + esc(ctx.serial || '') + '</b></div></div>';
     return h;
   }

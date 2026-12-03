@@ -23,6 +23,8 @@
 
   var SITE = 'https://terminal.spacezblack.workers.dev';
   var SITE_SHOW = 'terminal.spacezblack.workers.dev';
+  /* 2026-12-03: the same form can evaluate the SPACEZ Chart app (its own link, QR, guide, parts and items) */
+  var CHART = SITE + '/chart/', CHART_SHOW = SITE_SHOW + '/chart';
 
   var TX = {
     type:I('Reviewer form', 'แบบประเมินผลงาน'),
@@ -181,6 +183,66 @@
     { id:'custom', t:I('Custom — only your own items', 'กำหนดเอง · ใช้เฉพาะหัวข้อที่พิมพ์เอง'),
       d:I('Type your items in the box below', 'พิมพ์หัวข้อในช่องด้านล่าง'), groups:[] }
   ];
+  var G_CEW = { t:I('Elliott Wave tools and rule checks', 'ด้านเครื่องมือ Elliott Wave และการตรวจกฎ'), it:[
+    I('Impulse, A-B-C, triangle and W-X-Y counts are easy to draw', 'วาดคลื่น 1-2-3-4-5 · A-B-C · สามเหลี่ยม · W-X-Y ได้สะดวก'),
+    I('Wave labels and degrees follow the Elliott Wave Principle', 'ป้ายคลื่นและดีกรีถูกต้องตามหลัก Elliott Wave Principle'),
+    I('The rule warnings (red marks, red capsule, voice) are correct and helpful', 'การเตือนเมื่อผิดกฎ (เส้นแดง แคปซูลแดง เสียง) ถูกต้องและช่วยได้จริง'),
+    I('The check of inner waves against their position is correct', 'การตรวจคลื่นย่อยว่าอยู่ถูกตำแหน่งในคลื่นใหญ่ถูกต้อง'),
+    I('Channels, Fibonacci levels and targets are calculated correctly', 'ช่องแนวโน้ม ระดับฟีโบนัชชี และเป้าราคาคำนวณถูกต้อง'),
+    I('The wave assistant\'s automatic counts are reasonable', 'การนับคลื่นอัตโนมัติของผู้ช่วยคลื่นสมเหตุสมผล') ]};
+  var G_CDATA = { t:I('Prices and charts', 'ด้านราคาและกราฟ'), it:[
+    I('Live prices are correct and up to date', 'ราคาสดถูกต้องและเป็นปัจจุบัน'),
+    I('Candles run on without gaps or flat stretches', 'แท่งเทียนต่อเนื่อง ครบ ไม่มีช่วงแบนผิดปกติ'),
+    I('Indicators are drawn correctly', 'อินดิเคเตอร์แสดงผลถูกต้อง'),
+    I('Changing timeframe, zooming and moving the chart is smooth', 'การเปลี่ยนไทม์เฟรม การซูม และการเลื่อนกราฟลื่นไหล'),
+    I('Several charts side by side work well', 'การเปิดหลายกราฟพร้อมกันใช้งานได้ดี') ]};
+  var G_CUX = { t:I('Design and ease of use', 'ด้านการออกแบบและการใช้งาน'), it:[
+    I('The look is beautiful, modern and consistent', 'หน้าตาสวยงาม ทันสมัย และสอดคล้องกันทั้งแอป'),
+    I('It is easy to use the first time', 'ใช้งานได้ง่ายแม้เปิดครั้งแรก'),
+    I('The Dynamic Island capsule and its messages are clear', 'แคปซูล Dynamic Island และข้อความแจ้งเตือนเข้าใจง่าย'),
+    I('Buttons and menus are easy to find', 'ปุ่มและเมนูหาเจอง่าย'),
+    I('Thai and English texts are clear', 'ข้อความภาษาไทยและภาษาอังกฤษชัดเจน') ]};
+  var G_CTECH = { t:I('Stability and devices', 'ด้านความเสถียรและอุปกรณ์'), it:[
+    I('It opens quickly and does not freeze', 'เปิดเร็วและไม่ค้าง'),
+    I('It works well on phones and tablets', 'ใช้งานบนมือถือและแท็บเล็ตได้ดี'),
+    I('Drawings are kept (after a refresh it comes back to the same place)', 'งานที่วาดไม่หาย (รีเฟรชแล้วกลับมาที่เดิม)'),
+    I('It can be installed as an app', 'ติดตั้งเป็นแอปบนเครื่องได้'),
+    I('Signing in is safe and convenient', 'การเข้าสู่ระบบปลอดภัยและสะดวก') ]};
+  var SETS_CHART = [
+    { id:'chart', t:I('SPACEZ Chart — every aspect (recommended)', 'SPACEZ Chart · ประเมินครบทุกด้าน (แนะนำ)'),
+      d:I('Elliott Wave tools, prices, design, stability and value. Items outside the reviewer\'s field are ticked N/A.', 'เครื่องมือคลื่น ราคา การออกแบบ ความเสถียร และประโยชน์ ข้อที่ไม่อยู่ในความเชี่ยวชาญให้เลือก N/A'),
+      groups:[G_CEW, G_CDATA, G_CUX, G_CTECH, G_USE] },
+    { id:'chartEw', t:I('Elliott Wave / technical analysis expert', 'ผู้เชี่ยวชาญ Elliott Wave / การวิเคราะห์ทางเทคนิค'),
+      d:I('Wave tools, rules and charts', 'ตรวจเครื่องมือคลื่น กฎ และกราฟ'), groups:[G_CEW, G_CDATA] },
+    { id:'chartUx', t:I('Design & ease of use (UX/UI)', 'ด้านการออกแบบและการใช้งาน (UX/UI)'),
+      d:I('No trading knowledge needed', 'ไม่ต้องมีความรู้เรื่องการเทรด'), groups:[G_CUX, G_CTECH] },
+    { id:'custom', t:I('Custom — only your own items', 'กำหนดเอง · ใช้เฉพาะหัวข้อที่พิมพ์เอง'),
+      d:I('Type your items in the box below', 'พิมพ์หัวข้อในช่องด้านล่าง'), groups:[] }
+  ];
+  var SCOPE_CHART = [
+    ['ew', I('Elliott Wave tools', 'เครื่องมือคลื่น Elliott Wave'), I('Tool rail on the left (computer) or the bar at the bottom (phone) → the 1-2-3-4-5, A-B-C, triangle and W-X-Y buttons', 'แถบเครื่องมือด้านซ้าย (คอมพิวเตอร์) หรือแถบด้านล่าง (มือถือ) → ปุ่ม 1-2-3-4-5 · A-B-C · สามเหลี่ยม · W-X-Y')],
+    ['rules', I('Rule and structure warnings', 'การเตือนผิดกฎและตรวจโครงสร้าง'), I('Place a wave against the rules (e.g. wave 2 below the start of wave 1): red marks, a red capsule and a voice', 'ลองวางคลื่นผิดกฎ เช่น คลื่น 2 ต่ำกว่าจุดเริ่มคลื่น 1 จะมีเส้นแดง แคปซูลแดง และเสียงเตือน')],
+    ['aw', I('Wave assistant', 'ผู้ช่วยคลื่น'), I('The “Wave assistant” button on the tool rail', 'ปุ่ม “ผู้ช่วยคลื่น” บนแถบเครื่องมือ')],
+    ['data', I('Prices and markets', 'ราคาและสินทรัพย์'), I('The market button at the top left → gold (XAUUSD · Twelve Data), crypto, stocks', 'ปุ่มชื่อสินทรัพย์มุมซ้ายบน → ทองคำ (XAUUSD · Twelve Data) คริปโต หุ้น')],
+    ['ind', I('Indicators and several charts', 'อินดิเคเตอร์และหลายกราฟ'), I('The ƒx button at the top right · the layout button next to the timeframe', 'ปุ่ม ƒx มุมขวาบน · ปุ่มแบ่งกราฟข้างไทม์เฟรม')],
+    ['island', I('Dynamic Island and settings', 'Dynamic Island และการตั้งค่า'), I('Tap the capsule at the top · the settings button (≡) at the top right', 'แตะแคปซูลด้านบนกลางจอ · ปุ่มตั้งค่า (≡) มุมขวาบน')],
+    ['phone', I('Phone and installing as an app', 'การใช้บนมือถือและติดตั้งเป็นแอป'), I('Open the link on a phone → Share → Add to Home Screen', 'เปิดลิงก์บนมือถือ → แชร์ → เพิ่มไปยังหน้าจอโฮม')]
+  ];
+  var PRODW = {
+    prodL:I('What is being evaluated', 'ผลงานที่ขอให้ประเมิน'), prodT:I('SPACEZ TERMINAL · website', 'SPACEZ TERMINAL · เว็บไซต์'), prodC:I('SPACEZ Chart · chart app', 'SPACEZ Chart · แอปกราฟ'),
+    typeC:I('Chart analysis and Elliott Wave counting web app (installable as an app · Thai / English)', 'เว็บแอปพลิเคชันวิเคราะห์กราฟและนับคลื่น Elliott Wave (ติดตั้งเป็นแอปได้ · ภาษาไทย / อังกฤษ)'),
+    purposeC:I('To ask qualified reviewers and trial users for an independent opinion on the SPACEZ Chart app — the correctness of its Elliott Wave tools and price data, its design, ease of use and stability — so that it can be improved before it is opened to everyone.', 'เพื่อขอความคิดเห็นอย่างอิสระจากผู้ทรงคุณวุฒิและผู้ทดลองใช้เกี่ยวกับแอป SPACEZ Chart ทั้งด้านความถูกต้องของเครื่องมือ Elliott Wave และข้อมูลราคา การออกแบบ ความง่ายในการใช้งาน และความเสถียรของระบบ เพื่อนำไปปรับปรุงก่อนเปิดให้ใช้งานจริง'),
+    qrC:I('Scan to open SPACEZ Chart', 'สแกนเพื่อเปิด SPACEZ Chart'),
+    stepsC:[
+      I('Open the address above in any web browser, or scan the QR code with your phone camera (a computer or tablet shows the most).', 'เปิดที่อยู่ด้านบนด้วยเบราว์เซอร์ใดก็ได้ หรือสแกน QR ด้วยกล้องโทรศัพท์ (แนะนำคอมพิวเตอร์หรือแท็บเล็ต)'),
+      I('The SPACEZ Chart sign-in card appears. Choose the “Reviewer” tab and type the username and password from the box below.', 'จะมีการ์ดเข้าสู่ระบบของ SPACEZ Chart ขึ้นมา ให้เลือกแท็บ “ผู้ประเมิน” แล้วกรอกชื่อผู้ใช้และรหัสผ่านจากกล่องด้านล่าง'),
+      I('The app opens on its Explore page — press “Chart” in the bottom bar to open the chart.', 'แอปจะเปิดที่หน้าสำรวจ กดปุ่ม “กราฟ” ที่แถบด้านล่างเพื่อเปิดกราฟ'),
+      I('Try the parts in the table below. Everything you draw is saved by itself.', 'ทดลองใช้ส่วนต่าง ๆ ตามตารางด้านล่าง ทุกอย่างที่วาดจะบันทึกอัตโนมัติ')
+    ],
+    tipsC:I('Tips: two fingers on a trackpad zoom and move the chart · tap the capsule at the top to see the price and change market · the profile button at the top right switches Thai / English.', 'เคล็ดลับ: ใช้สองนิ้วบนแทร็กแพดเพื่อซูมและเลื่อนกราฟ · แตะแคปซูลด้านบนเพื่อดูราคาและเปลี่ยนสินทรัพย์ · ปุ่มโปรไฟล์มุมขวาบนใช้สลับภาษาไทย / อังกฤษ')
+  };
+  function isChart(){ return D.prod === 'chart'; }
+  function prodTitle(){ var x = String(D.title || '').trim(); return x || (isChart() ? 'SPACEZ Chart' : 'SPACEZ TERMINAL'); }
   /* parts of the site + how a first-time reviewer reaches each one (menu numbers as on the site, 2026-11-18) */
   var SCOPE = [
     ['home', I('Home page', 'หน้าแรก'), I('Opens first. Or press “Menu” at the top → 00 Home.', 'เปิดเว็บแล้วพบทันที หรือกด “เมนู” ด้านบน → 00 หน้าแรก')],
@@ -203,14 +265,15 @@
   });
 
   function blank(){
-    return { set:'full', scope:{ home:1, learn:1, ew:1, market:1, tools:1 }, scopeOther:'', extra:'', note:'', focus:'',
+    return { set:'full', prod:'terminal', scope:{ home:1, learn:1, ew:1, market:1, tools:1 }, scopeC:{ ew:1, rules:1, aw:1, data:1, ind:1, island:1 }, scopeOther:'', extra:'', note:'', focus:'',
       title:'SPACEZ TERMINAL', dev:'', devShow:1, rev:'', revPos:'', revOrg:'',
       guide:1, log:1, qr:1, terms:1, devSign:1 };
   }
   var D = blank();
   try { var sv = JSON.parse(localStorage.getItem(LS) || 'null'); if(sv && typeof sv === 'object') Object.keys(sv).forEach(function(k){ if(k in D) D[k] = sv[k]; }); } catch(e){}
   function save(){ try { localStorage.setItem(LS, JSON.stringify(D)); } catch(e){} }
-  function setOf(id){ for(var i = 0; i < SETS.length; i++) if(SETS[i].id === id) return SETS[i]; return SETS[0]; }
+  function setList(){ return isChart() ? SETS_CHART : SETS; }
+  function setOf(id){ var L2 = setList(); for(var i = 0; i < L2.length; i++) if(L2[i].id === id) return L2[i]; return L2[0]; }
   function lines(s){ return String(s || '').split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean); }
   function groups(){
     var g = setOf(D.set).groups.map(function(x){ return { t:T(x.t), it:x.it.map(T) }; });
@@ -227,12 +290,17 @@
     function area(k, lbl, ph, rows){ return '<label class="pr-ev-in"><span>' + esc(T(lbl)) + '</span><textarea rows="' + (rows || 3) + '" data-rv="' + k + '"' + (ph ? ' placeholder="' + esc(T(ph)) + '"' : '') + '>' + esc(D[k] || '') + '</textarea></label>'; }
     function chk(k, lbl, on){ return '<label class="pr-rv-ck"><input type="checkbox" data-rv-ck="' + k + '"' + (on ? ' checked' : '') + '><span>' + esc(T(lbl)) + '</span></label>'; }
     var h = '<div class="pr-hint" style="margin-bottom:10px;">' + esc(T(TX.hint)) + '</div>';
-    h += '<div class="pr-ev-h2" style="margin-top:0">' + esc(T(TX.setL)) + '</div><div class="pr-rv-sets">' + SETS.map(function(s){
+    h += '<div class="pr-ev-h2" style="margin-top:0">' + esc(T(PRODW.prodL)) + '</div><div class="pr-rv-sets pr-rv-prod">' +
+      '<button type="button" class="pr-rv-set' + (!isChart() ? ' on' : '') + '" data-rv-prod="terminal"><b>' + esc(T(PRODW.prodT)) + '</b><span>' + esc(SITE_SHOW) + '</span></button>' +
+      '<button type="button" class="pr-rv-set' + (isChart() ? ' on' : '') + '" data-rv-prod="chart"><b>' + esc(T(PRODW.prodC)) + '</b><span>' + esc(CHART_SHOW) + '</span></button></div>';
+    h += '<div class="pr-ev-h2">' + esc(T(TX.setL)) + '</div><div class="pr-rv-sets">' + setList().map(function(s){
       var n = s.groups.reduce(function(a, g){ return a + g.it.length; }, 0);
-      return '<button type="button" class="pr-rv-set' + (D.set === s.id ? ' on' : '') + (s.id === 'full' ? ' main' : '') + '" data-rv-set="' + s.id + '"><b>' + esc(T(s.t)) + '</b><span>' + esc(T(s.d)) + (n ? ' · ' + n + ' ' + esc(T(TX.items)) : '') + '</span></button>';
+      return '<button type="button" class="pr-rv-set' + (D.set === s.id ? ' on' : '') + ((s.id === 'full' || s.id === 'chart') ? ' main' : '') + '" data-rv-set="' + s.id + '"><b>' + esc(T(s.t)) + '</b><span>' + esc(T(s.d)) + (n ? ' · ' + n + ' ' + esc(T(TX.items)) : '') + '</span></button>';
     }).join('') + '</div>';
     h += area('extra', TX.extraL, TX.extraPh, 3);
-    h += '<div class="pr-ev-h2">' + esc(T(TX.scopeL)) + '</div><div class="pr-rv-scope">' + SCOPE.map(function(s){ return chk('sc_' + s[0], s[1], D.scope && D.scope[s[0]]); }).join('') + '</div>';
+    h += '<div class="pr-ev-h2">' + esc(T(TX.scopeL)) + '</div><div class="pr-rv-scope">' + (isChart()
+      ? SCOPE_CHART.map(function(s){ return chk('scc_' + s[0], s[1], D.scopeC && D.scopeC[s[0]]); })
+      : SCOPE.map(function(s){ return chk('sc_' + s[0], s[1], D.scope && D.scope[s[0]]); })).join('') + '</div>';
     h += area('scopeOther', TX.scopeOther, null, 2);
     h += area('focus', TX.focusL, null, 2) + area('note', TX.noteL, null, 2);
     h += '<div class="pr-ev-h2">' + esc(T(TX.codeL)) + '</div>' + (window.__SPZ_ACCPICK ? window.__SPZ_ACCPICK.html('review') : '') +
@@ -251,7 +319,8 @@
     if(k){ D[k] = t.value; save(); return true; }
     var c = t.getAttribute('data-rv-ck');
     if(c){
-      if(c.indexOf('sc_') === 0){ D.scope = D.scope || {}; D.scope[c.slice(3)] = t.checked ? 1 : 0; }
+      if(c.indexOf('scc_') === 0){ D.scopeC = D.scopeC || {}; D.scopeC[c.slice(4)] = t.checked ? 1 : 0; }
+      else if(c.indexOf('sc_') === 0){ D.scope = D.scope || {}; D.scope[c.slice(3)] = t.checked ? 1 : 0; }
       else D[c] = t.checked ? 1 : 0;
       save(); return true;
     }
@@ -261,6 +330,19 @@
   function handleClick(t){
     var s = t.closest && t.closest('[data-rv-set]');
     if(s){ D.set = s.getAttribute('data-rv-set'); save(); return 'form'; }
+    var pr = t.closest && t.closest('[data-rv-prod]');
+    if(pr){
+      var v = pr.getAttribute('data-rv-prod') === 'chart' ? 'chart' : 'terminal';
+      if(D.prod !== v){
+        D.prod = v;
+        D.set = v === 'chart' ? 'chart' : 'full';
+        var ti = String(D.title || '').trim();
+        if(!ti || ti === 'SPACEZ TERMINAL' || ti === 'SPACEZ Chart') D.title = v === 'chart' ? 'SPACEZ Chart' : 'SPACEZ TERMINAL';
+        if(!D.scopeC) D.scopeC = blank().scopeC;
+        save();
+      }
+      return 'form';
+    }
     if(t.closest && t.closest('[data-rv-reset]')){ var keep = { title:D.title, dev:D.dev, rev:D.rev, revPos:D.revPos, revOrg:D.revOrg }; D = blank(); Object.keys(keep).forEach(function(k){ D[k] = keep[k]; }); save(); return 'form'; }
     return false;
   }
@@ -275,11 +357,12 @@
     var pn = 0;
     function box(){ return '<span class="rv-ck"><i></i>'; }
     function opts(arr){ return '<div class="rv-opts">' + arr.map(function(o){ return box() + esc(T(o)) + '</span>'; }).join('') + '</div>'; }
-    function sec(key){ pn++; return '<div class="rv-sec"><span class="n">' + pn + '</span><span class="t"><em>' + esc(T(TX.part)) + ' ' + pn + '</em>' + esc(T(PARTS[key])) + '</span></div>'; }
+    function sec(key){ pn++; var w = key === 'guide' && isChart() ? I('How to use the app', 'วิธีเข้าใช้งานแอป SPACEZ Chart') : PARTS[key]; return '<div class="rv-sec"><span class="n">' + pn + '</span><span class="t"><em>' + esc(T(TX.part)) + ' ' + pn + '</em>' + esc(T(w)) + '</span></div>'; }
     function lns(k){ var o = ''; for(var i = 0; i < k; i++) o += '<i></i>'; return '<div class="rv-lines">' + o + '</div>'; }
     function kv(k, v, cls){ return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th>' + esc(T(k)) + '</th><td>' + v + '</td></tr>'; }
 
-    var scope = SCOPE.filter(function(s){ return D.scope && D.scope[s[0]]; }).map(function(s){ return [T(s[1]), T(s[2])]; })
+    var ch = isChart(), url = ch ? CHART : SITE, urlShow = ch ? CHART_SHOW : SITE_SHOW;
+    var scope = (ch ? SCOPE_CHART.filter(function(s){ return D.scopeC && D.scopeC[s[0]]; }) : SCOPE.filter(function(s){ return D.scope && D.scope[s[0]]; })).map(function(s){ return [T(s[1]), T(s[2])]; })
       .concat(lines(D.scopeOther).map(function(x){ return [x, '']; }));
     var h = '<div class="pr-sheet pr-rv2">';
 
@@ -289,22 +372,22 @@
       '<div class="rv-ref"><div><span>' + esc(T(TX.ref)) + '</span><b>' + esc(ctx.serial || '') + '</b></div><div><span>' + esc(T(TX.issued)) + '</span><b>' + esc(dt) + '</b></div></div>' +
     '</div>' +
     '<div class="rv-title"><div class="rv-t1">' + esc(T(TX.docT)) + '</div><div class="rv-t2">' + esc(T(TX.docS)) + '</div>' +
-      '<div class="rv-t3"><i></i><span>' + esc(D.title || 'SPACEZ TERMINAL') + ' · ' + esc(T(set.t)) + '</span><i></i></div></div>';
+      '<div class="rv-t3"><i></i><span>' + esc(prodTitle()) + ' · ' + esc(T(set.t)) + '</span><i></i></div></div>';
 
     /* part: work */
     h += sec('work') + '<div class="rv-work"><table class="rv-kv">' +
-      kv(TX.fTitle, '<b>' + esc(D.title || 'SPACEZ TERMINAL') + '</b>') + kv(TX.fType, esc(T(TX.fTypeV))) +
-      kv(TX.fUrl, '<b class="url">' + esc(SITE_SHOW) + '</b>') +
+      kv(TX.fTitle, '<b>' + esc(prodTitle()) + '</b>') + kv(TX.fType, esc(T(ch ? PRODW.typeC : TX.fTypeV))) +
+      kv(TX.fUrl, '<b class="url">' + esc(urlShow) + '</b>') +
       (D.devShow ? kv(TX.fDev, esc(devName())) : '') + kv(TX.fSet, esc(T(set.t)) + ' · ' + n + ' ' + esc(T(TX.items))) +
-      '</table>' + (D.qr && ctx.qr ? '<div class="rv-qr"><div class="qb">' + ctx.qr(SITE) + '</div><span>' + esc(T(TX.qrCap)) + '</span></div>' : '') + '</div>';
-    h += '<div class="rv-note"><b>' + esc(T(TX.purposeH)) + '</b>' + esc(T(TX.purpose)) + '</div>';
+      '</table>' + (D.qr && ctx.qr ? '<div class="rv-qr"><div class="qb">' + ctx.qr(url) + '</div><span>' + esc(T(ch ? PRODW.qrC : TX.qrCap)) + '</span></div>' : '') + '</div>';
+    h += '<div class="rv-note"><b>' + esc(T(TX.purposeH)) + '</b>' + esc(T(ch ? PRODW.purposeC : TX.purpose)) + '</div>';
     if(D.terms) h += '<div class="rv-terms"><div class="h">' + esc(T(TX.termsH)) + '</div><ol>' + TX.terms.map(function(x){ return '<li>' + esc(T(x)) + '</li>'; }).join('') + '</ol></div>';
 
     /* part: guide (how to open + where things are) */
     if(D.guide){
-      h += sec('guide') + '<div class="rv-guide"><ol class="rv-steps">' + TX.steps.map(function(x, i){ return '<li><span class="n">' + (i + 1) + '</span><span>' + esc(T(x)) + '</span></li>'; }).join('') + '</ol>' +
+      h += sec('guide') + '<div class="rv-guide"><ol class="rv-steps">' + (ch ? PRODW.stepsC : TX.steps).map(function(x, i){ return '<li><span class="n">' + (i + 1) + '</span><span>' + esc(T(x)) + '</span></li>'; }).join('') + '</ol>' +
         '<div class="rv-code rv-code2"><span>' + esc(T(TX.boxUser)) + '</span><div class="b">' + (USER ? esc(USER) : '') + '</div><span>' + esc(T(TX.boxPass)) + '</span><div class="b">' + (CODE ? esc(CODE) : '') + '</div><em>' + esc(T(TX.codeBoxN)) + '</em></div></div>';
-      h += '<div class="rv-tips">' + esc(T(TX.tips)) + '</div>';
+      h += '<div class="rv-tips">' + esc(T(ch ? PRODW.tipsC : TX.tips)) + '</div>';
       if(scope.length) h += '<div class="rv-sub">' + esc(T(TX.scopeH)) + '</div><table class="rv-scope"><thead><tr><th class="no">' + esc(T(TX.colNo)) + '</th><th style="width:38%">' + esc(T(TX.colPart)) + '</th><th>' + esc(T(TX.colHow)) + '</th></tr></thead><tbody>' +
         scope.map(function(s, i){ return '<tr><td class="no">' + (i + 1) + '</td><td><b>' + esc(s[0]) + '</b></td><td>' + esc(s[1]) + '</td></tr>'; }).join('') + '</tbody></table>';
     } else if(scope.length){

@@ -693,3 +693,7 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   `brain`. While playing, a glass pill top centre (`.spzv`) shows a sound wave + mute button; muted = localStorage `spz.voice.off`
   (the pill then shows briefly with a "turn on" button). `window.__SPZ_VOICE` = play / muted / setMuted / role.
 
+## Added 2026-12-03 (night) — SPACEZ Chart invitation + evaluation form
+
+- **Official documents (part-98):** new kind `chart` (group invite) "เชิญทดลองใช้และประเมินแอป SPACEZ Chart" (65 kinds now): slots `field` / `period`, its QR + link go to the chart (`CHART` = SITE + "/chart/", `qrUrl()`), page 2 = `page2Chart()` (how to open the chart, Reviewer-tab sign-in box, what to try), reply form `RPX.chartTrial`; picking it turns page 2 + the sign-in box on (like `brain`).
+- **Reviewer form (part-95):** "What is being evaluated" chooser `D.prod` = terminal / chart (`data-rv-prod`); chart = its own link + QR, type line, purpose, sign-in steps (`PRODW.stepsC`), tips, parts (`SCOPE_CHART`, `D.scopeC`), item sets `SETS_CHART` (chart = 25 items in 5 groups · Elliott Wave expert · UX/UI · custom), guide heading "วิธีเข้าใช้งานแอป SPACEZ Chart".
