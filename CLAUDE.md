@@ -682,3 +682,13 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
 - TERMINAL gate: the reviewer tab no longer shows a gold frame while another tab is chosen (end of part-30.css).
 - The Worker must be pasted into Cloudflare again (backup `line-qr-worker.before-2026-12-02.js`). Chart sw 4.1.1 (gate only).
 
+## Added 2026-12-03 — greeting voice on the site
+
+- `assets/js/part-100.js` + `css/part-100.css` (loaded after part-99): the owner's recorded voice (`assets/voice/hello/terminal-<code>-th|en.mp3`,
+  language = `<html lang>`). First tap of a tab session (sessionStorage `spz.voice.greeted`): `welcome` (first visit on this device,
+  localStorage `spz.voice.seen`) / `welcome-back`, or the role greeting if already signed in. Sign-in by hand (a tap in the last 20 s;
+  a session restored on load does not count): `hello-admin` / `-editor` / `-reviewer` (sessionStorage `spz.role`) / `-member` (account,
+  LINE, Telegram, Facebook, Google). Sign-out: `goodbye`. Market Brain first open per tab (`__spzNav.at() === 'brain'` + `__SPZ_CAN('brain')`):
+  `brain`. While playing, a glass pill top centre (`.spzv`) shows a sound wave + mute button; muted = localStorage `spz.voice.off`
+  (the pill then shows briefly with a "turn on" button). `window.__SPZ_VOICE` = play / muted / setMuted / role.
+
