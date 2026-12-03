@@ -44,7 +44,7 @@
   var st = { status:'idle', username:'', displayName:'', role:'', needName:false };
   function emit(){ try { document.dispatchEvent(new CustomEvent('spz:acc', { detail:st })); } catch(e){} }
   function apply(acc, token){
-    st = { status:'linked', username:acc.username, displayName:acc.displayName || '', role:acc.role, needName:!!acc.needName, perms:permOf(acc) };
+    st = { status:'linked', username:acc.username, displayName:acc.displayName || '', role:acc.role, needName:!!acc.needName, perms:permOf(acc), plan:acc.plan || '' };
     if((acc.role === 'editor' || acc.role === 'reviewer') && token){
       try { sessionStorage.setItem('spz_editor_code', 'acc.' + token); } catch(e){}
       try { if(acc.role === 'reviewer') sessionStorage.setItem('spz.role', 'reviewer'); } catch(e){}
@@ -168,10 +168,27 @@
     cCreate:{ en:'Create {n} account(s) of type "{r}"?', th:'สร้างบัญชีประเภท "{r}" จำนวน {n} บัญชี ใช่ไหมคะ' },
     tH:{ en:'Account types', th:'ประเภทบัญชี' }, tS:{ en:'Who signs in where, what each can open', th:'ใครเข้าทางไหน เปิดอะไรได้บ้าง' },
     tAdmin:{ en:'Admin', th:'แอดมิน' }, tAdminD:{ en:'You. Everything, including this page and real (non-draft) documents.', th:'คุณเอง · เข้าได้ทุกหน้า รวมหน้านี้ และพิมพ์เอกสารฉบับจริง' },
-    tMemberD:{ en:'Member pages. Market Brain, exam room, Elliott classroom, auto wave count and printing only when switched on (all off at first).', th:'หน้าสมาชิก · สมองตลาด ห้องสอบ ห้องเรียนคลื่นเอลเลียต นับคลื่นอัตโนมัติ และพิมพ์รายงาน เปิดได้ทีละบัญชี (ตอนสร้างปิดไว้ทั้งหมด)' },
+    tMemberD:{ en:'Member pages. A plan (Class student, Elliott Wave, Pro, Ultra, Academy) switches its pages on; single switches can be changed by hand.', th:'หน้าสมาชิก · เลือกแผน (นักเรียนในคลาส · Elliott Wave · Pro · Ultra · Academy) แล้วสิทธิ์จะเปิดให้เอง · กดเปิด/ปิดทีละอันเพิ่มได้' },
     tRevD:{ en:'Reviewer tab. Reads like an Editor; documents print as drafts.', th:'แท็บผู้ประเมิน · อ่านได้แบบ Editor · เอกสารพิมพ์เป็นฉบับร่าง' },
     tEdD:{ en:'Editor tab (code) or Member tab (account). Read-only tools; drafts only.', th:'แท็บ Editor (รหัส) หรือแท็บสมาชิก (บัญชี) · อ่านอย่างเดียว · พิมพ์เป็นฉบับร่าง' },
     tLineD:{ en:'LINE / Telegram visitors: member pages; the Chart is a trial until 15 Dec 2026. Listed below.', th:'LINE / Telegram: หน้าสมาชิก · Chart ทดลองถึง 15 ธ.ค. 2569 · รายชื่ออยู่ด้านล่าง' },
+    /* 2026-12-03: plans for member accounts */
+    plan:{ en:'Plan · opens its pages by itself', th:'แผนสมาชิก · เลือกแล้วเปิดสิทธิ์ให้เอง' },
+    planHint:{ en:'Pick a plan and its switches below are set for you. You can still flip any single switch afterwards.', th:'เลือกแผนแล้วสิทธิ์ด้านล่างจะตั้งให้อัตโนมัติ · ยังกดเปิด/ปิดทีละอันเพิ่มเองได้' },
+    plans:{
+      member:{ en:'Member', th:'สมาชิกทั่วไป' }, student:{ en:'Class student', th:'นักเรียนในคลาส' }, elliott:{ en:'Elliott Wave member', th:'สมาชิก Elliott Wave' },
+      pro:{ en:'Pro', th:'Pro' }, ultra:{ en:'Ultra', th:'Ultra' }, academy:{ en:'Academy', th:'Academy' }
+    },
+    planD:{
+      member:{ en:'Member pages only', th:'หน้าสมาชิกเท่านั้น' },
+      student:{ en:'Elliott classroom + classroom exam', th:'ห้องเรียนคลื่นเอลเลียต + ข้อสอบห้องเรียน' },
+      elliott:{ en:'Elliott classroom + auto wave count', th:'ห้องเรียนคลื่นเอลเลียต + นับคลื่นอัตโนมัติ' },
+      pro:{ en:'Elliott + auto count + exam room + print', th:'เอลเลียต + นับคลื่น + ห้องสอบ + พิมพ์รายงาน' },
+      ultra:{ en:'Everything, Market Brain included', th:'ครบทุกอย่าง รวม Market Brain' },
+      academy:{ en:'Study track: Elliott + auto count + exam room + classroom exam', th:'สายเรียน: เอลเลียต + นับคลื่น + ห้องสอบ + ข้อสอบห้องเรียน' }
+    },
+    cPlan:{ en:'Move {u} to the "{p}" plan? Its switches go back to that plan\'s set.', th:'เปลี่ยน {u} เป็นแผน "{p}" ใช่ไหมคะ สิทธิ์จะกลับเป็นชุดของแผนนั้น' },
+    pCx:{ en:'Classroom exam', th:'ข้อสอบห้องเรียน' }, pCxD:{ en:'#/classexam · no second login', th:'สอบในคลาส · ไม่ต้องใส่รหัสซ้ำ' },
     tTab:{ en:'Sign-in tab', th:'เข้าที่แท็บ' }, tMore:{ en:'+{n} more', th:'+อีก {n}' }, tRe:{ en:'Chart: signs in again every 3 days', th:'Chart: เข้าใหม่ทุก 3 วัน' }
   };
   function fill(o, v){ var t0 = T(o); Object.keys(v || {}).forEach(function(k){ t0 = t0.split('{' + k + '}').join(v[k]); }); return t0; }
@@ -195,9 +212,24 @@
   function ask(o, v, danger){ return confirmBox(fill(o, v), danger); }
   var ROLES = ['member', 'reviewer', 'editor'];
   function roleKey(r){ return r === 'student' ? 'member' : (ROLES.indexOf(r) === -1 ? 'member' : r); }
-  var PKEYS = ['brain', 'exams', 'elliott', 'autowave', 'print'];
-  function pdef(r){ var on = roleKey(r) !== 'member', d = {}; PKEYS.forEach(function(k){ d[k] = on; }); return d; }   /* staff: all on · member: all off */
-  function permOf(a){ var d = pdef(a && a.role), p = (a && a.perms) || {}; PKEYS.forEach(function(k){ if(typeof p[k] === 'boolean') d[k] = p[k]; }); return d; }
+  var PKEYS = ['brain', 'exams', 'elliott', 'autowave', 'print', 'classexam'];
+  /* 2026-12-03: member plans — the same table as ACC_PLANS in the Worker */
+  var PLANS = { member:[], student:['elliott', 'classexam'], elliott:['elliott', 'autowave'], pro:['elliott', 'autowave', 'exams', 'print'],
+    ultra:['brain', 'exams', 'elliott', 'autowave', 'print', 'classexam'], academy:['elliott', 'autowave', 'exams', 'classexam'] };
+  var PLAN_KEYS = ['member', 'student', 'elliott', 'pro', 'ultra', 'academy'];
+  function planOf(a){ var p = a && a.plan; if(p && PLANS[p]) return p; return a && a.role === 'student' ? 'student' : 'member'; }
+  function pdef(r, plan){   /* staff: all on (but the classroom exam) · member: what the plan opens */
+    var staff = roleKey(r) !== 'member', on = PLANS[plan] || PLANS.member, d = {};
+    PKEYS.forEach(function(k){ d[k] = staff ? k !== 'classexam' : on.indexOf(k) !== -1; });
+    return d;
+  }
+  function permOf(a){ var d = pdef(a && a.role, planOf(a)), p = (a && a.perms) || {}; PKEYS.forEach(function(k){ if(typeof p[k] === 'boolean') d[k] = p[k]; }); return d; }
+  function planChips(cur, attr){
+    return '<div class="acc-roles acc-plans">' + PLAN_KEYS.map(function(k){
+      return '<button type="button" class="acc-chip acc-plan pl-' + k + (cur === k ? ' on' : '') + '" ' + attr + '="' + k + '"><b>' + esc(T(A.plans[k])) + '</b><span>' + esc(T(A.planD[k])) + '</span></button>';
+    }).join('') + '</div><div class="acc-hint acc-exphint">' + esc(T(A.planHint)) + '</div>';
+  }
+  function planTag(a){ return roleKey(a && a.role) === 'member' ? '<em class="acc-tag pl pl-' + planOf(a) + '">' + esc(T(A.plans[planOf(a)])) + '</em>' : ''; }
   var DAY = 86400000;
   function endOfDay(str){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str || ''); if(!m) return 0; return new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59).getTime(); }
   function ymd(ms){ var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -210,14 +242,15 @@
     exams:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 01-10 0V4z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>',
     elliott:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 9.5L12 4.5 2 9.5l10 5 10-5z"/><path d="M6 11.5v5c3.5 2.4 8.5 2.4 12 0v-5"/></svg>',
     autowave:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19 7 11 11 14 15 6 18 10 22 5"/><circle cx="7" cy="11" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.3" fill="currentColor" stroke="none"/></svg>',
+    classexam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5h6v2.5H9z"/><path d="M8.5 11l1.6 1.6 3-3M8.5 16.5h7"/></svg>',
     print:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9V3.5h11V9"/><path d="M5.5 17.5h-2a1 1 0 01-1-1v-6a1 1 0 011-1h17a1 1 0 011 1v6a1 1 0 01-1 1h-2"/><path d="M6.5 14h11v6.5h-11z"/></svg>'
   };
   function permChips(cur, attr){
-    return '<div class="acc-sites acc-perms">' + [['brain', A.pBrain, A.pBrainD], ['exams', A.pExams, A.pExamsD], ['elliott', A.pEw, A.pEwD], ['autowave', A.pAw, A.pAwD], ['print', A.pPrint, A.pPrintD]].map(function(x){
+    return '<div class="acc-sites acc-perms">' + [['brain', A.pBrain, A.pBrainD], ['exams', A.pExams, A.pExamsD], ['elliott', A.pEw, A.pEwD], ['autowave', A.pAw, A.pAwD], ['print', A.pPrint, A.pPrintD], ['classexam', A.pCx, A.pCxD]].map(function(x){
       return '<button type="button" class="acc-site acc-perm' + (cur[x[0]] ? ' on' : '') + '" ' + attr + '="' + x[0] + '"><i>' + PIC[x[0]] + '</i><b>' + esc(T(x[1])) + '</b><span>' + esc(T(x[2])) + '</span><em class="acc-tick"></em></button>';
     }).join('') + '</div><div class="acc-hint acc-exphint">' + esc(T(A.permHint)) + '</div>';
   }
-  function permTag(a){ var p = permOf(a), L0 = { brain:A.pBrain, exams:A.pExams, elliott:A.pEw, autowave:A.pAw, print:A.pPrint }; return PKEYS.map(function(k){ return p[k] ? '<em class="acc-tag p">' + esc(T(L0[k])) + '</em>' : ''; }).join(''); }
+  function permTag(a){ var p = permOf(a), L0 = { brain:A.pBrain, exams:A.pExams, elliott:A.pEw, autowave:A.pAw, print:A.pPrint, classexam:A.pCx }; return PKEYS.map(function(k){ return p[k] ? '<em class="acc-tag p">' + esc(T(L0[k])) + '</em>' : ''; }).join(''); }
   var IC = {
     t:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9l3 2.5L7 14M12 14h5M9 21h6"/></svg>',
     c:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M7 15V9M7 7V5M12 16v-5M12 9V6M17 13V7M17 5V3"/><rect x="5.5" y="9" width="3" height="6" rx=".6"/><rect x="10.5" y="11" width="3" height="5" rx=".6"/><rect x="15.5" y="7" width="3" height="6" rx=".6"/></svg>',
@@ -242,7 +275,7 @@
   }
   function siteTag(a){ var s = siteOf(a); return (s.terminal ? '<em class="acc-tag t">TERMINAL</em>' : '') + (s.chart ? '<em class="acc-tag c">Chart</em>' : ''); }
   var adm = { list:null, busy:false, err:'', sel:'', q:'', made:null, role:'member', count:1, note:'', pw:null, delArm:'', copied:false,
-    name:'', exp:'', sites:{ terminal:true, chart:true }, eexp:null, perms:pdef('member'), grp:'all', reveal:{} };
+    name:'', exp:'', sites:{ terminal:true, chart:true }, eexp:null, perms:pdef('member', 'member'), plan:'member', grp:'all', reveal:{} };
   function akey(){ try { return sessionStorage.getItem(ADMIN_KEY_STORAGE) || ''; } catch(e){ return ''; } }
   function fmt(ms){ if(!ms) return T(A.never); try { return new Date(ms).toLocaleString(L() === 'th' ? 'th-TH' : 'en-GB', { year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }); } catch(e){ return ''; } }
 
@@ -270,6 +303,7 @@
   function leftHTML(){
     var h = '<div class="acc-box"><div class="acc-bh">' + esc(T(A.create)) + '</div>' +
       '<div class="acc-roles">' + ROLES.map(function(r){ return '<button type="button" class="acc-chip r-' + r + (adm.role === r ? ' on' : '') + '" data-acc-role="' + r + '"><b>' + esc(T(A.roles[r])) + '</b><span>' + esc(T(A.roleD[r])) + '</span></button>'; }).join('') + '</div>' +
+      (adm.role === 'member' ? '<div class="acc-bh">' + esc(T(A.plan)) + '</div>' + planChips(adm.plan, 'data-acc-nplan') : '') +
       '<div class="acc-row"><label><span>' + esc(T(A.count)) + '</span><input type="number" min="1" max="30" value="' + adm.count + '" data-acc-in="count"></label>' +
       '<label class="grow"><span>' + esc(T(A.note)) + '</span><input type="text" maxlength="60" value="' + esc(adm.note) + '" data-acc-in="note"></label></div>' +
       '<div class="acc-row"><label class="grow"><span>' + esc(T(A.nameNew)) + '</span><input type="text" maxlength="60" placeholder="' + esc(T(A.namePh)) + '" value="' + esc(adm.name) + '" data-acc-in="name"' + (adm.count > 1 ? ' disabled' : '') + '></label></div>' +
@@ -280,7 +314,7 @@
       '<div class="acc-hint acc-exphint">' + esc(T(A.expHint)) + '</div>' +
       '<button type="button" class="acc-btn" data-acc-act="create"' + (adm.busy ? ' disabled' : '') + '>' + IC.usr + '<span>' + esc(T(A.go)) + '</span></button>';
     if(adm.made && adm.made.length){
-      h += '<div class="acc-made"><div class="acc-bh">' + esc(T(A.newT)) + '</div>' + adm.made.map(function(m){ return '<div class="acc-cred"><code>' + esc(m.username) + '</code><code>' + esc(m.password) + '</code><em>' + esc(T(A.roles[m.role] || A.roles.member)) + (m.displayName ? ' · ' + esc(m.displayName) : '') + '</em>' + siteTag(m) + permTag(m) + expTag(m) + '</div>'; }).join('') +
+      h += '<div class="acc-made"><div class="acc-bh">' + esc(T(A.newT)) + '</div>' + adm.made.map(function(m){ return '<div class="acc-cred"><code>' + esc(m.username) + '</code><code>' + esc(m.password) + '</code><em>' + esc(T(A.roles[m.role] || A.roles.member)) + (m.displayName ? ' · ' + esc(m.displayName) : '') + '</em>' + planTag(m) + siteTag(m) + permTag(m) + expTag(m) + '</div>'; }).join('') +
         '<div class="acc-hint">' + esc(T(A.how)) + '</div>' +
         '<button type="button" class="acc-mini" data-acc-act="copy">' + esc(T(adm.copied ? A.copied : A.copy)) + '</button></div>';
     }
@@ -290,12 +324,12 @@
       '<div class="acc-grps">' + ['all'].concat(ROLES).map(function(g){ return '<button type="button" class="acc-grp g-' + g + (adm.grp === g ? ' on' : '') + '" data-acc-grp="' + g + '">' + esc(T(g === 'all' ? A.gAll : A.roles[g])) + '<b>' + cnt[g] + '</b></button>'; }).join('') + '</div>' +
       '<input type="text" class="acc-search" placeholder="' + esc(T(A.search)) + '" value="' + esc(adm.q) + '" data-acc-in="q"><div class="acc-list">';
     var q = adm.q.trim().toLowerCase();
-    var list = all.filter(function(a){ return (adm.grp === 'all' || roleKey(a.role) === adm.grp) && (!q || (a.username + ' ' + a.displayName + ' ' + a.note + ' ' + a.role).toLowerCase().indexOf(q) !== -1); });
+    var list = all.filter(function(a){ return (adm.grp === 'all' || roleKey(a.role) === adm.grp) && (!q || (a.username + ' ' + a.displayName + ' ' + a.note + ' ' + a.role + ' ' + planOf(a) + ' ' + T(A.plans[planOf(a)])).toLowerCase().indexOf(q) !== -1); });
     function li(a){
       return '<button type="button" class="acc-li r-' + roleKey(a.role) + (a.username === adm.sel ? ' on' : '') + (a.disabled ? ' off' : '') + '" data-acc-sel="' + esc(a.username) + '"><b>' + esc(a.displayName || T(A.noName)) + '</b>' +
         '<span><code>' + esc(a.username) + '</code> · ' + esc(T(A.roles[a.role] || A.roles.member)) + (a.disabled ? ' · ' + esc(T(A.off)) : '') + '</span>' +
         (a.note ? '<span class="acc-note">' + esc(T(A.myNote)) + ': ' + esc(a.note) + '</span>' : '') +
-        '<span class="acc-tags">' + siteTag(a) + permTag(a) + expTag(a) + '</span></button>';
+        '<span class="acc-tags">' + planTag(a) + siteTag(a) + permTag(a) + expTag(a) + '</span></button>';
     }
     if(!list.length) h += '<div class="acc-empty">' + esc(T(adm.list && adm.list.length ? A.gNone : A.none)) + '</div>';
     else if(adm.grp === 'all' && !q) ROLES.forEach(function(g){
@@ -345,6 +379,7 @@
       credHTML(a) +
       '<div class="acc-life' + (a.expiresAt && daysLeft(a.expiresAt) <= 3 ? ' warn' : '') + '"><i>' + IC.cal + '</i><div><b>' + esc(a.expiresAt ? T(A.until) + ' ' + fmtD(a.expiresAt) : T(A.noEnd)) + '</b><span>' +
         esc(a.expiresAt ? (daysLeft(a.expiresAt) <= 0 ? T(A.today) : T(A.left).replace('{n}', daysLeft(a.expiresAt))) : T(A.expHint)) + '</span></div></div>' +
+      (roleKey(a.role) === 'member' ? '<div class="acc-bh">' + esc(T(A.plan)) + '</div>' + planChips(planOf(a), 'data-acc-eplan') : '') +
       '<div class="acc-bh">' + esc(T(A.perms)) + '</div>' + permChips(permOf(a), 'data-acc-eperm') +
       '<div class="acc-bh">' + esc(T(A.sites)) + '</div>' + siteChips(siteOf(a), 'data-acc-esite') +
       '<div class="acc-bh">' + esc(T(A.exp)) + '</div>' + expChips(adm.eexp !== null ? adm.eexp : (a.expiresAt ? ymd(a.expiresAt) : ''), 'data-acc-eexp') +
@@ -396,7 +431,10 @@
   }
   function onClick(ev){
     var t = ev.target;
-    var r = t.closest('[data-acc-role]'); if(r){ adm.role = r.getAttribute('data-acc-role'); adm.perms = pdef(adm.role); admPaint(1); return; }
+    var r = t.closest('[data-acc-role]'); if(r){ adm.role = r.getAttribute('data-acc-role'); adm.perms = pdef(adm.role, adm.plan); admPaint(1); return; }
+    var npl = t.closest('[data-acc-nplan]'); if(npl){ adm.plan = npl.getAttribute('data-acc-nplan'); adm.perms = pdef('member', adm.plan); admPaint(1); return; }
+    var epl = t.closest('[data-acc-eplan]'); if(epl){ var pv = epl.getAttribute('data-acc-eplan');
+      ask(A.cPlan, { u:uname(admSel()), p:T(A.plans[pv]) }).then(function(ok){ if(ok) upd({ username:adm.sel, plan:pv }); }); return; }
     var gp = t.closest('[data-acc-grp]'); if(gp){ adm.grp = gp.getAttribute('data-acc-grp'); admPaint(1); return; }
     var np = t.closest('[data-acc-nperm]'); if(np){ var kp = np.getAttribute('data-acc-nperm'); adm.perms[kp] = !adm.perms[kp]; admPaint(1); return; }
     var ep = t.closest('[data-acc-eperm]'); if(ep){ var cp = permOf(admSel()), kq = ep.getAttribute('data-acc-eperm'); cp[kq] = !cp[kq]; ask(A.cPerm, { u:uname(admSel()) }).then(function(ok){ if(ok) upd({ username:adm.sel, perms:cp }); }); return; }
@@ -406,16 +444,16 @@
     var ne = t.closest('[data-acc-nexp]'); if(ne){ var d1 = +ne.getAttribute('data-acc-nexp'); adm.exp = d1 ? plusDays(d1) : ''; admPaint(1); return; }
     var es = t.closest('[data-acc-esite]'); if(es){ var cur = siteOf(admSel()), k2 = es.getAttribute('data-acc-esite'); cur[k2] = !cur[k2]; if(!cur.terminal && !cur.chart) cur[k2 === 'terminal' ? 'chart' : 'terminal'] = true; ask(A.cSite, { u:uname(admSel()) }).then(function(ok){ if(ok) upd({ username:adm.sel, sites:cur }); }); return; }
     var ee = t.closest('[data-acc-eexp]'); if(ee){ var d2 = +ee.getAttribute('data-acc-eexp'), nx = d2 ? plusDays(d2) : ''; ask(A.cExp, { u:uname(admSel()) }).then(function(ok){ if(!ok) return; adm.eexp = nx; upd({ username:adm.sel, expiresAt: nx ? endOfDay(nx) : 0 }).then(function(){ adm.eexp = null; admPaint(1); }); }); return; }
-    var sr = t.closest('[data-acc-setrole]'); if(sr){ var nr = sr.getAttribute('data-acc-setrole'); if(roleKey((admSel() || {}).role) === nr) return; ask(A.cRole, { u:uname(admSel()), r:T(A.roles[nr]) }).then(function(ok){ if(ok) upd({ username:adm.sel, role:nr, perms:pdef(nr) }); }); return; }
+    var sr = t.closest('[data-acc-setrole]'); if(sr){ var nr = sr.getAttribute('data-acc-setrole'); if(roleKey((admSel() || {}).role) === nr) return; ask(A.cRole, { u:uname(admSel()), r:T(A.roles[nr]) }).then(function(ok){ if(ok) upd(nr === 'member' ? { username:adm.sel, role:nr, plan:planOf(admSel()) } : { username:adm.sel, role:nr, perms:pdef(nr) }); }); return; }
     var b = t.closest('[data-acc-act]'); if(!b) return;
     var act = b.getAttribute('data-acc-act'), a = admSel();
     if(act === 'create' && !b.__ok){
-      ask(A.cCreate, { n:adm.count, r:T(A.roles[adm.role]) }).then(function(ok){ if(ok){ b.__ok = 1; b.click(); b.__ok = 0; } });
+      ask(A.cCreate, { n:adm.count, r:T(A.roles[adm.role]) + (adm.role === 'member' ? ' · ' + T(A.plans[adm.plan]) : '') }).then(function(ok){ if(ok){ b.__ok = 1; b.click(); b.__ok = 0; } });
       return;
     }
     if(act === 'create'){
       adm.busy = true; adm.made = null; adm.copied = false; admPaint(1);
-      post('/api/admin/accounts/create', { count:adm.count, role:adm.role, note:adm.note, name: adm.count === 1 ? adm.name : '', sites:adm.sites, perms:adm.perms, expiresAt: adm.exp ? endOfDay(adm.exp) : 0 }, akey()).then(function(j){
+      post('/api/admin/accounts/create', { count:adm.count, role:adm.role, plan: adm.role === 'member' ? adm.plan : '', note:adm.note, name: adm.count === 1 ? adm.name : '', sites:adm.sites, perms:adm.perms, expiresAt: adm.exp ? endOfDay(adm.exp) : 0 }, akey()).then(function(j){
         adm.busy = false;
         if(j && j.ok){ adm.made = j.created; adm.list = null; adm.name = ''; admLoad(); }
         else { adm.err = (j && j.__status === 404) ? T(A.oldWorker) : 'Error'; admPaint(1); }
@@ -663,7 +701,13 @@
     '.accpk-row{display:flex;gap:8px;flex-wrap:wrap;} .accpk-row select{flex:1 1 200px;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:13px;}' +
     '.accpk-row button{all:unset;cursor:pointer;padding:9px 12px;border-radius:10px;font-size:12.5px;font-weight:700;color:#1b1406;background:linear-gradient(135deg,#ffe3a1,#f5c86b);}' +
     '.accpk-msg{min-height:14px;margin-top:6px;font-size:11.5px;color:var(--grey,#9aa3ad);}' +
-    'html[data-theme="light"] .accpk-row select{background:#fff;color:#0f172a;}';
+    'html[data-theme="light"] .accpk-row select{background:#fff;color:#0f172a;}' +
+    /* 2026-12-03: member plans */
+    '.acc-plans{grid-template-columns:repeat(3,minmax(0,1fr)) !important;} @media(max-width:520px){.acc-plans{grid-template-columns:1fr 1fr !important;}}' +
+    '.acc-plan{--pl:#19d3ff;} .acc-plan.pl-student{--pl:#34d399} .acc-plan.pl-elliott{--pl:#60a5fa} .acc-plan.pl-pro{--pl:#f5c86b} .acc-plan.pl-ultra{--pl:#f472b6} .acc-plan.pl-academy{--pl:#a78bfa}' +
+    '.acc-plan.on{border-color:var(--pl) !important;background:rgba(255,255,255,.04) !important;box-shadow:inset 0 0 0 1px var(--pl);} .acc-plan.on b{color:var(--pl) !important;}' +
+    '.acc-tag.pl{color:#9fdcff;border-color:rgba(25,211,255,.35);} .acc-tag.pl-student{color:#6ee7b7;border-color:rgba(52,211,153,.45);} .acc-tag.pl-elliott{color:#93c5fd;border-color:rgba(96,165,250,.45);}' +
+    '.acc-tag.pl-pro{color:#f5d58a;border-color:rgba(245,200,107,.5);} .acc-tag.pl-ultra{color:#f9a8d4;border-color:rgba(244,114,182,.5);} .acc-tag.pl-academy{color:#c4b5fd;border-color:rgba(167,139,250,.5);}';
   (document.head || document.documentElement).appendChild(css);
 
   /* ------------------------------------------------------------------ boot */

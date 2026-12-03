@@ -83,7 +83,7 @@
     { g:'go', go:'#/board', admin:1, ic:'org', t:I('Company structure', 'เอกสารโครงสร้างบริษัท'), d:I('org chart and founder control (A4)', 'ผังองค์กรและอำนาจผู้ก่อตั้ง (A4)') }
   ];
   var UI = {
-    kind:I('Type of document', 'ประเภทเอกสาร'), change:I('Change', 'เปลี่ยน'), close:I('Close', 'ปิด'), nw:I('NEW', 'ใหม่'), kinds:I('kinds', 'แบบ'),
+    kind:I('Type of document', 'ประเภทเอกสาร'), barH:I('What to make', 'เลือกสิ่งที่ต้องการทำ'), change:I('Change', 'เปลี่ยน'), close:I('Close', 'ปิด'), nw:I('NEW', 'ใหม่'), kinds:I('kinds', 'แบบ'),
     pick:I('Pick what to make — the form and the preview change at once.', 'เลือกสิ่งที่ต้องการทำ แบบฟอร์มและตัวอย่างจะเปลี่ยนทันที'), open:I('Open', 'เปิด')
   };
   function tier(){ try { return window.__SPZ_TIER ? window.__SPZ_TIER() : ''; } catch(e){ return ''; } }
@@ -123,6 +123,7 @@
     else if(c.ext) P.type(c.id);
     else { var b = document.querySelector('#printreport [data-pr="' + c.btn + '"]'); if(b) b.click(); else P.type(c.id); }
     paintChooser();
+    if(bar) return;
     try { var top = host.getBoundingClientRect().top; if(top < 70) window.scrollBy({ top:top - 90, behavior:'smooth' }); } catch(e){}
   }
   function mount(){
@@ -141,6 +142,46 @@
     paintChooser();
     return true;
   }
+  /* ---------------- 2026-12-03: the chooser as a tab bar across the top (like the Market Brain tabs) ----------------
+     row 1 = the four groups, row 2 = what is in the open group; the bar stays at the top while the page scrolls */
+  var TABIC = { mkt:'pulse', doc:'mail', cls:'grad', go:'stack' };
+  var bar = null;
+  function barHTML(){
+    var cur = curItem(), tab = S.btab || cur.g;
+    var list = CAT.filter(function(c){ return c.g === tab && (!c.admin || tier() === 'full'); });
+    return '<div class="p99-bar-in"><div class="p99-bt" role="tablist">' + TABS.map(function(tb){
+        var n = CAT.filter(function(c){ return c.g === tb[0] && (!c.admin || tier() === 'full'); }).length;
+        return '<button type="button" role="tab" aria-selected="' + (tab === tb[0]) + '" class="p99-btab g-' + tb[0] + (tab === tb[0] ? ' on' : '') + (cur.g === tb[0] ? ' cur' : '') + '" data-p99b-tab="' + tb[0] + '">' +
+          ico(TABIC[tb[0]]) + '<span>' + esc(T(tb[1])) + '</span><i>' + n + '</i></button>'; }).join('') +
+      '<span class="p99-bnow"><small>' + esc(T(UI.kind)) + '</small><b>' + esc(T(cur.t)) + '</b></span></div>' +
+      '<div class="p99-bk">' + list.map(function(c){
+        var k = CAT.indexOf(c);
+        return '<button type="button" class="p99-chip g-' + c.g + (isOn(c) ? ' on' : '') + (c.go ? ' go' : '') + '" data-p99-pick="' + k + '" title="' + esc(T(c.d)) + '">' +
+          '<span class="p99-ic">' + ico(c.ic) + '</span><span class="p99-cn"><b>' + esc(T(c.t)) + (c.nw ? '<i class="p99-new">' + esc(T(UI.nw)) + '</i>' : '') + '</b><em>' + esc(T(c.d)) + '</em></span>' + (c.go ? '<span class="p99-go">↗</span>' : '') + '</button>'; }).join('') +
+      '</div></div>';
+  }
+  function paintBar(){ if(bar){ var sx = (bar.querySelector('.p99-bk') || {}).scrollLeft || 0; bar.innerHTML = barHTML(); var bk = bar.querySelector('.p99-bk'); if(bk) bk.scrollLeft = sx; } }
+  function mountBar(){
+    var sec = document.getElementById('printreport'), lay = sec && sec.querySelector('.pr-layout');
+    if(!lay) return false;
+    if(sec.querySelector('.p99-bar')) return true;
+    bar = document.createElement('div');
+    bar.className = 'p99-bar';
+    lay.parentNode.insertBefore(bar, lay);
+    sec.classList.add('p99-bar-on');
+    bar.addEventListener('click', function(e){
+      var t = e.target;
+      var tb = t.closest('[data-p99b-tab]'); if(tb){ S.btab = tb.getAttribute('data-p99b-tab'); paintBar(); return; }
+      var pk = t.closest('[data-p99-pick]'); if(pk){ var c = CAT[+pk.getAttribute('data-p99-pick')]; if(c){ S.btab = c.g; choose(c); paintBar(); } }
+    });
+    paintBar();
+    return true;
+  }
+  (function bootBar(){ var n = 0; (function go(){ if(mountBar()) return; if(++n < 200) setTimeout(go, 300); })(); })();
+  document.addEventListener('spz:prpaint', function(){ if(mountBar()) paintBar(); });
+  document.addEventListener('spz:tier', function(){ paintBar(); });
+  new MutationObserver(function(){ paintBar(); }).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });
+
   (function boot(){ var n = 0; (function go(){ if(mount()) return; if(++n < 200) setTimeout(go, 300); })(); })();
   document.addEventListener('spz:prpaint', function(){ if(!mount()) return; paintChooser(); });
   document.addEventListener('spz:tier', function(){ paintChooser(); });

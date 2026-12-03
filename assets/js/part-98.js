@@ -46,6 +46,12 @@
     lkClassic:I('Classic · white paper, navy + gold lines', 'คลาสสิก · กระดาษขาว เส้นน้ำเงิน–ทอง'), lkModern:I('Modern · navy header band', 'โมเดิร์น · แถบหัวกระดาษสีน้ำเงิน'),
     oQr:I('QR code to the website', 'คิวอาร์โค้ดไปที่เว็บไซต์'), oUrgent:I('Speed class (red, top left)', 'ชั้นความเร็ว (ตัวแดง มุมซ้ายบน)'), oSeal:I('Round SPACEZ seal next to the signature', 'ตราวงกลม SPACEZ ข้างลายเซ็น'),
     saveL:I('Save', 'บันทึก'),
+    pkH:I('The whole set as one PDF', 'ดาวน์โหลดทั้งชุดเป็น PDF ไฟล์เดียว'),
+    pkForm:I('Add the evaluation form at the end', 'รวมแบบประเมินผลงานไว้ท้ายไฟล์'),
+    pkBtn:I('Download the whole set (PDF)', 'ดาวน์โหลดทั้งชุด (PDF)'),
+    pkIn:I('In the file: ', 'ในไฟล์มี: '), pkLetter:I('the letter', 'หนังสือ'), pkRp:I('reply form', 'แบบตอบรับ'), pkGuide:I('guide + sign-in details', 'คู่มือ + ข้อมูลเข้าระบบ'), pkEval:I('evaluation form', 'แบบประเมินผลงาน'),
+    pkMaking:I('Making the PDF… page {n}', 'กำลังสร้าง PDF… หน้า {n}'), pkDone:I('The whole set is saved as one PDF ({n} pages).', 'บันทึก PDF ทั้งชุดแล้ว ({n} หน้า)'),
+    pkNote:I('Exact A4 pages on every computer (Safari too). Each part starts on a new page.', 'ได้หน้า A4 พอดีทุกเครื่อง (รวมถึง Safari) แต่ละส่วนขึ้นหน้าใหม่'),
     pngA4:I('Save as picture · A4 (PNG)', 'บันทึกเป็นรูป · A4 (PNG)'), pngStory:I('Save as story picture · 9:16 (PNG)', 'บันทึกเป็นรูปสตอรี่ · 9:16 (PNG)'),
     pdfHint:I('For a PDF use the Print button below → "Save as PDF".', 'ถ้าต้องการ PDF กดปุ่มพิมพ์ด้านล่าง → เลือก "บันทึกเป็น PDF"'),
     making:I('Making the picture…', 'กำลังสร้างรูป…'), made:I('Saved to your downloads.', 'บันทึกลงโฟลเดอร์ดาวน์โหลดแล้ว'), fail:I('Could not make the picture — try again.', 'สร้างรูปไม่สำเร็จ ลองใหม่อีกครั้ง'),
@@ -701,7 +707,7 @@
   var DOTS = '........................';
   var FIELDS = ['subj', 'att', 'p1', 'p2', 'p3', 'close'];
   function blank(){ return { tpl:'eval', look:'classic', toTitle:1, toName:'', toPos:'', toOrg:'', dept:'', from:'', fromPos:'', contact:'', qr:1, urgent:0, seal:0, grp:'', date:'', guide:0, acc:0, accUser:'', sigStory:0, sv:{}, ed:{ en:{}, th:{} }, tx:{ en:null, th:null },
-    coT:{}, co:[{ n:'', p:'' }, { n:'', p:'' }], apN:'', apP:'', rpDue:'', w1:'', w2:'', rsOff:{}, rpOff:{} }; }
+    coT:{}, co:[{ n:'', p:'' }, { n:'', p:'' }], apN:'', apP:'', rpDue:'', w1:'', w2:'', rsOff:{}, rpOff:{}, pkF:{} }; }
   var D = blank();
   try { var sv = JSON.parse(localStorage.getItem(LS) || 'null'); if(sv && typeof sv === 'object') Object.keys(sv).forEach(function(k){ if(k in D) D[k] = sv[k]; }); } catch(e){}
   if(!D.tx || typeof D.tx !== 'object') D.tx = { en:null, th:null };
@@ -710,7 +716,7 @@
   ['en', 'th'].forEach(function(l){ if(!D.ed[l] || typeof D.ed[l] !== 'object') D.ed[l] = {}; });
   if(!Array.isArray(D.co)) D.co = [];
   for(var ci = 0; ci < 2; ci++){ if(!D.co[ci] || typeof D.co[ci] !== 'object') D.co[ci] = { n:'', p:'' }; }
-  ['rsOff', 'rpOff', 'coT'].forEach(function(k){ if(!D[k] || typeof D[k] !== 'object' || Array.isArray(D[k])) D[k] = {}; });
+  ['rsOff', 'rpOff', 'coT', 'pkF'].forEach(function(k){ if(!D[k] || typeof D[k] !== 'object' || Array.isArray(D[k])) D[k] = {}; });
   function save(){ try { localStorage.setItem(LS, JSON.stringify(D)); } catch(e){} }
   function fromName(l){ return String(D.from || '').trim() || TX.defFrom[l || L()]; }
   function fromPos(l){ return String(D.fromPos || '').trim() || TX.defPos[l || L()]; }
@@ -904,6 +910,7 @@
     h += H(TX.saveL) + '<div class="pr-lt-save">' +
       '<button type="button" class="pr-lt-png" data-lt-png="a4"><i></i>' + esc(T(TX.pngA4)) + '</button>' +
       '<button type="button" class="pr-lt-png story" data-lt-png="story"><i></i>' + esc(T(TX.pngStory)) + '</button></div>' +
+      pkHTML() +
       '<div class="pr-hint" data-lt-status style="margin-top:6px;">' + esc(status || T(TX.pdfHint)) + '</div>';
     return h;
   }
@@ -941,6 +948,7 @@
     if(k){ D[k] = t.value; save(); return true; }
     var k2 = t.getAttribute('data-ltx');
     if(k2){ X()[k2] = t.value; D.ed[L()][k2] = 1; save(); return true; }
+    if(t.hasAttribute('data-lt-pkf')){ D.pkF[tplOf(D.tpl).id] = t.checked ? 1 : 0; save(); var pw = document.querySelector('[data-lt-pkw]'); if(pw) pw.textContent = pkWhat(); return false; }
     var c = t.getAttribute('data-lt-ck');
     if(c){ D[c] = t.checked ? 1 : 0; save(); if(c === 'guide' || c === 'acc') setTimeout(function(){ var w = document.querySelector('[data-pr="ltWrap"]'); if(w){ var st = w.scrollTop; w.innerHTML = formHTML(); w.scrollTop = st; sigPreview(); } }, 0); return true; }
     return false;
@@ -970,6 +978,7 @@
     if(t.closest('[data-lt-reset]')){ fill(L()); save(); return 'form'; }
     if(t.closest('[data-lt-sigdraw]')){ sigPad(); return 'none'; }
     if(t.closest('[data-lt-sigclear]')){ SIGN.set(''); sigPreview(); return true; }
+    if(t.closest('[data-lt-pdf]')){ pdfSet(); return 'none'; }
     var p = t.closest('[data-lt-png]');
     if(p){ png(p.getAttribute('data-lt-png')); return 'none'; }
     return false;
@@ -1211,6 +1220,122 @@
     setTimeout(sigPreview, 0);
     if(st) setStatus(st); else if(status === T(TX.tooLong) || status === T(TX.overflow) || status === T(TX.flowed)) setStatus(T(TX.pdfHint));
   }
+
+  /* ---------- 2026-12-03: the whole set as one PDF ----------
+     every page of the document (letter, page 2 …, reply form, guide) drawn at A4 exactly + the evaluation form
+     (part-95, the SPACEZ Chart version for the chart invitation) cut into A4 pages at row / block edges.
+     Made in the browser (html2canvas + jsPDF), so Safari gives the same A4 pages as Chrome. */
+  var FORMK = { eval:1, expert:1, brain:1, chart:1 };
+  function pkFormOn(){ var id = tplOf(D.tpl).id; return D.pkF[id] == null ? !!FORMK[id] : !!D.pkF[id]; }
+  function pkWhat(){
+    var t = tplOf(D.tpl), f = fmtOf(t), a = [T(TX.pkLetter)];
+    if(rpOn(t)) a.push(T(TX.pkRp));
+    if(f === 'letter' && D.guide) a.push(T(TX.pkGuide));
+    if(pkFormOn() && window.__SPZ_REVIEWFORM) a.push(T(TX.pkEval));
+    return T(TX.pkIn) + a.join(' · ');
+  }
+  function pkHTML(){
+    return '<div class="pr-lt-pk"><b>' + esc(T(TX.pkH)) + '</b>' +
+      (window.__SPZ_REVIEWFORM ? '<label class="pr-rv-ck"><input type="checkbox" data-lt-pkf="1"' + (pkFormOn() ? ' checked' : '') + '><span>' + esc(T(TX.pkForm)) + '</span></label>' : '') +
+      '<button type="button" class="pr-lt-pdf" data-lt-pdf="1"><i></i>' + esc(T(TX.pkBtn)) + '</button>' +
+      '<div class="pr-hint" data-lt-pkw>' + esc(pkWhat()) + '</div><div class="pr-hint">' + esc(T(TX.pkNote)) + '</div></div>';
+  }
+  var pdfWait = null;
+  function needPDF(cb){
+    if(window.jspdf && window.jspdf.jsPDF){ cb(); return; }
+    if(pdfWait){ pdfWait.push(cb); return; }
+    pdfWait = [cb];
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    s.onload = function(){ var c = pdfWait; pdfWait = null; c.forEach(function(f){ f(); }); };
+    s.onerror = function(){ var c = pdfWait; pdfWait = null; c.forEach(function(f){ f('err'); }); };
+    document.head.appendChild(s);
+  }
+  var pdfBusy = false;
+  function pdfSet(){
+    if(pdfBusy) return;
+    pdfBusy = true;
+    setStatus(T(TX.pkMaking).replace('{n}', '1'));
+    needH2C(function(e1){
+      if(e1 || !window.html2canvas){ pdfBusy = false; setStatus(T(TX.fail)); return; }
+      needPDF(function(e2){
+        if(e2 || !window.jspdf){ pdfBusy = false; setStatus(T(TX.fail)); return; }
+        pdfBuild().then(function(n){ pdfBusy = false; setStatus(T(TX.pkDone).replace('{n}', n)); })
+          .catch(function(){ pdfBusy = false; setStatus(T(TX.fail)); });
+      });
+    });
+  }
+  function pdfBuild(){
+    var doc = new window.jspdf.jsPDF({ unit:'mm', format:'a4', orientation:'portrait', compress:true }), n = 0;
+    function add(canvas){ if(n) doc.addPage(); n++; doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297, undefined, 'FAST'); setStatus(T(TX.pkMaking).replace('{n}', String(n + 1))); }
+    var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    /* 1) the document's own pages */
+    var box = document.createElement('div');
+    box.className = 'pr-lt-render';
+    box.style.cssText = 'position:fixed;left:-12000px;top:0;width:794px;z-index:-1;pointer-events:none;';
+    box.innerHTML = sheetHTML(lastCtx);
+    document.body.appendChild(box);
+    fit(box);
+    var pages = Array.prototype.slice.call(box.querySelectorAll('.lt-page'));
+    var chain = fonts.then(function(){ return null; });
+    pages.forEach(function(pg){
+      chain = chain.then(function(){
+        return window.html2canvas(pg, { scale:2, backgroundColor:'#ffffff', useCORS:true, logging:false, width:794, height:1123, windowWidth:1200 }).then(add);
+      });
+    });
+    chain = chain.then(function(){ if(box.parentNode) box.parentNode.removeChild(box); });
+    /* 2) the evaluation form, cut at row / block edges into A4 pages (14 mm margins like the print) */
+    var RF = window.__SPZ_REVIEWFORM;
+    if(pkFormOn() && RF){
+      chain = chain.then(function(){
+        var W = 688, PH = 1018, M = 53;
+        var b2 = document.createElement('div');
+        b2.className = 'pr-pk-render';
+        b2.style.cssText = 'position:fixed;left:-12000px;top:0;width:' + W + 'px;z-index:-1;pointer-events:none;background:#fff;';
+        var ser = String(lastCtx.serial || '').replace('-LT-', '-RV-');
+        b2.innerHTML = RF.sheetHTML(Object.assign({}, lastCtx, { serial:ser }), { prod: D.tpl === 'chart' ? 'chart' : 'terminal', user: String(D.accUser || '').trim(), code: String(ACC_CODE || '').trim() });
+        document.body.appendChild(b2);
+        var sh = b2.querySelector('.pr-sheet') || b2.firstElementChild;
+        var top0 = sh.getBoundingClientRect().top, H = Math.ceil(sh.scrollHeight);
+        /* where a page may end: under a table row, a list item, a block — never inside a row or a "keep together" block */
+        var cuts = [];
+        Array.prototype.forEach.call(sh.querySelectorAll('tr, li, p, h4, table, .rv-sec, .rv-note, .rv-terms, .rv-guide, .rv-tips, .rv-sub, .rv-info, .rv-f, .rv-how, .rv-lines, .rv-signs, .rv-keep, .rv-head, .rv-title, .rv-work, .rv-code, .rv-opts, .rv-score, .rv-res'), function(e){
+          if(e.closest('tr') && e.tagName !== 'TR') return;
+          if(e.matches('thead tr, tr.gh, .rv-sec, .rv-sub, h4, .rv-how')) return;   /* a heading never ends a page */
+          var r = e.getBoundingClientRect();
+          if(r.height > 0) cuts.push(Math.round(r.bottom - top0));
+        });
+        var keeps = Array.prototype.map.call(sh.querySelectorAll('.rv-keep, tr, .rv-signs'), function(e){ var r = e.getBoundingClientRect(); return [r.top - top0, r.bottom - top0]; });
+        cuts = cuts.filter(function(y){ return !keeps.some(function(k){ return y > k[0] + 1 && y < k[1] - 1 && k[1] - k[0] < PH; }); }).sort(function(a, b){ return a - b; });
+        var slices = [], y = 0;
+        while(y < H - 2){
+          var lim = y + PH, best = -1;
+          for(var i = 0; i < cuts.length; i++){ if(cuts[i] > y + PH * 0.45 && cuts[i] <= lim) best = cuts[i]; }
+          var end = best > 0 ? best : Math.min(lim, H);
+          if(H - y <= PH) end = H;
+          slices.push([y, end]);
+          y = end;
+        }
+        return window.html2canvas(sh, { scale:2, backgroundColor:'#ffffff', useCORS:true, logging:false, width:W, height:H, windowWidth:1200 }).then(function(big){
+          if(b2.parentNode) b2.parentNode.removeChild(b2);
+          slices.forEach(function(sl){
+            var c = document.createElement('canvas'); c.width = 1588; c.height = 2246;
+            var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+            x.drawImage(big, 0, sl[0] * 2, W * 2, (sl[1] - sl[0]) * 2, M * 2, M * 2, W * 2, (sl[1] - sl[0]) * 2);
+            add(c);
+          });
+        }, function(err){ if(b2.parentNode) b2.parentNode.removeChild(b2); throw err; });
+      });
+    }
+    return chain.then(function(){
+      var d = new Date(), kind = tplOf(D.tpl).id;
+      doc.save('SPACEZ-' + kind + '-set-' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.pdf');
+      return n;
+    }, function(err){ if(box.parentNode) box.parentNode.removeChild(box); throw err; });
+  }
+  /* Safari prints with its own page margins (it ignores the letter's "no margin" page), so each A4 page spilt onto two;
+     it also cannot spread Thai text evenly — Safari gets slightly smaller printed pages and left-aligned text */
+  try { var ua = navigator.userAgent || ''; if(/Apple/.test(navigator.vendor || '') && !/CriOS|FxiOS|EdgiOS|Chrome|Chromium/.test(ua)) document.documentElement.classList.add('spz-safari'); } catch(e){}
 
   /* ---------- pictures ---------- */
   var h2cWait = null;

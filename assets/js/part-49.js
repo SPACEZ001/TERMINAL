@@ -2153,6 +2153,8 @@
     lessonsAll:{en:'Tick all', th:'ติ๊กทั้งหมด'}, lessonsNone:{en:'Clear', th:'ล้าง'}, lessonsDone:{en:'completed', th:'เรียนแล้ว'},
     schedT:{en:'Study schedule — what comes next', th:'ตารางเรียนต่อ — เรียนอะไร เมื่อไหร่'}, schedFrom:{en:'From', th:'ตั้งแต่'}, schedTo:{en:'To', th:'ถึง'}, schedTopic:{en:'Lesson / topic', th:'บทเรียน / หัวข้อ'}, schedAdd:{en:'+ Add week', th:'+ เพิ่มช่วงเวลา'},
     showExam:{en:'Include the next-exam section', th:'แสดงส่วนการสอบครั้งถัดไป'}, exWin:{en:'Self-study exam window', th:'ช่วงเวลาสอบด้วยตนเอง'}, exFrom:{en:'Window opens', th:'เปิดให้สอบตั้งแต่'}, exTo:{en:'Window closes', th:'ปิดสอบวันที่'},
+    exAccUser:{en:'Member account', th:'บัญชีสมาชิก'}, exAccPw:{en:'(the account password)', th:'(รหัสผ่านของบัญชีสมาชิก)'},
+    exAccNote:{en:'Sign in at the Member tab (button at the bottom right); the exam page then opens by itself, no second login.', th:'เข้าสู่ระบบที่แท็บ "สมาชิก" (ปุ่มมุมขวาล่าง) แล้วหน้าสอบจะเปิดให้เอง ไม่ต้องใส่รหัสซ้ำ'},
     exQr:{en:'Scan to open the exam page', th:'สแกนเพื่อเปิดหน้าสอบ'}, exQrNote:{en:'Log in with the username and password below.', th:'ล็อกอินด้วยชื่อผู้ใช้และรหัสผ่านด้านล่าง'},
     stuSign:{en:'Student acknowledgement', th:'ลงชื่อนักเรียน (รับทราบผล)'}, parSign:{en:'Parent / guardian acknowledgement', th:'ลงชื่อผู้ปกครอง (รับทราบผล)'}, docT:{en:'Student Progress & Evaluation Report', th:'รายงานผลการเรียนและการประเมิน'},
     issued:{en:'Issued', th:'ออกเมื่อ'}, confidential:{en:'Prepared individually for the student named below', th:'จัดทำเฉพาะสำหรับนักเรียนที่ระบุชื่อด้านล่าง'},
@@ -2205,7 +2207,7 @@
     var d = new Date();
     return { name:'', cls:'', level:'', by:'Noraset Boikaw',
       date: d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'),
-      ref:'', examUser:'', examPass:'', examSet:'', examSetId:'', rounds:[{},{},{},{}], sc:{}, prev:{}, cmp:false, ready:'', pracDone:'', pracOk:'', repeat:'', plan:[{},{},{}], planDays:'10', topics:{}, sched:[{},{},{}], showExam:false, exFrom:'', exTo:'', opt:{ plan:1, sched:1, homework:1, resources:1, next:1 }, nextStep:'', resources:'', stuGoal:'', strengths:'', improve:'', covered:'', comment:'', goal:'', homework:'', nextExam:'', attended:'', sessions:'' };
+      ref:'', examUser:'', examPass:'', examAcc:'', examSet:'', examSetId:'', rounds:[{},{},{},{}], sc:{}, prev:{}, cmp:false, ready:'', pracDone:'', pracOk:'', repeat:'', plan:[{},{},{}], planDays:'10', topics:{}, sched:[{},{},{}], showExam:false, exFrom:'', exTo:'', opt:{ plan:1, sched:1, homework:1, resources:1, next:1 }, nextStep:'', resources:'', stuGoal:'', strengths:'', improve:'', covered:'', comment:'', goal:'', homework:'', nextExam:'', attended:'', sessions:'' };
   }
   var evData = evBlank();
   var evOnline = { id:'', token:'', savedAt:0, busy:false, msg:'', err:'', share:true, list:null, listTried:false, sel:'' };
@@ -2310,19 +2312,33 @@
       '<div class="pr-ev-lesbar"><i style="width:' + pct + '%"></i></div><div class="pr-ev-lessons">' + items + '</div>');
   }
   function evExamURL(u){ return EV_VIEW_BASE.replace(/#.*$/, '').replace(/\?.*$/, '') + '?cx=' + encodeURIComponent(u || '') + '#/classexam'; }
+  /* 2026-12-03: a student whose exam record belongs to a member account (A-<account>) signs in with that account:
+     the report shows the account username (+ its kept password when the admin can read it), and the QR opens the exam page plainly. */
+  function evExamURL2(){ return EV_VIEW_BASE.replace(/#.*$/, '').replace(/\?.*$/, '') + '#/classexam'; }
+  function evAccFill(u){
+    var d = evData;
+    d.examAcc = (u && u.acc) || '';
+    if(!d.examAcc) return;
+    d.examPass = '';
+    var A = window.__SPZ_ACCADM;
+    if(!A || !A.ready || !A.ready() || !A.reveal) return;
+    var want = d.examAcc;
+    A.reveal(want).then(function(pw){ if(evData.examAcc === want && pw){ evData.examPass = pw; evMountForm(true); renderReport(); } });
+  }
   function evExamHTML(){
     var d = evData;
     var win = (d.exFrom || d.exTo) ? (esc(d.exFrom || '…') + ' – ' + esc(d.exTo || '…')) : '&nbsp;';
-    var qr = d.examUser ? '<div class="pr-ev-exqr">' + evQrSvg(evExamURL(d.examUser)) + '<span>' + esc(T(EV_TXT.exQr)) + '</span></div>' : '';
+    var acc = !!(d.examUser && d.examAcc);
+    var qr = d.examUser ? '<div class="pr-ev-exqr">' + evQrSvg(acc ? evExamURL2() : evExamURL(d.examUser)) + '<span>' + esc(T(EV_TXT.exQr)) + '</span></div>' : '';
     return evBlk('<div class="pr-ev-exam' + (qr ? ' has-qr' : '') + '"><div class="pr-ev-exam-h">' + esc(T(EV_TXT.exTitle)) + '</div><div class="pr-ev-exam-body">' + qr +
       '<div class="pr-ev-exam-g">' +
         '<div class="pr-ev-exc"><span>' + esc(T(EV_TXT.exDate)) + '</span><b>' + (d.nextExam ? esc(d.nextExam) : '&nbsp;') + '</b></div>' +
         '<div class="pr-ev-exc"><span>' + esc(T(EV_TXT.exWin)) + '</span><b>' + win + '</b></div>' +
-        '<div class="pr-ev-exc"><span>' + esc(T(EV_TXT.exUser)) + '</span><b class="mono">' + (d.examUser ? esc(d.examUser) : '&nbsp;') + '</b></div>' +
-        '<div class="pr-ev-exc"><span>' + esc(T(EV_TXT.exPass)) + '</span><b class="mono">' + (d.examPass ? esc(d.examPass) : '&nbsp;') + '</b></div>' +
+        '<div class="pr-ev-exc"><span>' + esc(T(acc ? EV_TXT.exAccUser : EV_TXT.exUser)) + '</span><b class="mono">' + (d.examUser ? esc(acc ? d.examAcc : d.examUser) : '&nbsp;') + '</b></div>' +
+        '<div class="pr-ev-exc"><span>' + esc(T(EV_TXT.exPass)) + '</span><b class="mono">' + (d.examPass ? esc(d.examPass) : (acc ? esc(T(EV_TXT.exAccPw)) : '&nbsp;')) + '</b></div>' +
         (d.examSet ? '<div class="pr-ev-exc wide"><span>' + esc(T(EV_TXT.exSetL)) + '</span><b>' + esc(d.examSet) + '</b></div>' : '') +
       '</div></div>' +
-      (qr ? '<div class="pr-ev-exn">' + esc(T(EV_TXT.exQrNote)) + (d.nextExam ? ' ' + esc(T(EV_TXT.exAuto)) : '') + '</div>' : '') + '</div>');
+      (qr ? '<div class="pr-ev-exn">' + esc(T(acc ? EV_TXT.exAccNote : EV_TXT.exQrNote)) + (d.nextExam ? ' ' + esc(T(EV_TXT.exAuto)) : '') + '</div>' : '') + '</div>');
   }
   function evSealSVG(){
     return '<svg class="pr-ev-seal" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="evSealC" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"></path></defs>' +
@@ -2765,7 +2781,7 @@
     d.rounds = d.rounds.filter(function(r){ return r && !r.imp && (r.name || r.score || r.max || r.date); });
     (evImp.skills || []).forEach(function(k){ delete d.sc[k]; }); evImp.skills = [];
     d.name = evImpName(u);
-    d.examUser = u.username; d.examPass = u.password || '';
+    d.examUser = u.username; d.examPass = u.password || ''; evAccFill(u);
     d.topics = {}; Object.keys(u.learned || {}).forEach(function(k){ d.topics[k] = 1; });
     var exs = evImpExams(u);
     var pend = null; exs.forEach(function(x){ if(!pend && x.allow && x.status !== 'done') pend = x; });
@@ -2906,7 +2922,7 @@
     var exs = t.closest('[data-ev-exset2]');
     if(exs){ var sid = exs.getAttribute('data-ev-exset2'); evData.examSetId = evData.examSetId === sid ? '' : sid; evData.examSet = evData.examSetId ? evSetTitle(sid) : ''; evMountForm(true); renderReport(); if(evData.examUser && evData.examSetId) evExSet(); return true; }
     var exu = t.closest('[data-ev-exu]');
-    if(exu){ var un = exu.getAttribute('data-ev-exu'); if(evData.examUser === un){ evData.examUser = ''; evData.examPass = ''; } else { evData.examUser = un; evData.examPass = exu.getAttribute('data-pw') || ''; var cu = null; (evExUsers || []).forEach(function(x){ if(x.username === un) cu = x; }); evData.examSetId = cu ? (cu.setId || 'main') : ''; evData.examSet = evSetTitle(evData.examSetId); } evMountForm(true); renderReport(); if(evData.examUser && evData.nextExam) evExSet(); return true; }
+    if(exu){ var un = exu.getAttribute('data-ev-exu'); if(evData.examUser === un){ evData.examUser = ''; evData.examPass = ''; evData.examAcc = ''; } else { evData.examUser = un; evData.examPass = exu.getAttribute('data-pw') || ''; var cu = null; (evExUsers || []).forEach(function(x){ if(x.username === un) cu = x; }); evData.examSetId = cu ? (cu.setId || 'main') : ''; evData.examSet = evSetTitle(evData.examSetId); evAccFill(cu); } evMountForm(true); renderReport(); if(evData.examUser && evData.nextExam) evExSet(); return true; }
     if(t.closest('[data-ev-exload]')){ evExUsers = null; evMountForm(true); return true; }
     if(t.closest('[data-ev-exset]')){ evExSet(); return true; }
     if(t.closest('[data-ev-save]')){ evSave(); return true; }
@@ -2988,7 +3004,7 @@
     var h = '<div class="pr-ev-in"><span>' + esc(T(EV_TXT.exUser)) + '</span><div class="pr-hint" style="margin:2px 0 6px;">' + esc(T(EV_TXT.exPick)) + '</div><div class="pr-ann-chips">';
     if(!evExUsers.length) h += '<span class="pr-hint">' + esc(T(EV_TXT.exEmpty)) + '</span>';
     evExUsers.forEach(function(u){
-      h += '<button type="button" class="pr-ann-chip' + (evData.examUser === u.username ? ' on' : '') + '" data-ev-exu="' + esc(u.username) + '" data-pw="' + esc(u.password || '') + '">' + esc(u.username) + ((u.displayName || u.note) ? ' · ' + esc(u.displayName || u.note) : '') + '</button>';
+      h += '<button type="button" class="pr-ann-chip' + (evData.examUser === u.username ? ' on' : '') + '" data-ev-exu="' + esc(u.username) + '" data-pw="' + esc(u.password || '') + '">' + esc(u.acc ? T(EV_TXT.exAccUser) + ' ' + u.acc : u.username) + ((u.displayName || u.note) ? ' · ' + esc(u.displayName || u.note) : '') + '</button>';
     });
     h += '</div>';
     if(evExSets.length > 1){

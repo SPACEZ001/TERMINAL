@@ -28,7 +28,10 @@
 
   var U = {
     eb:{en:'Classroom',th:'ห้องเรียน'}, h:{en:'Classroom Exam',th:'ข้อสอบห้องเรียน'},
-    lede:{en:'Enter the username and password your teacher gave you. You can take the exam once.',th:'ใส่ชื่อผู้ใช้และรหัสผ่านที่ครูให้ สอบได้ครั้งเดียว'},
+    lede:{en:'Enter the username and password your teacher gave you. You can take the exam once. Signed in with a member account that has the classroom exam? It opens by itself.',th:'ใส่ชื่อผู้ใช้และรหัสผ่านที่ครูให้ สอบได้ครั้งเดียว · ถ้าเข้าสู่ระบบด้วยบัญชีสมาชิกที่เปิดสิทธิ์ข้อสอบห้องเรียนไว้ ข้อสอบจะเปิดให้เอง ไม่ต้องใส่รหัสซ้ำ'},
+    accBusy:{en:'Opening the exams of your account…', th:'กำลังเปิดข้อสอบของบัญชีคุณ…'},
+    accVia:{en:'Signed in with your account', th:'เข้าสอบด้วยบัญชีสมาชิก'},
+    accNo:{en:'Your account does not have the classroom exam yet. Ask the admin to switch it on (or use the EW- login your teacher gave you below).', th:'บัญชีของคุณยังไม่ได้เปิดสิทธิ์ข้อสอบห้องเรียน · ขอให้แอดมินเปิดให้ หรือใช้รหัส EW- ที่ครูให้ด้านล่าง'},
     user:{en:'Username',th:'ชื่อผู้ใช้'}, pass:{en:'Password',th:'รหัสผ่าน'}, login:{en:'Log in',th:'เข้าสู่ระบบ'},
     badLogin:{en:'Wrong username or password.',th:'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'},
     tooMany:{en:'Too many wrong attempts. Wait 15 minutes and try again.',th:'ใส่ผิดหลายครั้งเกินไป รอ 15 นาทีแล้วลองใหม่'},
@@ -159,6 +162,33 @@
       paint();
     }).catch(function(){ sv.busy = false; sv.err = T(U.netErr); paint(); });
   }
+  /* 2026-12-03 (owner's request): signed in to the site with an account whose "classroom exam" switch is on
+     (plan student / academy / ultra, or switched on by hand in Connected Users) → straight to "your exams",
+     no second username + password. The Worker keeps that student's exam record as A-<account>. */
+  var ACCX = { tried:'', busy:false, no:false };
+  function accTok(){ try { return window.__SPZ_ACC && window.__SPZ_ACC.token ? (window.__SPZ_ACC.token() || '') : ''; } catch(e){ return ''; } }
+  function accCan(){ try { return typeof window.__SPZ_CAN === 'function' && !!window.__SPZ_CAN('classexam'); } catch(e){ return false; } }
+  function accAuto(){
+    var tk = accTok();
+    ACCX.no = !!tk && !accCan();
+    if(!tk || ACCX.no || sv.stage !== 'login' || ACCX.busy || ACCX.tried === tk) return false;
+    ACCX.tried = tk; ACCX.busy = true;
+    api('/api/cexam/acclogin', 'POST', { token:tk }).then(function(r){
+      ACCX.busy = false;
+      if(r.status === 200 && r.j && r.j.token && sv.stage === 'login'){
+        sv.token = r.j.token; sv.username = r.j.username; sv.info = r.j; sv.viaAcc = r.j.acc || '';
+        sv.stage = r.j.displayName ? 'home' : 'name';
+      } else if(r.status === 403) ACCX.no = true;
+      paint();
+    }).catch(function(){ ACCX.busy = false; paint(); });
+    return true;
+  }
+  document.addEventListener('spz:acc', function(ev){
+    var d = ev && ev.detail;
+    if(d && d.status === 'linked'){ if(sv.stage === 'login' && bodyEl) paint(); return; }
+    ACCX.tried = ''; ACCX.no = false;
+    if(sv.viaAcc){ logoutStudent(); }
+  });
   function exOf(id){ var e = null; ((sv.info && sv.info.exams) || []).forEach(function(x){ if(x.setId === id) e = x; }); return e; }
   function ansKey(){ return ANS_STORE + ':' + (sv.cur || ''); }
   function setName(){
@@ -236,7 +266,8 @@
   function prefillUser(){ try { var m = /[?&]cx=([A-Za-z0-9-]{1,24})/.exec(location.search); return m ? m[1].toUpperCase() : ''; } catch(e){ return ''; } }
   function studentHTML(){
     if(sv.stage === 'login'){
-      return '<div class="cx2-card cx2-narrow">' +
+      if(ACCX.busy || accAuto()) return '<div class="cx2-card cx2-narrow"><div class="cx2-title">' + esc(T(U.accVia)) + '</div><p class="cx2-note">' + esc(T(U.accBusy)) + '</p></div>';
+      return '<div class="cx2-card cx2-narrow">' + (ACCX.no ? '<div class="cx2-err" style="border-color:#e8a417;color:#f1d08a">' + esc(T(U.accNo)) + '</div>' : '') +
         '<label class="cx2-lab">' + esc(T(U.user)) + '</label><input class="cx2-in" data-cx="user" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="EW-XXXXX" value="' + esc(prefillUser()) + '">' +
         '<label class="cx2-lab">' + esc(T(U.pass)) + '</label><input class="cx2-in" type="password" data-cx="pass" autocomplete="off" spellcheck="false">' +
         (sv.err ? '<div class="cx2-err">' + esc(sv.err) + '</div>' : '') +
@@ -274,7 +305,7 @@
           CURRICULUM.map(function(c, k){ var on = lrn.indexOf(c[0]) !== -1; return '<span class="cx2-lesson' + (on ? ' on' : '') + '"><span class="n">' + (on ? '✓' : (k + 1)) + '</span><span>' + esc(lessonName(c)) + '</span></span>'; }).join('') + '</div>';
       }
       return hh + (ex.some(function(e){ return e.status !== 'done'; }) ? '<p class="cx2-note">' + esc(T(U.rules)) + '</p>' : '') +
-        '<button class="cx2-btn ghost" data-cx="logout">' + esc(T(U.logout)) + '</button></div>';
+        (sv.viaAcc ? '<p class="cx2-note">' + esc(T(U.accVia)) + ' <b>' + esc(sv.viaAcc) + '</b></p></div>' : '<button class="cx2-btn ghost" data-cx="logout">' + esc(T(U.logout)) + '</button></div>');
     }
     if(sv.stage === 'exam' && sv.exam){
       var qs = sv.exam.questions, n = Object.keys(sv.answers).length;
@@ -299,7 +330,7 @@
         '<div class="cx2-big ' + (pass ? 'ok' : 'no') + '">' + esc(r.percent) + '%</div>' +
         '<div class="cx2-chips"><span>' + esc(T(U.score)) + ' ' + esc(r.score) + ' / ' + esc(r.total) + '</span><span class="' + (pass ? 'ok' : 'no') + '">' + esc(T(pass ? U.passed : U.notPassed)) + '</span><span>' + esc(T(U.passAt)) + ' ' + esc(r.passPercent) + '%</span></div>' +
         (r.late ? '<p class="cx2-note">' + esc(T(U.late)) + '</p>' : '') +
-        '<button class="cx2-btn" data-cx="home">' + esc(T(U.back)) + '</button> <button class="cx2-btn ghost" data-cx="logout">' + esc(T(U.logout)) + '</button></div>';
+        '<button class="cx2-btn" data-cx="home">' + esc(T(U.back)) + '</button>' + (sv.viaAcc ? '' : ' <button class="cx2-btn ghost" data-cx="logout">' + esc(T(U.logout)) + '</button>') + '</div>';
       h2 += '<div class="cx2-h2">' + esc(T(U.review)) + '</div>' + reviewHTML(r.review || []);
       return h2;
     }

@@ -348,7 +348,21 @@
   }
 
   /* ---------- the A4 sheet ---------- */
-  function sheetHTML(ctx){
+  /* 2026-12-03: the official letter's "whole set" PDF asks for the form of a given product (chart / terminal)
+     with its own sign-in details, without touching the settings saved here */
+  function sheetHTML(ctx, over){
+    if(!over) return sheetCore(ctx);
+    var keep = { prod:D.prod, set:D.set, title:D.title }, ku = USER, kc = CODE;
+    if(over.prod && over.prod !== D.prod){
+      D.prod = over.prod; D.set = over.prod === 'chart' ? 'chart' : 'full';
+      var ti = String(D.title || '').trim();
+      if(!ti || ti === 'SPACEZ TERMINAL' || ti === 'SPACEZ Chart') D.title = over.prod === 'chart' ? 'SPACEZ Chart' : 'SPACEZ TERMINAL';
+    }
+    if(over.user) USER = over.user;
+    if(over.code) CODE = over.code;
+    try { return sheetCore(ctx); } finally { D.prod = keep.prod; D.set = keep.set; D.title = keep.title; USER = ku; CODE = kc; }
+  }
+  function sheetCore(ctx){
     ctx = ctx || {};
     var set = setOf(D.set), G = groups(), n = count(), th = L() === 'th';
     var d = new Date(), dt = th
@@ -377,7 +391,7 @@
     /* part: work */
     h += sec('work') + '<div class="rv-work"><table class="rv-kv">' +
       kv(TX.fTitle, '<b>' + esc(prodTitle()) + '</b>') + kv(TX.fType, esc(T(ch ? PRODW.typeC : TX.fTypeV))) +
-      kv(TX.fUrl, '<b class="url">' + esc(urlShow) + '</b>') +
+      kv(ch ? I('App link', 'ลิงก์แอป') : TX.fUrl, '<b class="url">' + esc(urlShow) + '</b>') +
       (D.devShow ? kv(TX.fDev, esc(devName())) : '') + kv(TX.fSet, esc(T(set.t)) + ' · ' + n + ' ' + esc(T(TX.items))) +
       '</table>' + (D.qr && ctx.qr ? '<div class="rv-qr"><div class="qb">' + ctx.qr(url) + '</div><span>' + esc(T(ch ? PRODW.qrC : TX.qrCap)) + '</span></div>' : '') + '</div>';
     h += '<div class="rv-note"><b>' + esc(T(TX.purposeH)) + '</b>' + esc(T(ch ? PRODW.purposeC : TX.purpose)) + '</div>';
@@ -388,7 +402,7 @@
       h += sec('guide') + '<div class="rv-guide"><ol class="rv-steps">' + (ch ? PRODW.stepsC : TX.steps).map(function(x, i){ return '<li><span class="n">' + (i + 1) + '</span><span>' + esc(T(x)) + '</span></li>'; }).join('') + '</ol>' +
         '<div class="rv-code rv-code2"><span>' + esc(T(TX.boxUser)) + '</span><div class="b">' + (USER ? esc(USER) : '') + '</div><span>' + esc(T(TX.boxPass)) + '</span><div class="b">' + (CODE ? esc(CODE) : '') + '</div><em>' + esc(T(TX.codeBoxN)) + '</em></div></div>';
       h += '<div class="rv-tips">' + esc(T(ch ? PRODW.tipsC : TX.tips)) + '</div>';
-      if(scope.length) h += '<div class="rv-sub">' + esc(T(TX.scopeH)) + '</div><table class="rv-scope"><thead><tr><th class="no">' + esc(T(TX.colNo)) + '</th><th style="width:38%">' + esc(T(TX.colPart)) + '</th><th>' + esc(T(TX.colHow)) + '</th></tr></thead><tbody>' +
+      if(scope.length) h += '<div class="rv-sub">' + esc(T(TX.scopeH)) + '</div><table class="rv-scope"><thead><tr><th class="no">' + esc(T(TX.colNo)) + '</th><th style="width:38%">' + esc(T(ch ? I('Part of the app', 'ส่วนของแอป') : TX.colPart)) + '</th><th>' + esc(T(TX.colHow)) + '</th></tr></thead><tbody>' +
         scope.map(function(s, i){ return '<tr><td class="no">' + (i + 1) + '</td><td><b>' + esc(s[0]) + '</b></td><td>' + esc(s[1]) + '</td></tr>'; }).join('') + '</tbody></table>';
     } else if(scope.length){
       h += '<div class="rv-sub">' + esc(T(TX.scopeH)) + '</div><ol class="rv-scopel">' + scope.map(function(s){ return '<li>' + esc(s[0]) + '</li>'; }).join('') + '</ol>';
