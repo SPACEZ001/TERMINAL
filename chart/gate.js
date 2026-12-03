@@ -30,7 +30,7 @@
       noSite: 'บัญชีนี้ไม่ได้รับสิทธิ์เข้า SPACEZ Chart ติดต่อแอดมินนะคะ', off: 'บัญชีนี้ถูกปิดใช้งาน',
       hAd: 'ระบบจะให้เข้าสู่ระบบใหม่ทุก 3 วัน', hEd: 'เข้าสู่ระบบใหม่ทุก 3 วัน · ไม่มีวันหมดอายุ', hMem: 'ใช้ได้ถึงวันที่แอดมินตั้งไว้ · ถ้าไม่ได้ตั้ง ทดลองใช้ได้ถึง 15 ธ.ค. 2569',
       hTrial: 'ทดลองใช้ได้ถึง 15 ธ.ค. 2569',
-      loading: 'กำลังเปิด SPACEZ Chart…', fail: 'เปิดแอปไม่สำเร็จ', retry: 'ลองใหม่', other: 'ใช้บัญชีอื่น', note: 'เพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน'
+      loading: 'กำลังเปิด SPACEZ Chart…', fail: 'เปิดแอปไม่สำเร็จ', old: 'เบราว์เซอร์นี้เก่าเกินไป · อัปเดต Safari / Chrome เป็นรุ่นล่าสุดแล้วลองใหม่นะคะ', retry: 'ลองใหม่', other: 'ใช้บัญชีอื่น', note: 'เพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน'
     },
     en: {
       brand: 'SPACEZ CHART', gateT: 'ACCESS GATE', status: 'Checking access', sub: 'Same accounts as SPACEZ TERMINAL',
@@ -48,7 +48,7 @@
       noSite: 'This account is not allowed on SPACEZ Chart. Please ask the admin.', off: 'This account is turned off.',
       hAd: 'You will sign in again every 3 days', hEd: 'Sign in again every 3 days · no end date', hMem: 'Usable until the date the admin set · without one, a trial until 15 Dec 2026',
       hTrial: 'Trial until 15 Dec 2026',
-      loading: 'Opening SPACEZ Chart…', fail: "Couldn't open the app", retry: 'Try again', other: 'Use another account', note: 'Educational use only, not financial advice.'
+      loading: 'Opening SPACEZ Chart…', fail: "Couldn't open the app", old: 'This browser is too old · please update Safari / Chrome and try again', retry: 'Try again', other: 'Use another account', note: 'Educational use only, not financial advice.'
     }
   };
   var t = function (k, v) { var s = (T[lang] && T[lang][k]) || T.th[k] || k; if (v) Object.keys(v).forEach(function (n) { s = s.replace('{' + n + '}', v[n]); }); return s; };
@@ -389,6 +389,13 @@
       return crypto.subtle.importKey('raw', b64(j.key), 'AES-GCM', false, ['decrypt'])
         .then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.subarray(5, 17) }, k, buf.subarray(17)); })
         .then(function (plain) {
+          // 4.2.2: the code inside may be gzip-packed (smaller download); unpack it in the browser
+          var u = new Uint8Array(plain, 0, 2);
+          if (u[0] !== 0x1f || u[1] !== 0x8b) return plain;
+          if (typeof DecompressionStream === 'undefined') throw new Error('old');
+          return new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        })
+        .then(function (plain) {
           window.__SPZ_GATE = { role: j.role, as: j.as || s.as || '', exp: s.exp, until: j.until || 0, name: j.name || s.name || '', trialEnd: j.trialEnd, fresh: fresh, logout: logout };
           var url = URL.createObjectURL(new Blob([plain], { type: 'text/javascript' }));
           var sc = document.createElement('script');
@@ -397,10 +404,10 @@
           sc.onerror = function () { fail(); };
           document.body.appendChild(sc);
         });
-    }).catch(function () { fail(); });
+    }).catch(function (e) { fail(e && e.message === 'old'); });
   }
-  function fail() {
-    card('<div class="g-over"><h2>' + esc(t('fail')) + '</h2><p>' + esc(t('net')) + '</p><button class="g-go" type="button" data-act="retry">' + esc(t('retry')) + '</button>' +
+  function fail(old) {
+    card('<div class="g-over"><h2>' + esc(t('fail')) + '</h2><p>' + esc(t(old ? 'old' : 'net')) + '</p><button class="g-go" type="button" data-act="retry">' + esc(t('retry')) + '</button>' +
       '<button class="g-link" type="button" data-act="other">' + esc(t('other')) + '</button></div>');
   }
   function logout() {
