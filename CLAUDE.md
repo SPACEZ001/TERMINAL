@@ -718,6 +718,14 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
 - **Student evaluation report** (part-49 `evAccFill`, `examAcc`): an account-linked student prints the account username (+ its kept password
   via `__SPZ_ACCADM.reveal` when available) and the QR opens `#/classexam` without `?cx=`.
 - The Worker must be pasted into Cloudflare again for the plans + account exam (backup `line-qr-worker.before-2026-12-03.js`).
-- System-status voice lines were written for the owner to record: `assets/voice/hello/terminal-status-<code>-th|en.mp3`, codes ok, check,
-  data-new, data-late, offline, online, slow, down, maint, update, expired, locked, error, report — not wired in yet (no files).
+- **System-status voice (2026-12-04, part-100 second half):** the owner's clips `assets/voice/hello/terminal-status-<code>-th|en.mp3`
+  (13 recorded; `report` not yet — silent until the file is added). `say(code)` plays only after a tap, never in a hidden tab or
+  when muted (same `spz.voice.off` switch, now labelled "site voice"), and waits for a playing clip (queue of 3). Triggers: offline /
+  online (window events), slow (> 8 s) / down (5xx or no answer while online) on Worker sign-in calls and expired (`/api/acc/me` 401
+  or a login error `expired`) — all from a `fetch` wrapper; locked = `.cag-toast.show`; data-new / data-late (> 30 h, once per tab)
+  from `spz:snapshot`; error = data/market*.json fails while online (once per tab); maint = an announcement whose text mentions
+  maintenance (once per text); update = service-worker `controllerchange` (then reload when idle 30 s); report = `spz:docready`
+  (part-98 fires it after the letter-set PDF). The executive board's Data freshness card has "ตรวจระบบ" (`data-bd-sys`, part-93) →
+  `__SPZ_VOICE.syscheck()`: check → ok / offline / down / error / data-late / slow. Note: the market-data cron runs far less than its
+  30-min schedule (GitHub queues it — about once a day lately), hence the 30-hour "late" line.
 

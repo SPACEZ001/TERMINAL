@@ -1330,6 +1330,7 @@
     return chain.then(function(){
       var d = new Date(), kind = tplOf(D.tpl).id;
       doc.save('SPACEZ-' + kind + '-set-' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.pdf');
+      try { document.dispatchEvent(new CustomEvent('spz:docready', { detail:{ kind:kind } })); } catch(e){}
       return n;
     }, function(err){ if(box.parentNode) box.parentNode.removeChild(box); throw err; });
   }

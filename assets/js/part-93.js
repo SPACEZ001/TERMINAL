@@ -207,7 +207,8 @@
     var now = Date.now();
     return '<div class="bd-kpis">' + stats().map(function(s){ return '<div class="bd-kpi"><span>' + esc(T(s[0])) + '</span><b>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' +
       '<div class="bd-grid">' +
-        '<div class="bd-card"><h3>' + ico('db') + esc(T(B('Data freshness', 'ความสดของข้อมูล'))) + '</h3><ul class="bd-data">' +
+        '<div class="bd-card"><h3>' + ico('db') + esc(T(B('Data freshness', 'ความสดของข้อมูล'))) +
+          (window.__SPZ_VOICE && window.__SPZ_VOICE.syscheck ? '<button type="button" class="bd-sys" data-bd-sys>' + esc(T(B('Check the system', 'ตรวจระบบ'))) + '</button>' : '') + '</h3><ul class="bd-data">' +
           DATA.map(function(d){ var t = fresh[d[0]], st = 'wait', txt = T(B('checking…', 'กำลังเช็ก…'));
             if(t > 0){ var age = now - t; st = age < d[2] * 60000 * 1.5 ? 'ok' : 'old'; txt = ago(age); } else if(t === -1){ st = 'ok'; txt = T(B('online', 'ออนไลน์')); } else if(t === -2){ st = 'bad'; txt = T(B('not reachable', 'เข้าไม่ได้')); }
             return '<li class="' + st + '"><i></i><span>' + esc(T(d[1])) + '</span><em>' + esc(txt) + '</em></li>'; }).join('') +
@@ -399,6 +400,7 @@
       if((b = e.target.closest('[data-bd-node]'))){ var nk = b.getAttribute('data-bd-node'); openNode = openNode === nk ? null : nk; paint(); return; }
       if((b = e.target.closest('[data-bd-sc]'))){ lsSet('spz.board.scen', b.getAttribute('data-bd-sc')); paint(); return; }
       if((b = e.target.closest('[data-bd-print]'))){ printDoc(); return; }
+      if((b = e.target.closest('[data-bd-sys]'))){ fresh = {}; loadFresh(); paint(); try { window.__SPZ_VOICE.syscheck(); } catch(err){} return; }   /* 2026-12-04: spoken check */
       if((b = e.target.closest('[data-bd-f]'))){ var c0 = ctrl(); c0.f = +b.getAttribute('data-bd-f'); lsSet('spz.board.ctrl', c0); paint(); return; }
       if((b = e.target.closest('[data-bd-m]'))){ var c1 = ctrl(); c1.m = b.getAttribute('data-bd-m'); lsSet('spz.board.ctrl', c1); paint(); return; }
       if((b = e.target.closest('[data-bd-tab]'))){ lsSet('spz.board.tab', b.getAttribute('data-bd-tab')); editing = false; paint(); return; }
