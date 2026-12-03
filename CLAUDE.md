@@ -650,6 +650,12 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   ready PDF `assets/docs/IC_Plain_Cram_A4.pdf` is rendered by Playwright from `window.__SPZ_IC60.cramDoc()` — regenerate it after editing `CRAM`.
 - 2026-11-29 (late): IC page has ONE plan — section 00's 14-day card became the 60-day plan card (`#stPlan60`, filled by p60 `paintMenu`);
   plan days open with a numbered "วันนี้ทำ N อย่าง" list (`.p60-today`), exam-part chip (`PART_Q`), numbered reading parts; day 1 = sec01 + `introHTML`.
+- 2026-12-03: IC plan day page v2 (same p60 block): bigger reading text, ref-card rows stacked (label on top), formulas and worked answers
+  shown calculator-style (`prettyTxt` / `prettyEl`: ÷ instead of /, spaces around + − × =; quiz explanations one "=" per line `eqLines`);
+  a tick circle per step in "วันนี้ทำ N อย่าง" + progress bar (localStorage `spz.ic60.v1` `.st[day]`); the sub-topic "example exam question"
+  pop-ups now sit inline as "ลองทำ" boxes (`.p60-sub`, pick an answer → answer + วิธีคิด); new step "ฝึกกดเครื่องคิดเลข" on calculation days
+  (`CALC_D`: 9–16, 18–20, 34, 35, 42–44, 50, 55, 58) with 31 random-number generators (`CG`: formula, memory hook, answer, key-by-key steps
+  with M+ / MR for a simple calculator), best score `.cbest[day]`.
 
 ## Added 2026-12-02 — accounts: reviewers, per-account switches, look-up passwords
 
