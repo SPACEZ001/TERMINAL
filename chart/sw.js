@@ -17,7 +17,7 @@
    The app then shows "New version · tap to update" in the Dynamic Island,
    or updates by itself the next time it is in the background.
    ===================================================================== */
-const VERSION = '4.1.9';
+const VERSION = '4.2.0';
 const CACHE = 'spacez-chart-' + VERSION;
 // 'spacez-chart-' (not 'spz-…'): the SPACEZ TERMINAL site's own worker clears every 'spz-…' cache it does not own,
 // and this app now lives on the same site (/TERMINAL/chart/)
