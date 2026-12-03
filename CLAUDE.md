@@ -624,6 +624,7 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
 
 ## Added 2026-11-29
 
+- **Before touching the chart in a new session:** read the Mac chart folder's `📖 คู่มือ SPACEZ Chart (MANUAL).md` (Thai) and `CLAUDE.md`; the source pieces + `build.sh` + `obf.json` are in `📦 โค้ดต้นฉบับ (SOURCE)/chart-src-<latest>/` (`sh build.sh` → `app.pack.gz` → encrypt into app.bin). Never commit app.js / app.min.js / app.protected.js / app.pack.gz.
 - **SPACEZ Chart app lives in `chart/`** → https://spacez001.github.io/TERMINAL/chart/ (TradingView-style chart with Elliott
   Wave tools, own PWA: `chart/index.html`, `app.js`, `styles.css`, `sw.js`, `manifest.json`, `icons/`, `vendor/`). The **source is on
   the Mac** in `~/Documents/📈 SPACEZ CHART (แอปวิเคราะห์กราฟ)` (its own CLAUDE.md / README / WORK_LOG); `chart/` is only a copy —
