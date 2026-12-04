@@ -785,6 +785,40 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   `cryptography` itself on GitHub Actions (the repo token has no `workflow` scope, so workflow files cannot be pushed).
   The bot rewrites the plain files on its next run. If TELEGRAM_BOT_TOKEN is ever changed, the stored links / lists cannot
   be opened any more (people re-link). The old plain values remain in git history.
-- Waiting for the owner: economic calendar source (TradingView widget vs official schedules), IC / CEWA encryption + history
-  clean-up (irreversible — a full history bundle must be saved first), a reviewer version of the Market Brain.
+- The three open questions were answered the same night (see the next section).
+
+## Added 2026-12-04 (late night) — owner's answers: 1 = ข, 2 = ยืนยันเข้ารหัส, 3 = ก
+
+- **IC / CEWA are encrypted in the repo.** CEWA*.html ×70, IC_1–6.html, IC_License.html and SPACEZ_EXAM_PORTAL.html keep their names
+  but are now small locked pages carrying the real page as `"SPZX1" + iv + AES-256-GCM(gzip(html))` (base64 in `<script id="spzEnc">`);
+  `assets/docs/IC_Plain_*.pdf` became `*.pdf.bin`. `assets/js/spz-exlock.js` (public, no key) opens a locked page with
+  localStorage `spz.exk` = {k, exp}; inside an opened page it also opens same-origin fetches of other locked pages and turns clicks on
+  the IC PDFs into decrypted downloads; without a key it shows a "team only" card (and reloads when the key lands in another tab).
+  It is also loaded (library mode, `window.__SPZ_EX` = key / has / open / fetchText) by SPACEZ_TERMINAL.html (part-92 printall opens
+  IC_License through it) and SPACEZ_ISLAND.html (team question set). Exam key = HMAC-SHA256(BRAIN_CODE_KEY, "spacez-exams-v1"):
+  part-101 `syncExKey()` gets the Brain key from `GET /api/brain/code-key` with `__SPZ_READKEY()` only when `__SPZ_EXSTAFF()` is true
+  (admin / editor / reviewer), derives the exam key, keeps only that for 3 days, removes it on sign-out. No Worker change was needed.
+  **Readable sources are private:** `🔒 SPACEZ PRIVATE/exam-sources-2026-12-04.tgz` (plain/ + `exenc.js` + README). To change a set:
+  edit plain/, `node exenc.js <.brain_code_key> plain <repo>`, commit only the locked files, save a new archive.
+- **Git history was rewritten (2026-12-04 night):** every old version of those files, the plain IC PDFs, the old portal versions under
+  `index.html`, and the old plain `data/watchlist.json` / `data/telegram_links.json` were stripped (`git filter-repo --strip-blobs-with-ids`,
+  HEAD tree unchanged, 1300 → 1263 commits, force-pushed with lease). All commit hashes changed again — any old clone must
+  `git fetch && git reset --hard origin/main` (never push from an old clone). Full backup before the rewrite:
+  `🔒 SPACEZ PRIVATE/terminal-history-before-exam-encrypt-2026-12-04.bundle`. GitHub may still serve old commits by their old hash for a
+  while (GitHub Support can purge cached views); copies people downloaded before cannot be recalled.
+- **Market Brain reviewer version** (Brain source `za_review.js`, built between `z_stock` and `f_pf`; archive
+  `brain-sources-2026-12-04.tgz`): when the viewer is a reviewer (`__SPZ_ISREV()`, not admin) the Brain keeps only `REV_TABS`
+  (fc, track, macro, infl, liq, growth, alert, thai, guide, print), `revScrub()` removes the copyrighted FRED series (hy, sent, mich,
+  mort) before computing, replaces market.json with an empty shell (no Yahoo quotes / stocks / flows / FX / charts), drops ETF closes,
+  bubble.json, brain_wf, px / wpb / analog / world picks, the S&P-based and Moody's / ICE alert rules + their S&P returns, track.spx and
+  the liquidity–S&P comparison (chart cut from `XV.liq`); print = handbook + custom (those tabs); a banner (`revBanner()`) explains.
+  The admin's Brain is unchanged. part-46 `canPerm('brain')` = admin, or a reviewer (editor tier) whose account switch is not off.
+  part-98: the Market Brain invitation's "parts to review" table lists the reviewer-version tabs + a note.
+- **Economic calendar = official schedules only** (`scripts/fetch_econ.py`, run by the brain-data job; the ForexFactory / Faireconomy
+  feed is gone): FRED release calendars (`RELEASES`: CPI 10, jobs 50, PPI 46, retail 9, PCE 54, GDP 53, housing 27,
+  claims 180, JOLTS 192, industrial production 13 (durable goods left out: no FRED calendar id that passed the check) — each page must contain `kw` or the release is skipped and logged in `errors`), the
+  Fed FOMC calendar page, and `CB_DATES` (ECB, BoE, BoJ, BOT decision days 2026–2027, checked on each bank's site 2026-12-04 —
+  **add 2028 when they publish it**). Released figures (`actual` / `prev`) from FRED csv with each release's reference period (`lag`).
+  No forecasts (`estimate` always null). Same file shape plus `event_th` and `src`; part-58 shows `event_th` in Thai and new notes.
+  SPACEZ_SOURCES.html and the Brain footer name the new sources.
 

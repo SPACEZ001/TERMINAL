@@ -152,8 +152,6 @@ RELEASES = [
         ("GDP q/q (annualised)", "GDP รายไตรมาส (ปรับเป็นอัตราต่อปี)", "high", "A191RL1Q225SBEA", "lvl", "%")]},
     {"rid": 27, "kw": "Housing", "src": "Census", "t": (8, 30), "lag": 1, "items": [
         ("Housing Starts", "บ้านเริ่มสร้าง (ล้านหลังต่อปี)", "medium", "HOUST", "lvl_m", "M")]},
-    {"rid": 95, "kw": "Durable", "src": "Census", "t": (8, 30), "lag": 1, "items": [
-        ("Durable Goods Orders m/m", "คำสั่งซื้อสินค้าคงทน เทียบเดือนก่อน", "medium", "DGORDER", "mm", "%")]},
     {"rid": 180, "kw": "Claims", "src": "DOL", "t": (8, 30), "lag": "w", "items": [
         ("Unemployment Claims", "คนขอรับสวัสดิการว่างงานรายใหม่", "medium", "ICSA", "lvl_w", "K")]},
     {"rid": 192, "kw": "Job Openings", "src": "BLS", "t": (10, 0), "lag": 2, "items": [
@@ -211,7 +209,29 @@ def fomc_days():
                 days.add(date(yr, MONTHS.index(mon.lower()) + 1, int(mm.group(4))))
             except ValueError:
                 pass
-    return days
+    out = []
+    for d in sorted(days):                       # "January 26-27" style -> one decision day
+        if out and (d - out[-1]).days < 5:
+            out[-1] = d
+        else:
+            out.append(d)
+    return set(out)
+
+
+def refs_for(rel, days):
+    """reference period per release day; when a monthly release appears twice for the same period (catch-up
+    schedules), the earlier day gets the period before (GDP estimates and weekly claims are left as they are)"""
+    ref = {d: ref_period(rel, d) for d in days}
+    if rel["lag"] in ("q", "w"):
+        return ref
+    used = set()
+    for d in sorted(days, reverse=True):
+        r = ref[d]
+        while r in used:
+            r = month_back(r, 1)
+        ref[d] = r
+        used.add(r)
+    return ref
 
 
 def main():
@@ -227,6 +247,7 @@ def main():
         except Exception as e:  # noqa: BLE001
             errs.append("rid%d:%s" % (rel["rid"], type(e).__name__))
             continue
+        refs = refs_for(rel, days)
         for d in sorted(days):
             if not (WIN_FROM <= d <= WIN_TO):
                 continue
@@ -235,7 +256,7 @@ def main():
             for name, th, imp, sid, how, unit in rel["items"]:
                 act = prev = None
                 try:
-                    obs = ref_period(rel, d)
+                    obs = refs[d]
                     a, p = value_at(sid, obs, how)
                     if released and a is not None:
                         act, prev = a, p

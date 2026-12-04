@@ -211,7 +211,7 @@
       ? '<span class="ec-row-actual ' + (rawDir || '') + '">' + esc(actTxt) +
           (rawDir === 'above' ? ' (' + esc(tx(C.aboveTag)) + ')' : rawDir === 'below' ? ' (' + esc(tx(C.belowTag)) + ')' : rawDir === 'inline' ? ' (' + esc(tx(C.inlineTag)) + ')' : '') +
         '</span>'
-      : '<span class="ec-row-actual">' + esc(tx(C.pendingLbl)) + '</span>';
+      : '<span class="ec-row-actual">' + esc((function(){ var d0 = evDate(ev); return d0 && d0.getTime() < Date.now() ? '—' : tx(C.pendingLbl); })()) + '</span>';   /* 2026-12-04: past + no FRED figure yet = "—" */
     var noteHTML = (dir && dir !== 'inline' && NOTES[cat] && NOTES[cat][dir])
       ? '<div class="ec-row-note">' + esc(tx(NOTES[cat][dir])) + '</div>' : '';
     var showDate = arguments[1];
