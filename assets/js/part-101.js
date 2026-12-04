@@ -1,6 +1,6 @@
 /* ===========================================================================
    SPACEZ COMPLIANCE (2026-12-04, owner's requests after the legal check)
-   * IC + CEWA practice exams are for the admin + editor team only: every link to them (menu, exam room,
+   * IC + CEWA practice exams are for the admin + editor team (+ reviewers since 2026-12-04 b; written as r 'editor') only: every link to them (menu, exam room,
      Exam Arena, apps list, search, home) is hidden for everyone else (html.spz-exstaff = may see them),
      and a short-lived mark in localStorage `spz.staff` lets the stand-alone exam pages (CEWA*.html, IC_*.html,
      IC_License.html, SPACEZ_EXAM_PORTAL.html) open for the team only. The mark is only a door sign for

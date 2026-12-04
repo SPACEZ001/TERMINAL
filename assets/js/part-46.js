@@ -1547,7 +1547,8 @@
      the Terminal Admin panel (NAV_HIDDEN in part-15.js) are unchanged. */
   /* 2026-11-15 (user request): 'earlysignal' left this list -- both scanners are admin-only now (ADMIN_ONLY_ROUTES) */
   /* 2026-12-04 (owner's request): the Decision Desk names single stocks, so it is admin-only now (left MEMBER_ROUTES) */
-  var MEMBER_ROUTES = ['stock','watchlist','bubble','chartlab','directory','regime',
+  /* 2026-12-04 (b, owner's request): the Bubble Radar uses Cboe / FINRA data licensed for personal use -> admin + editor only (left this list, PERM_OF bubble:'team') */
+  var MEMBER_ROUTES = ['stock','watchlist','chartlab','directory','regime',
     'globe','universe','scenarios','anomaly','correl','rulelab','daily','proof'];
   /* Round U (#220): new "Editor" tier -- a separate, simpler login zone next
      to LINE/Telegram/Member/Admin, for a contributor who should be able to
@@ -1601,7 +1602,7 @@
   /* 2026-12-02 (user request): three things are switched on per account in Connected Users —
      Market Brain, the exam room + Elliott classroom, and Print Report. Admin: always. Editor code: always.
      Editor / reviewer accounts: on unless switched off. Member accounts: off unless switched on. */
-  var PERM_OF = { brain:'brain', exams:'exams', arena:'exams', elliott:'elliott', autowave:'autowave', printreport:'print' };   /* 2026-12-02 (b): Elliott classroom + auto wave count have their own switches */
+  var PERM_OF = { brain:'brain', exams:'exams', arena:'exams', elliott:'elliott', autowave:'autowave', printreport:'print', bubble:'team' };   /* 2026-12-02 (b): Elliott classroom + auto wave count have their own switches */
   function accStNow(){ try { var a = window.__SPZ_ACC && window.__SPZ_ACC.state(); return a && a.status === 'linked' ? a : null; } catch(e){ return null; } }
   /* a reviewer (ผู้ประเมิน) signs in on the editor tier; some things are for the admin + editor team only */
   function isReviewerNow(){
@@ -1611,12 +1612,15 @@
     if(currentTier === 'full') return true;
     /* 2026-12-04 (owner's request): Market Brain names single stocks -> admin only, for every other role */
     if(p === 'brain') return false;
+    /* 2026-12-04 (b): 'team' = admin + editor, not reviewers or members (pages built on data licensed for personal use) */
+    if(p === 'team') return currentTier === 'editor' && !isReviewerNow();
     var a = accStNow(), pm = (a && a.perms) || {};
     /* 2026-12-04 (owner's request): the IC + CEWA practice exams (exam room, Exam Arena) -> admin + editor only;
-       reviewers and member plans no longer see them */
+       2026-12-04 (b): reviewers have them back (her own practice sets with the not-affiliated notice, no licensed data);
+       member plans still do not see them */
     if(p === 'exams'){
-      if(currentTier !== 'editor' || isReviewerNow()) return false;
-      if(a && a.role === 'editor') return pm.exams !== false;
+      if(currentTier !== 'editor') return false;
+      if(a && (a.role === 'editor' || a.role === 'reviewer')) return pm.exams !== false;
       return true;
     }
     if(a && (a.role === 'editor' || a.role === 'reviewer')) return pm[p] !== false;
@@ -1625,7 +1629,7 @@
     return false;
   }
   window.__SPZ_CAN = canPerm;
-  /* true for the people who may see the IC / CEWA practice exams (admin, editor) — read by part-101 */
+  /* true for the people who may see the IC / CEWA practice exams (admin, editor, reviewer) — read by part-101 */
   window.__SPZ_EXSTAFF = function(){ return canPerm('exams'); };
   window.__SPZ_ISREV = isReviewerNow;
   /* the key other modules send to the Worker: admin key, else the Editor code / account key */

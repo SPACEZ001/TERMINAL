@@ -46,6 +46,8 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
+import tgstore  # 2026-12-04 (b): both files are encrypted now (chat ids / watchlists not public)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SNAPSHOT = os.path.join(ROOT, "data", "market.json")
 WATCHLIST_FILE = os.path.join(ROOT, "data", "watchlist.json")
@@ -134,8 +136,14 @@ def load_watchlist():
     time this runs post-upgrade, using TELEGRAM_CHAT_ID to know whose data
     it was. migrated is True the one time that happened, so the caller can
     persist the new shape right away instead of waiting for the next edit."""
-    wl = load_json(WATCHLIST_FILE, {"users": {}, "updated_at": ""})
-    migrated = "users" not in wl
+    try:
+        wl, plain = tgstore.load_watchlist_raw()
+    except tgstore.StoreError as exc:
+        if not tgstore.ready():
+            raise
+        print("watchlist could not be opened (bot token changed?) - starting a new one:", exc)
+        wl, plain = {"users": {}, "updated_at": ""}, True
+    migrated = "users" not in wl or plain
     if migrated:
         legacy = wl.get("tickers") or {}
         old_updated = wl.get("updated_at", "")
@@ -148,7 +156,7 @@ def load_watchlist():
 
 def save_watchlist(wl):
     wl["updated_at"] = datetime.now(timezone.utc).isoformat()
-    save_json(WATCHLIST_FILE, wl)
+    tgstore.save(wl=wl)
 
 
 def user_bucket(wl, chat_id):
@@ -159,14 +167,19 @@ def user_bucket(wl, chat_id):
 
 
 def load_links():
-    data = load_json(LINKS_FILE, {"links": {}, "updated_at": ""})
-    data.setdefault("links", {})
+    try:
+        data, _ = tgstore.load_links_raw()
+    except tgstore.StoreError as exc:
+        if not tgstore.ready():
+            raise
+        print("links could not be opened (bot token changed?) - starting new:", exc)
+        data = {"links": {}, "updated_at": ""}
     return data
 
 
 def save_links(data):
     data["updated_at"] = datetime.now(timezone.utc).isoformat()
-    save_json(LINKS_FILE, data)
+    tgstore.save(links=data)
 
 
 def load_stocks():
@@ -488,7 +501,7 @@ def main():
 
     stocks = load_stocks()
     wl, migrated = load_watchlist()
-    if migrated:
+    if migrated or tgstore.needs_upgrade():
         save_watchlist(wl)
     highest = bot_state.get("offset", 0) - 1
     handled = 0

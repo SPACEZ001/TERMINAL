@@ -128,10 +128,16 @@ only when she says yes ("สำรอง") refresh the full mirror
 `💾 BACKUP (สำรองไฟล์)/`) by running, in `device_bash`,
 `SPZ_NONINTERACTIVE=1 bash "$HOME/mnt/Documents/TERMINAL/⚙️ อัตโนมัติ (AUTOMATION)/🔄 เช็ก+ซิงก์สำรอง (SYNC BACKUP).command" --sync`
 (needs the Documents folder connected). The daily 🚀 automation also runs it.
-**Second backup level (2026-12-04):** `~/Documents/🛡 TERMINAL BACKUP 2 (สำรองชั้นที่ 2 · ห้ามแก้ไข)` is a
-do-not-edit copy of `💾 TERMINAL BACKUP` (a backup of the backup). When she says "สำรอง", do not start at
-once — first ASK: level 1 only, level 2 only, or both. Level 2 = `rsync -a --delete --exclude '📌 อ่านก่อน*'`
-from `💾 TERMINAL BACKUP/` into it (both = level 1 first). Details in the Mac manual `07_HOW_TO_WORK.md` §6.
+**Backup layers (2026-12-04):** layer 1 = `💾 TERMINAL BACKUP` (plain "สำรอง" = this one only), layer 2 =
+`~/Documents/🛡 TERMINAL BACKUP LAYER 2 (สำรองชั้นที่ 2 · ห้ามแก้ไข)` (only when she asks for layer 2:
+`rsync -a --exclude '📌 อ่านก่อน*'` from layer 1), layer 3 = `🔐 TERMINAL BACKUP LAYER 3 (ชั้นสูงสุด · ล็อกด้วยรหัสเครื่อง)`
+(only on an explicit layer-3 order, confirm at least twice; Claude cannot change it — she runs
+`⚙️ อัตโนมัติ (AUTOMATION)/🔐 เลเยอร์ 3 (LAYER 3).command`, three typed confirmations + the Mac password).
+Details in the Mac manual `07_HOW_TO_WORK.md` §6.
+
+**Before any paid launch** (charging money, ads, paid plans, sponsors): read the Mac manual
+`📖 คู่มือระบบ (PROJECT DOCS)/09_BEFORE_CHARGING_MONEY.md` and warn the owner item by item first (data licences,
+voices, stock-pick rules, terms / PDPA). She chose to leave those data files public while the site is free.
 
 **Always mask credentials in shell output:** pipe anything that could print the
 remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]*/***/g'` (the remote holds a classic
@@ -760,4 +766,25 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   (island + tax show the pill only). The island game still reads `var RAW` from IC_1–6 by fetch (unchanged).
 - Worker (Mac copy, backup `line-qr-worker.before-2026-12-04c.js`): `/api/chart/td` refuses reviewer tokens too (`rec.as === 'reviewer'`).
   Must be pasted into Cloudflare.
+
+## Added 2026-12-04 (night) — owner's answers after the legal clean-up
+
+- **Reviewers have the IC / CEWA exam rooms back** (part-46 `canPerm('exams')`: editor tier incl. reviewer accounts /
+  `spz.role` reviewer; part-101 writes `spz.staff` r 'editor' for them, so the stand-alone gates open). Market Brain stays
+  admin-only; licensed data (Yahoo stocks in the Chart, Twelve Data gold) stays team-only.
+- **Bubble Radar = admin + editor only** (Cboe / FINRA data): left MEMBER_ROUTES, `PERM_OF.bubble = 'team'`, new
+  `canPerm('team')` = admin or editor tier and not a reviewer.
+- **Island game:** the 600 IC questions are read only when `spz.staff` is valid (admin / editor / reviewer, `teamIC()`); everyone
+  else plays `Q_PUBLIC` = 60 original questions (18 / 12 / 30, all 13 topics, answers spread A–D), a 60-question full set
+  (`startMock(60)`, 90 min) instead of the 100 one, a note (`pubNote()`) and a footer without the IC guide link.
+- **Telegram watchlist bot files are encrypted** (`scripts/tgstore.py`): `data/watchlist.json` + `data/telegram_links.json` hold
+  `{"v":2,"enc":…}` (AES-256-GCM, key = HMAC-SHA256(TELEGRAM_BOT_TOKEN, "spz-tg-private-v1"), IV derived from the contents so
+  unchanged data gives the same file); `telegram_links.json` also has `site`: per linked browser
+  sha256("spz.tg.uid|"+uid) → its own {chat_id, tickers} encrypted with sha256("spz.tg.key|"+uid). part-39 `loadWatchlist`
+  reads that (old plain files still work). telegram_bot.py / alerts_telegram.py / alerts_line.py use tgstore; it pip-installs
+  `cryptography` itself on GitHub Actions (the repo token has no `workflow` scope, so workflow files cannot be pushed).
+  The bot rewrites the plain files on its next run. If TELEGRAM_BOT_TOKEN is ever changed, the stored links / lists cannot
+  be opened any more (people re-link). The old plain values remain in git history.
+- Waiting for the owner: economic calendar source (TradingView widget vs official schedules), IC / CEWA encryption + history
+  clean-up (irreversible — a full history bundle must be saved first), a reviewer version of the Market Brain.
 

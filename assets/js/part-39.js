@@ -308,7 +308,7 @@
     return out;
   }
 
-  var sec, state = { wl:null, stocks:null, exampleTicker:'', links:null, uid:null, chatId:null,
+  var sec, state = { wl:null, stocks:null, exampleTicker:'', uid:null, chatId:null,
     line:{ status:'idle', code:null, loginUrl:null, displayName:null, pictureUrl:null, tickers:[] },
     /* Round S: mirrors window.__SPZ_TG (part-61.js) so a visitor who signed
        in via the corner gate's Telegram QR login gets the exact same
@@ -323,34 +323,43 @@
     linePoll:null, lineModalOpen:false };
   var lineModal, lineModalBody;
 
-  function loadLinks(cb){
-    fetch('data/telegram_links.json?v=' + Math.floor(Date.now()/60000))
-      .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(d){ state.links = (d && d.links) || {}; if(cb) cb(); })
-      .catch(function(){ state.links = state.links || {}; if(cb) cb(); });
+  /* 2026-12-04 (b, owner's request): the bot's files are encrypted now (scripts/tgstore.py) so chat ids and
+     watchlists are not readable in the public repo. This browser finds its own record in
+     data/telegram_links.json "site" under sha256('spz.tg.uid|' + uid) and opens it with the key
+     sha256('spz.tg.key|' + uid) (AES-GCM, first 12 bytes = iv). Old plain files still work. */
+  function tgHex(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  function tgSha(str){ return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); }
+  function tgOpen(uid, b64){
+    var raw = Uint8Array.from(atob(b64), function(ch){ return ch.charCodeAt(0); });
+    return tgSha('spz.tg.key|' + uid)
+      .then(function(k){ return crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt']); })
+      .then(function(key){ return crypto.subtle.decrypt({ name:'AES-GCM', iv:raw.slice(0, 12) }, key, raw.slice(12)); })
+      .then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
   }
 
   function loadWatchlist(cb){
-    loadLinks(function(){
-      var uid = getUid(false);
-      var chatId = uid && state.links && state.links[uid] && state.links[uid].chat_id;
-      state.uid = uid;
-      state.chatId = chatId || null;
-      if(!chatId){
-        state.wl = {};
-        if(cb) cb();
-        return;
-      }
-      fetch('data/watchlist.json?v=' + Math.floor(Date.now()/60000))
-        .then(function(r){ return r.ok ? r.json() : null; })
-        .then(function(d){
-          var users = (d && d.users) || {};
-          var bucket = users[chatId] || users[String(chatId)];
-          state.wl = (bucket && bucket.tickers) || {};
-          if(cb) cb();
-        })
-        .catch(function(){ state.wl = state.wl || {}; if(cb) cb(); });
-    });
+    var uid = getUid(false), mins = Math.floor(Date.now()/60000);
+    state.uid = uid;
+    function done(chatId, wl){ state.chatId = chatId || null; state.wl = wl || {}; if(cb) cb(); }
+    if(!uid){ done(null, {}); return; }
+    fetch('data/telegram_links.json?v=' + mins)
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        if(d && d.v === 2){
+          if(!d.site || !(window.crypto && crypto.subtle)) return done(null, {});
+          return tgSha('spz.tg.uid|' + uid).then(function(h){
+            var e = d.site[tgHex(h)];
+            if(!e) return done(null, {});
+            return tgOpen(uid, e).then(function(rec){ done(rec && rec.chat_id, rec && rec.tickers); });
+          });
+        }
+        var links = (d && d.links) || {}, chatId = links[uid] && links[uid].chat_id;   /* old plain files */
+        if(!chatId) return done(null, {});
+        return fetch('data/watchlist.json?v=' + mins)
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(w){ var users = (w && w.users) || {}, bk = users[chatId] || users[String(chatId)]; done(chatId, (bk && bk.tickers) || {}); });
+      })
+      .catch(function(){ state.wl = state.wl || {}; if(cb) cb(); });
   }
 
   function stocksSnapshot(){

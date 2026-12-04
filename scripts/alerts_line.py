@@ -156,16 +156,9 @@ def load_watchlist():
     the site owner: this reads only the owner's own bucket, keyed by their
     own TELEGRAM_CHAT_ID, same as before that change. Missing or unreadable
     just means nobody is watching anything yet."""
-    try:
-        with open(WATCHLIST_FILE, encoding="utf-8") as fh:
-            wl = json.load(fh)
-    except (OSError, ValueError):
-        wl = {}
-    users = wl.get("users")
-    if isinstance(users, dict):
-        bucket = users.get(str(OWNER_KEY)) or {}
-        return bucket.get("tickers") or {}
-    return wl.get("tickers") or {}  # pre-migration legacy flat format
+    # 2026-12-04 (b): the file is encrypted now (scripts/tgstore.py); old plain files still read
+    import tgstore
+    return tgstore.owner_tickers(OWNER_KEY)
 
 
 # ----------------------------------------------------------------- line ----
