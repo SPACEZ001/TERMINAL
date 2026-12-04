@@ -128,6 +128,10 @@ only when she says yes ("สำรอง") refresh the full mirror
 `💾 BACKUP (สำรองไฟล์)/`) by running, in `device_bash`,
 `SPZ_NONINTERACTIVE=1 bash "$HOME/mnt/Documents/TERMINAL/⚙️ อัตโนมัติ (AUTOMATION)/🔄 เช็ก+ซิงก์สำรอง (SYNC BACKUP).command" --sync`
 (needs the Documents folder connected). The daily 🚀 automation also runs it.
+**Second backup level (2026-12-04):** `~/Documents/🛡 TERMINAL BACKUP 2 (สำรองชั้นที่ 2 · ห้ามแก้ไข)` is a
+do-not-edit copy of `💾 TERMINAL BACKUP` (a backup of the backup). When she says "สำรอง", do not start at
+once — first ASK: level 1 only, level 2 only, or both. Level 2 = `rsync -a --delete --exclude '📌 อ่านก่อน*'`
+from `💾 TERMINAL BACKUP/` into it (both = level 1 first). Details in the Mac manual `07_HOW_TO_WORK.md` §6.
 
 **Always mask credentials in shell output:** pipe anything that could print the
 remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]*/***/g'` (the remote holds a classic
