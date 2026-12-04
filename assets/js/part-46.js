@@ -1611,7 +1611,13 @@
   function canPerm(p){
     if(currentTier === 'full') return true;
     /* 2026-12-04 (owner's request): Market Brain names single stocks -> admin only, for every other role */
-    if(p === 'brain') return false;
+    /* 2026-12-04 (d, owner chose "ก"): reviewers open the reviewer version of the Market Brain (the Brain itself leaves out
+       licensed data and stock picks for them); editors and members still do not see it */
+    if(p === 'brain'){
+      if(currentTier !== 'editor' || !isReviewerNow()) return false;
+      var ab = accStNow();
+      return !(ab && ab.perms && ab.perms.brain === false);
+    }
     /* 2026-12-04 (b): 'team' = admin + editor, not reviewers or members (pages built on data licensed for personal use) */
     if(p === 'team') return currentTier === 'editor' && !isReviewerNow();
     var a = accStNow(), pm = (a && a.perms) || {};
