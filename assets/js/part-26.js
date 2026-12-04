@@ -97,62 +97,13 @@
       });
   }
 
-  /* public CORS proxies, tried in order; the winner is remembered */
-  var PROXIES = [
-    /* order tuned against a Thai residential connection, Aug 2026.
-       `text: true` means the proxy wraps the payload in prose, so the JSON
-       has to be cut back out of it. */
-    { url: function(u){ return 'https://api.cors.lol/?url=' + encodeURIComponent(u); } },
-    { url: function(u){ return 'https://r.jina.ai/' + u; }, text: true },
-    { url: function(u){ return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); } },
-    { url: function(u){ return 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u); } },
-    { url: function(u){ return u; } }   /* direct: where Yahoo sends CORS headers */
-  ];
-
-  function getText(url, ms){
-    var ctrl = ('AbortController' in window) ? new AbortController() : null;
-    var t = setTimeout(function(){ if (ctrl) ctrl.abort(); }, ms || 8000);
-    return fetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(function(r){
-      clearTimeout(t);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.text();
-    }, function(e){ clearTimeout(t); throw e; });
-  }
-
-  function fetchThrough(p, url){
-    if (!p.text) return getJSON(p.url(url), 7000);
-    return getText(p.url(url), 8000).then(function(txt){
-      var a = txt.indexOf('{'), b = txt.lastIndexOf('}');
-      if (a < 0 || b <= a) throw new Error('no json in proxy body');
-      return JSON.parse(txt.slice(a, b + 1));
-    });
-  }
-  var proxyIdx = parseInt(lsGet(LS.proxy) || '0', 10) || 0;
-
-  /* Free CORS proxies rate-limit hard: a burst of a dozen requests comes back
-     without CORS headers and every one fails. So we trip a breaker after a few
-     consecutive failures and leave the proxies alone for a while — the repo
-     snapshot keeps the page populated in the meantime. */
-  var proxyFails = 0, proxyPausedUntil = 0;
-  function proxyAllowed(){ return Date.now() > proxyPausedUntil; }
-
-  function viaProxy(url){
-    if (!proxyAllowed()) return Promise.reject(new Error('proxy cooling down'));
-    var order = [], i;
-    for (i = 0; i < PROXIES.length; i++) order.push((proxyIdx + i) % PROXIES.length);
-    return order.reduce(function(chain, idx){
-      return chain.catch(function(){
-        return fetchThrough(PROXIES[idx], url).then(function(d){
-          if (idx !== proxyIdx) { proxyIdx = idx; lsSet(LS.proxy, String(idx)); }
-          proxyFails = 0;
-          return d;
-        });
-      });
-    }, Promise.reject(new Error('init'))).catch(function(e){
-      if (++proxyFails >= 4) { proxyPausedUntil = Date.now() + 10 * 60 * 1000; proxyFails = 0; }
-      throw e;
-    });
-  }
+  /* 2026-12-04 (owner's request, legal check): the page no longer reads Yahoo Finance live from the browser.
+     It used to go through public CORS proxies (api.cors.lol, r.jina.ai, allorigins, codetabs) — a way around the
+     limits Yahoo puts on its own pages, which its terms do not allow. Every caller already falls back to the
+     repo snapshot (data/market.json), so prices simply come from the data file now; a visitor's own Finnhub key
+     (Settings) still gives live US quotes. */
+  function viaProxy(url){ return Promise.reject(new Error('live Yahoo reads are switched off')); }
+  function proxyAllowed(){ return false; }   /* the keyless ticker trickle used the proxies: it rests now */
 
   function yahooQuote(t){
     var url = 'https://query1.finance.yahoo.com/v8/finance/chart/' +

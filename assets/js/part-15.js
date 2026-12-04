@@ -1584,7 +1584,7 @@ var CL_UI = {
       var a = el('a', 'np-item np-item-brain np-item-exams',
         '<span class="np-head"><span class="np-n np-n-icon">' + EXAMS_BADGE_ICON + '</span>' +
         '<span class="np-t">' + esc(th ? 'ห้องสอบ' : 'Exam room') + ' <i class="np-adm">ADMIN · EDITOR</i></span><span class="np-arrow">→</span></span>' +
-        '<span class="np-d"><span class="np-xcs"><span class="np-xc">CEWA International</span><span class="np-xc ic">IC Thailand</span></span>' + esc(th ? 'ทดลองสอบ 76 ชุด · สุ่มข้อสอบ · สนามสอบ' : '76 mock exam sets · random set · Exam Arena') + '</span>');
+        '<span class="np-d"><span class="np-xcs"><span class="np-xc">CEWA</span><span class="np-xc ic">IC Plain</span></span>' + esc(th ? 'ทดลองสอบ 76 ชุด · สุ่มข้อสอบ · สนามสอบ' : '76 mock exam sets · random set · Exam Arena') + '</span>');
       a.href = '#/exams';
       a.setAttribute('data-route-to', 'exams');
       a.addEventListener('click', function(e){

@@ -15,6 +15,7 @@
   try { var st = JSON.parse(localStorage.getItem('spz.chart.layout.v1') || 'null'); if (st && st.lang === 'en') lang = 'en'; } catch (e) { /* default */ }
   var T = {
     th: {
+      priv: 'นโยบายความเป็นส่วนตัว', srcs: 'แหล่งข้อมูลและการอ้างอิง',
       brand: 'SPACEZ CHART', gateT: 'ACCESS GATE', status: 'ตรวจสอบสิทธิ์การเข้าถึง', sub: 'ใช้บัญชีเดียวกับ SPACEZ TERMINAL',
       line: 'LINE', tg: 'Telegram', mem: 'สมาชิก', rev: 'ผู้ประเมิน', ed: 'EDITOR', ad: 'แอดมิน',
       adT: 'ADMIN LOGIN', adS: 'รหัสผ่าน 50 ช่อง · นำเข้าไฟล์ .txt หรือพิมพ์เอง', edT: 'EDITOR LOGIN', edS: 'รหัส Editor', revT: 'REVIEWER LOGIN', revS: 'ชื่อผู้ใช้ + รหัสผ่านผู้ประเมินที่ได้รับจากแอดมิน', notRev: 'บัญชีนี้ไม่ใช่บัญชีผู้ประเมิน ให้เข้าที่แท็บสมาชิกแทนนะคะ',
@@ -33,6 +34,7 @@
       loading: 'กำลังเปิด SPACEZ Chart…', fail: 'เปิดแอปไม่สำเร็จ', old: 'เบราว์เซอร์นี้เก่าเกินไป · อัปเดต Safari / Chrome เป็นรุ่นล่าสุดแล้วลองใหม่นะคะ', retry: 'ลองใหม่', other: 'ใช้บัญชีอื่น', note: 'เพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน'
     },
     en: {
+      priv: 'Privacy notice', srcs: 'Data sources & credits',
       brand: 'SPACEZ CHART', gateT: 'ACCESS GATE', status: 'Checking access', sub: 'Same accounts as SPACEZ TERMINAL',
       line: 'LINE', tg: 'Telegram', mem: 'MEMBER', rev: 'REVIEWER', ed: 'EDITOR', ad: 'ADMIN',
       adT: 'ADMIN LOGIN', adS: '50 fields · import the .txt file or type them in', edT: 'EDITOR LOGIN', edS: 'Editor code', revT: 'REVIEWER LOGIN', revS: 'The reviewer username + password the admin gave you', notRev: 'This is not a reviewer account. Use the Member tab for it.',
@@ -159,6 +161,7 @@
     'border:1px solid color-mix(in srgb,var(--qc,#4ade80) 55%,transparent);color:#fff;text-decoration:none;font-weight:700}' +
     '#spzGate .g-qr a .g-ic{width:18px;height:18px}' +
     '#spzGate .g-foot{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.05);text-align:center;color:#5f6a7d;font-size:11px}' +
+    '#spzGate .g-legal{display:block;margin-top:6px}#spzGate .g-legal a{color:#8fa3c0;text-decoration:underline;text-underline-offset:2px}' +
     '#spzGate .g-spin{width:46px;height:46px;margin:8px auto 12px;border-radius:50%;border:3px solid rgba(147,197,253,.16);border-top-color:#93c5fd;animation:gSpin .9s linear infinite}' +
     '#spzGate .g-over{text-align:center;padding:6px 0}#spzGate .g-over .g-ic{width:34px;height:34px;color:#fcd34d}#spzGate .g-over h2{margin:6px 0;font-size:18px;color:#fcd34d}#spzGate .g-over p{color:#b7c4d8;font-size:13px}' +
     '@keyframes gSpin{to{transform:rotate(360deg)}}' +
@@ -204,7 +207,7 @@
   }
   function card(inner) {
     mount().querySelector('.g-host').innerHTML = '<div class="g-card"><div class="g-top"><img src="icons/icon-192.png" alt=""><div class="g-brand"><b>' + esc(t('brand')) + '</b><small>' + esc(t('gateT')) + '</small></div></div>' +
-      inner + '<div class="g-foot">' + esc(t('sub')) + ' · ' + esc(t('note')) + '</div></div>';
+      inner + '<div class="g-foot">' + esc(t('sub')) + ' · ' + esc(t('note')) + '<span class="g-legal"><a href="../SPACEZ_PRIVACY.html" target="_blank" rel="noopener">' + esc(t('priv')) + '</a> · <a href="../SPACEZ_SOURCES.html" target="_blank" rel="noopener">' + esc(t('srcs')) + '</a></span></div></div>';
   }
   function busy(text) { card('<div class="g-spin"></div><p style="text-align:center;color:#b7c4d8">' + esc(text || t('loading')) + '</p>'); }
 

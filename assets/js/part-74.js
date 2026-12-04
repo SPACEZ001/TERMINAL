@@ -144,7 +144,7 @@
     copyHeadRev:{ en:'Sign in at the Reviewer tab', th:'เข้าที่แท็บ "ผู้ประเมิน"' },
     perms:{ en:'What this account may open', th:'สิทธิ์ที่เปิดให้บัญชีนี้' },
     pBrain:{ en:'Market Brain', th:'สมองตลาด' }, pBrainD:{ en:'#/brain · the quant board', th:'Market Brain · กระดานวิเคราะห์' },
-    pExams:{ en:'Exam room', th:'ห้องสอบ' }, pExamsD:{ en:'CEWA International + IC mock exams', th:'ข้อสอบจำลอง CEWA International + IC' },
+    pExams:{ en:'Exam room', th:'ห้องสอบ' }, pExamsD:{ en:'CEWA-style + IC Plain practice exams', th:'แนวข้อสอบสไตล์ CEWA + IC Plain' },
     pEw:{ en:'Elliott Wave classroom', th:'ห้องเรียนคลื่นเอลเลียต' }, pEwD:{ en:'Advanced · the Elliott lessons', th:'ขั้นสูง · บทเรียน Elliott Wave' },
     pAw:{ en:'Auto wave count', th:'นับคลื่นอัตโนมัติ' }, pAwD:{ en:'Advanced · counts real charts', th:'ขั้นสูง · นับคลื่นบนกราฟจริง' },
     pPrint:{ en:'Print reports', th:'พิมพ์รายงาน · เอกสาร' }, pPrintD:{ en:'Every report kind · printed as a draft', th:'ทุกแบบ · พิมพ์ออกเป็นฉบับร่าง' },

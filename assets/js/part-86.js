@@ -1,7 +1,7 @@
 /* =====================================================================
    SPACEZ EXAM ROOM + APPS (2026-11-07)
    User request: bring the old exam portal (index.html) into the Terminal.
-   * #/exams  "Exam room" — CEWA International mock exams (one card per set,
+   * #/exams  "Exam room" — CEWA-style practice exams (one card per set,
      same browser-window chart cards + hover replay as the old portal), the
      IC Plain mock exams, a random-set button and a link to the Exam Arena.
      Opening a set is for admin + editor only (user choice); everyone else
@@ -53,11 +53,11 @@
 
   var TX = {
     eb:B('SPACEZ · Exam room', 'SPACEZ · ห้องสอบ'),
-    h:B('Mock exams: CEWA International · IC Thailand', 'ทดลองสอบ CEWA International · IC Thailand'),
+    h:B('Practice exams: CEWA-style · IC Plain', 'แนวข้อสอบฝึกทำ: สไตล์ CEWA · IC Plain'),
     p:B('Full-length, timed practice papers. Pick a set yourself, or let the room pick one for you. Each set opens in a new tab.', 'ข้อสอบจำลองเต็มชุด แบบจับเวลา เลือกชุดเอง หรือให้ระบบสุ่มให้ก็ได้ ทุกชุดเปิดในแถบใหม่'),
-    tCewa:B('CEWA International', 'CEWA International'), tIc:B('IC Thailand (IC Plain)', 'IC Thailand (IC Plain)'), tMore:B('More', 'เพิ่มเติม'),
-    cewaD:B('Elliott Wave International certification — timed practice papers.', 'ข้อสอบรับรอง Elliott Wave International — ฝึกทำแบบจับเวลา'),
-    icD:B('Thai investment consultant licence (IC Plain) — 100 questions, 150 minutes, like the real exam.', 'ใบอนุญาตผู้แนะนำการลงทุนของไทย (IC Plain) — 100 ข้อ 150 นาที เหมือนสอบจริง'),
+    tCewa:B('CEWA-style', 'สไตล์ CEWA'), tIc:B('IC Plain practice', 'แนวข้อสอบ IC Plain'), tMore:B('More', 'เพิ่มเติม'),
+    cewaD:B('Self-written Elliott Wave practice papers in the style of the CEWA exam — not the real exam, not from or endorsed by Elliott Wave International.', 'แนวข้อสอบ Elliott Wave ที่ SPACEZ เขียนขึ้นเองตามแนวข้อสอบ CEWA — ไม่ใช่ข้อสอบจริง ไม่ได้มาจากหรือได้รับการรับรองจาก Elliott Wave International'),
+    icD:B('Self-written practice for the Thai IC Plain licence exam — 100 questions, 150 minutes. Not the real exam paper.', 'แนวข้อสอบที่เขียนขึ้นเองสำหรับฝึกสอบใบอนุญาต IC Plain — 100 ข้อ 150 นาที ไม่ใช่ข้อสอบจริง'),
     sets:B('sets', 'ชุด'), set:B('Set', 'ข้อสอบชุดที่'), rnd:B('Random set', 'สุ่มข้อสอบ'), rndAll:B('all sets', 'ทุกชุด'), rndPage:B('this page', 'หน้านี้'),
     arena:B('Exam Arena', 'สนามสอบ CEWA'), arenaD:B('Random questions, ranked rounds and a leaderboard.', 'สุ่มข้อ แข่งจัดอันดับ และตารางคะแนน'),
     lockH:B('Admin and editor only', 'เฉพาะแอดมินและ Editor'), lockP:B('Log in as admin or editor to open the exam sets.', 'เข้าสู่ระบบเป็นแอดมินหรือ Editor เพื่อเปิดข้อสอบ'), login:B('Log in', 'เข้าสู่ระบบ'),
@@ -106,7 +106,7 @@
     return '<div class="ex-wrap"><div class="ex-hero"><div class="ex-logo">' + ico('cewa') + '</div><div><span class="ex-eb">' + esc(T(TX.eb)) + '</span><h1>' + esc(T(TX.h)) + '</h1><p>' + esc(T(TX.p)) + '</p></div>' +
         '<div class="ex-stats"><div><b>' + CEWA.length + '</b><span>CEWA</span></div><div><b>' + IC.length + '</b><span>IC</span></div></div></div>' +
       (ok ? '' : '<div class="ex-lock">' + ico('lock') + '<div><b>' + esc(T(TX.lockH)) + '</b><span>' + esc(T(TX.lockP)) + '</span></div><button type="button" class="ex-btn" data-ex-login="1">' + esc(T(TX.login)) + '</button></div>') +
-      '<div class="ex-top"><div class="ex-rnd"><span class="ex-rico">' + ico('dice') + '</span><div><b>' + esc(T(TX.rnd)) + '</b><small>' + esc(ST.tab === 'ic' ? 'IC Thailand' : 'CEWA International') + ' · ' + L0.length + ' ' + esc(T(TX.sets)) + '</small></div><button type="button" class="ex-btn"' + (ok ? '' : ' disabled') + ' data-ex-rnd="all">' + esc(T(TX.rndAll)) + '</button><button type="button" class="ex-btn ghost"' + (ok ? '' : ' disabled') + ' data-ex-rnd="page">' + esc(T(TX.rndPage)) + '</button></div>' +
+      '<div class="ex-top"><div class="ex-rnd"><span class="ex-rico">' + ico('dice') + '</span><div><b>' + esc(T(TX.rnd)) + '</b><small>' + esc(ST.tab === 'ic' ? 'IC Plain' : 'CEWA') + ' · ' + L0.length + ' ' + esc(T(TX.sets)) + '</small></div><button type="button" class="ex-btn"' + (ok ? '' : ' disabled') + ' data-ex-rnd="all">' + esc(T(TX.rndAll)) + '</button><button type="button" class="ex-btn ghost"' + (ok ? '' : ' disabled') + ' data-ex-rnd="page">' + esc(T(TX.rndPage)) + '</button></div>' +
         '<button type="button" class="ex-arena" data-ex-go="arena"><span>' + ico('trophy') + '</span><div><b>' + esc(T(TX.arena)) + '</b><small>' + esc(T(TX.arenaD)) + '</small></div></button>' +
         '<button type="button" class="ex-arena apps" data-ex-go="apps"><span>' + ico('grid') + '</span><div><b>' + esc(T(B('SPACEZ apps', 'รวมเว็บ SPACEZ'))) + '</b><small>' + esc(T(B('Tax, IC guide, vocabulary…', 'ภาษี คู่มือ IC คำศัพท์…'))) + '</small></div></button></div>' +
       '<div class="ex-tabs">' + tabs + '<span class="ex-tabd">' + esc(T(ST.tab === 'ic' ? TX.icD : TX.cewaD)) + '</span></div>' +
@@ -126,7 +126,7 @@
     secE = document.createElement('section'); secE.id = 'exams'; secE.className = 'ex-sec'; secE.setAttribute('data-route', 'exams');
     secA = document.createElement('section'); secA.id = 'apps'; secA.className = 'ex-sec'; secA.setAttribute('data-route', 'apps');
     var foot = document.querySelector('body > footer'); [secE, secA].forEach(function(s){ if(foot) document.body.insertBefore(s, foot); else document.body.appendChild(s); });
-    window.__spzAddRoute({ id:'exams', after:'arena', t:B('Exam room — CEWA International · IC Thailand', 'ห้องสอบ — ทดลองสอบ CEWA International · IC Thailand'), d:B('Mock exam sets for CEWA International and IC Thailand (IC Plain), with a random-set button. Admin and editor only.', 'ข้อสอบจำลอง CEWA International และ IC Thailand (IC Plain) พร้อมปุ่มสุ่มชุด เฉพาะแอดมินและ Editor') });
+    window.__spzAddRoute({ id:'exams', after:'arena', t:B('Exam room — CEWA-style · IC Plain practice', 'ห้องสอบ — แนวข้อสอบสไตล์ CEWA · IC Plain'), d:B('Self-written practice sets in the style of CEWA and IC Plain, with a random-set button. Admin and editor only.', 'แนวข้อสอบที่เขียนขึ้นเองสไตล์ CEWA และ IC Plain พร้อมปุ่มสุ่มชุด เฉพาะแอดมินและ Editor') });
     window.__spzAddRoute({ id:'apps', after:'exams', t:B('SPACEZ apps', 'รวมเว็บ SPACEZ'), d:B('Tax calculator, IC licence guide, exam vocabulary and more — each opens in a new tab.', 'คำนวณภาษี คู่มือสอบ IC คำศัพท์เตรียมสอบ และอื่นๆ เปิดในแถบใหม่') });
     paintE(); paintA();
     secE.addEventListener('click', function(ev){

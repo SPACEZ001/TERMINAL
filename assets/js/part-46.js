@@ -379,7 +379,7 @@
      มาใส่ตรงนี้ (สร้างด้วย ADMIN_GENERATOR.html) */
   var VAULT_FULL = {"v":6,"s1":"cseJWXwoXYhyvORR4JeXAw==","s2":"mL9VsCYq+aki3yac0Kuwsg==","s3":"Sanlhhy5bVOoG4C+9+2H9w==","s4":"D94o5hYySd7iqzMIVz5olA==","sched":"ZoUxvAGWFaeXfB7R8cjsBwB0StkhxSQ9UinYtHwEuQU=","gates":[{"iv":"dyzoKH9VNB7N+duuAMreow==","ct":"mq14pwi3lI5+uA8lh+/6UJxMRlVzB9lg02gMyEEX18A="},{"iv":"psrFdJMRQHr2cH6g/eDHjg==","ct":"UOnsoXYNDvXwEzb8WsysYPYZR+JpauNyg9N7PyPAPjg="},{"iv":"yF2fBzH5/HHv9V5KeQImHQ==","ct":"LLC+atdXSyRTwGj2DvOyrxS5+uq/4mr6Lsb0EwyDJEs="},{"iv":"PgYsAPHDgXVV36hRnVNf3g==","ct":"vHhvOaACobcnyhcK8LS0UkshV6cq/+YxlMvGewuqj84="},{"iv":"5f/vfPViiyPmrsoryUfwjQ==","ct":"ycYlZDk8UaYm9P2nihd2ehQrUTVSXbdfx6Ru7YnKi5I="},{"iv":"q5LIrV2QUSNUWJrKZhXpiw==","ct":"mmCKQfynMyJRe9tbVgtYy8jvi1Laskcgap1RA2byxDI="},{"iv":"UZhjc7QbPvq1bR8GPxKECA==","ct":"OgDvMs6WYm/ByPs5kxEucheCfcX9SIJswwfBB79jKMU="},{"iv":"llSa2nZun9o9532sZNz4RA==","ct":"JGZk5rJQ8qo7w5OM/Vn/GITXh/WUR3Y8+3yhHrHNGaI="},{"iv":"KCjQY8slkCnKNRLUYrjNog==","ct":"3p/TmkPO6jJM6I1bOfFe/KdTFsvsN0ZzENb0+jlHayE="},{"iv":"r3yvXtAOMjnHGFTO239BwQ==","ct":"hmXvkh6HysJNPgetPyWeHcMOl5hK4+HZgbheTGBm6mI="},{"iv":"DvirWlEFJRWYNF4m1R3uNg==","ct":"4zGuozK6iPkzB98S0sldE+vfmvJqXb7JtUmXZFsx5X8="},{"iv":"YU0A9Qz1OLjOMSvdSmy1tw==","ct":"hXxSEdygIMrNgcc8D61fXwmfX/rR666k0N+DGQ/PunY="}],"ctrIv":"ieP8cEn5gA4cMIw57v6ApQ==","cbcIv":"qkD/J1S6Qwfngh2zPiY9Wg==","iv":"BQZjoydxJV1dUQIe","ct":"TPfJr/aIrTR+0bZkr5bCgBoWD9RZHFZshq2RlzOrMwN6C6Htsjo3R8rEzG/pIPJ9cGLjGSKySym2pOIL6TjETA==","seal":"0/mrYPhi8tw8w+drFuLh1II0vLOF8vp315rIw+mUPleDN67yCUlU9rQLe2+ERosu"};
 
-  var LOCKED_ROUTES = ['stock','watchlist','bubble','chartlab','directory','pro','proof','regime','globe','desk','scenarios','anomaly','correl','rulelab','daily','controlgrid','printreport','journalNew','connectedusers','announcements','quietValue','adminnotes','gradebook','secmap','autowave','universe','ebookreg','brain','earlysignal','elliott','exams'];   /* 2026-11-07: 'exams' = exam room (part-86), admin + editor only */
+  var LOCKED_ROUTES = ['stock','watchlist','bubble','chartlab','directory','pro','proof','regime','globe','desk','scenarios','anomaly','correl','rulelab','daily','controlgrid','printreport','journalNew','connectedusers','announcements','quietValue','adminnotes','gradebook','secmap','autowave','universe','ebookreg','brain','earlysignal','elliott','exams','arena'];   /* 2026-11-07: 'exams' = exam room (part-86), admin + editor only */
   /* 'journal' (the list) and 'journalView' (a single post) are deliberately
      NOT in this list -- anyone can open them. The paywall for those two
      lives inside the module itself instead: the list/titles always render,
@@ -522,7 +522,7 @@
        page to admin-only -- same shortcut-grid treatment as every other
        admin-only page here. */
     adminElliott:{en:'Elliott Wave Classroom',th:'ห้องเรียน Elliott Wave'},
-    adminArena:{en:'Mock exams',th:'ทดลองสอบ'}, adminArenaSub:{en:'CEWA International 70 sets · IC Thailand (IC Plain) 6 sets · random set · Exam Arena',th:'CEWA International 70 ชุด · IC Thailand (IC Plain) 6 ชุด · สุ่มข้อสอบ · สนามสอบ'}, adminArenaGo:{en:'Open the exam room',th:'เข้าห้องสอบ'},
+    adminArena:{en:'Mock exams',th:'ทดลองสอบ'}, adminArenaSub:{en:'CEWA-style practice 70 sets · IC Plain practice 6 sets · random set · Exam Arena',th:'แนวข้อสอบสไตล์ CEWA 70 ชุด · แนวข้อสอบ IC Plain 6 ชุด · สุ่มข้อสอบ · สนามสอบ'}, adminArenaGo:{en:'Open the exam room',th:'เข้าห้องสอบ'},
     /* Secret Notes: admin-only encrypted notebook (part-66.js). */
     adminNotes:{en:'Notes',th:'โน้ต'},
     adminGradebook:{en:'Gradebook',th:'สมุดคะแนน'},
@@ -710,7 +710,7 @@
               '<span class="cbh-top"><span class="cbh-pill"><i></i><span>ADMIN · EDITOR</span></span><span class="cbh-ver">EXAM ROOM</span></span>' +
               '<span class="cbh-main"><span class="cbh-ico"><span class="cbh-ring"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 01-10 0V4z"/><path d="M17 5h3v2a3 3 0 01-3 3"/><path d="M7 5H4v2a3 3 0 003 3"/></svg></span>' +
                 '<span class="cbh-t"><small>SPACEZ · MOCK EXAMS</small><b data-x="adminArena"></b><em data-x="adminArenaSub"></em></span></span>' +
-              '<span class="cbh-chips"><i>CEWA International</i><i>IC Thailand</i></span>' +
+              '<span class="cbh-chips"><i>CEWA</i><i>IC Plain</i></span>' +
               '<span class="cbh-cta"><span data-x="adminArenaGo"></span><span class="cbh-go">→</span></span>' +
             '</button>' +
               '<div class="cag-admin-group">' +
@@ -1546,8 +1546,9 @@
      ('stockclass') is open to everyone, no sign-in needed. Pages reached only from
      the Terminal Admin panel (NAV_HIDDEN in part-15.js) are unchanged. */
   /* 2026-11-15 (user request): 'earlysignal' left this list -- both scanners are admin-only now (ADMIN_ONLY_ROUTES) */
+  /* 2026-12-04 (owner's request): the Decision Desk names single stocks, so it is admin-only now (left MEMBER_ROUTES) */
   var MEMBER_ROUTES = ['stock','watchlist','bubble','chartlab','directory','regime',
-    'globe','universe','desk','scenarios','anomaly','correl','rulelab','daily','proof'];
+    'globe','universe','scenarios','anomaly','correl','rulelab','daily','proof'];
   /* Round U (#220): new "Editor" tier -- a separate, simpler login zone next
      to LINE/Telegram/Member/Admin, for a contributor who should be able to
      read everything Admin can (the full analysis/tools catalogue) but has
@@ -1562,7 +1563,7 @@
      'editor' always fails, same as 'member' or 'basic' -- so Editor lands
      on the same "Admins only." placeholder a logged-out visitor would. */
   /* 2026-11-04: 'brain' (Market Brain) and 'secmap' (Security map) opened to Editor too (user request); Connected Users stays admin-only */
-  var ADMIN_ONLY_ROUTES = ['journalNew','connectedusers','announcements','gradebook','adminnotes','printreport','ebookreg','earlysignal','quietValue','printall','board'];
+  var ADMIN_ONLY_ROUTES = ['journalNew','connectedusers','announcements','gradebook','adminnotes','printreport','ebookreg','earlysignal','quietValue','printall','board','desk'];
   var EDITOR_ROUTES = LOCKED_ROUTES.filter(function(id){ return ADMIN_ONLY_ROUTES.indexOf(id) === -1; });
   /* A LINE-linked visitor gets the same MEMBER_ROUTES access as a Member-code
      login, without also having to paste that code in -- a stand-in for a
@@ -1600,17 +1601,33 @@
   /* 2026-12-02 (user request): three things are switched on per account in Connected Users —
      Market Brain, the exam room + Elliott classroom, and Print Report. Admin: always. Editor code: always.
      Editor / reviewer accounts: on unless switched off. Member accounts: off unless switched on. */
-  var PERM_OF = { brain:'brain', exams:'exams', elliott:'elliott', autowave:'autowave', printreport:'print' };   /* 2026-12-02 (b): Elliott classroom + auto wave count have their own switches */
+  var PERM_OF = { brain:'brain', exams:'exams', arena:'exams', elliott:'elliott', autowave:'autowave', printreport:'print' };   /* 2026-12-02 (b): Elliott classroom + auto wave count have their own switches */
   function accStNow(){ try { var a = window.__SPZ_ACC && window.__SPZ_ACC.state(); return a && a.status === 'linked' ? a : null; } catch(e){ return null; } }
+  /* a reviewer (ผู้ประเมิน) signs in on the editor tier; some things are for the admin + editor team only */
+  function isReviewerNow(){
+    try { var a = accStNow(); if(a && a.role === 'reviewer') return true; return sessionStorage.getItem('spz.role') === 'reviewer'; } catch(e){ return false; }
+  }
   function canPerm(p){
     if(currentTier === 'full') return true;
+    /* 2026-12-04 (owner's request): Market Brain names single stocks -> admin only, for every other role */
+    if(p === 'brain') return false;
     var a = accStNow(), pm = (a && a.perms) || {};
+    /* 2026-12-04 (owner's request): the IC + CEWA practice exams (exam room, Exam Arena) -> admin + editor only;
+       reviewers and member plans no longer see them */
+    if(p === 'exams'){
+      if(currentTier !== 'editor' || isReviewerNow()) return false;
+      if(a && a.role === 'editor') return pm.exams !== false;
+      return true;
+    }
     if(a && (a.role === 'editor' || a.role === 'reviewer')) return pm[p] !== false;
     if(currentTier === 'editor') return true;
     if(a) return pm[p] === true;
     return false;
   }
   window.__SPZ_CAN = canPerm;
+  /* true for the people who may see the IC / CEWA practice exams (admin, editor) — read by part-101 */
+  window.__SPZ_EXSTAFF = function(){ return canPerm('exams'); };
+  window.__SPZ_ISREV = isReviewerNow;
   /* the key other modules send to the Worker: admin key, else the Editor code / account key */
   window.__SPZ_READKEY = function(){
     try {
