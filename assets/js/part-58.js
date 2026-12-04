@@ -11,10 +11,11 @@
   var C = {
     eb:{en:'Macro Calendar',th:'ปฏิทินมหภาค'},
     h:{en:'Economic Calendar',th:'ปฏิทินเศรษฐกิจ'},
-    lede:{en:'The releases that tend to move markets — by day, by week, with forecast vs. actual once each one lands.',
-          th:'ตัวเลขเศรษฐกิจที่มักขยับตลาด — แยกตามวันและตามสัปดาห์ พร้อมเทียบตัวเลขคาดการณ์กับค่าจริงทันทีที่ประกาศ'},
-    disc:{en:'Educational reference only, not investment advice. Times and figures come from a free third-party feed (Finnhub) and can be delayed, revised, or occasionally wrong — always confirm at the primary source. "Above/below forecast" market notes describe historical tendencies, not guarantees.',
-          th:'เพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน เวลาและตัวเลขมาจากผู้ให้บริการข้อมูลภายนอกแบบฟรี (Finnhub) อาจหน่วง แก้ไขภายหลัง หรือคลาดเคลื่อนได้บ้าง ควรตรวจสอบกับแหล่งข้อมูลหลักเสมอ ส่วนบันทึก "ดีกว่า/แย่กว่าคาด" เป็นแนวโน้มในอดีต ไม่ใช่การรับประกัน'},
+    /* 2026-12-04 (owner's choice "ข"): the calendar is built from official schedules only (scripts/fetch_econ.py) */
+    lede:{en:'The releases that tend to move markets — by day and by week, from the official schedules, with the released figure once each one lands.',
+          th:'ตัวเลขเศรษฐกิจที่มักขยับตลาด — แยกตามวันและตามสัปดาห์ จากตารางของหน่วยงานทางการ พร้อมตัวเลขจริงทันทีที่ประกาศ'},
+    disc:{en:'Educational reference only, not investment advice. Dates come from the official schedules (BLS, BEA, Census, DOL and the Federal Reserve via the FRED release calendars; the ECB, Bank of England, Bank of Japan and Bank of Thailand meeting calendars). Released figures come from FRED (St. Louis Fed) and may already include later revisions. No consensus forecasts are shown — those belong to private data companies. Schedules can change; confirm at the agency\'s own site.',
+          th:'เพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน วันเวลามาจากตารางของหน่วยงานทางการ (BLS, BEA, Census, กระทรวงแรงงานสหรัฐฯ และธนาคารกลางสหรัฐฯ ผ่านปฏิทินของ FRED · ตารางประชุมของ ECB, ธนาคารกลางอังกฤษ, ธนาคารกลางญี่ปุ่น และธนาคารแห่งประเทศไทย) ตัวเลขที่ประกาศแล้วมาจาก FRED (เฟดสาขาเซนต์หลุยส์) อาจเป็นตัวเลขที่ปรับปรุงภายหลังแล้ว · ไม่แสดงตัวเลขคาดการณ์ของนักวิเคราะห์ เพราะเป็นข้อมูลของบริษัทข้อมูลเอกชน · ตารางอาจเปลี่ยนได้ ควรตรวจสอบกับเว็บไซต์ของหน่วยงานเสมอ'},
     keygateLede:{en:'This calendar isn’t wired up on the server yet — the site owner needs to add one free Finnhub key. Check back shortly.',
                  th:'ปฏิทินนี้ยังไม่ได้ตั้งค่าฝั่งเซิร์ฟเวอร์ — ผู้ดูแลเว็บต้องเพิ่มคีย์ Finnhub ฟรีก่อน กลับมาดูใหม่อีกครั้งนะ'},
     loading:{en:'Loading calendar…',th:'กำลังโหลดปฏิทิน…'},
@@ -218,7 +219,7 @@
       '<div class="ec-row-top">' +
         '<span class="ec-row-time">' + (showDate ? esc(new Date(eventDay(ev) + 'T00:00:00').toLocaleDateString(L()==='th'?'th-TH':'en-US', {weekday:'short', day:'numeric', month:'short'})) + ' · ' : '') + esc(hhmm(ev)) + '</span>' +
         '<span class="ec-row-country">' + (FLAG[ev.country] ? FLAG[ev.country] + ' ' : '') + esc(ev.country||'') + '</span>' +
-        '<span class="ec-row-event">' + esc(ev.event||'') + '</span>' +
+        '<span class="ec-row-event">' + esc((L() === 'th' && ev.event_th) || ev.event || '') + '</span>' +
         impactStarsHTML(ev.impact) +
       '</div>' +
       '<div class="ec-row-vals">' +
