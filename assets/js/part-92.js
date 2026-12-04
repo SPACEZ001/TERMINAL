@@ -333,7 +333,9 @@
     });
   }
   function grabIC(){
-    return fetch('IC_License.html', { cache:'no-store' }).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); }).then(function(t){
+    return fetch('IC_License.html', { cache:'no-store' }).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function(t){ return window.__SPZ_EX ? window.__SPZ_EX.open(t) : t; })   /* encrypted since 2026-12-04 (c) */
+      .then(function(t){
       var d = new DOMParser().parseFromString(t, 'text/html');
       d.querySelectorAll('script,style,link,iframe,button,input,select,textarea,nav,svg,.icp-bar').forEach(function(n){ n.remove(); });
       d.querySelectorAll('details').forEach(function(x){ x.setAttribute('open', ''); });

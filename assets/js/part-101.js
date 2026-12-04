@@ -52,7 +52,35 @@
       if(on) localStorage.setItem(STAFF_KEY, JSON.stringify({ r: isAdmin() ? 'admin' : 'editor', exp: Date.now() + 3 * 86400000 }));
       else if(lastStaff !== false) localStorage.removeItem(STAFF_KEY);
     } catch(e){}
+    syncExKey(on);
     lastStaff = on;
+  }
+  /* 2026-12-04 (c, owner: "ยืนยันเข้ารหัส"): the IC / CEWA pages are encrypted in the repo (assets/js/spz-exlock.js).
+     For the team only, ask the Worker for the key once and keep the derived exam key for 3 days:
+     spz.exk = { k: base64(HMAC-SHA256(BRAIN_CODE_KEY, "spacez-exams-v1")), exp }. The Brain key itself is not kept. */
+  var EXK = 'spz.exk', WORKER = 'https://spacez-line-link.spacezblack.workers.dev', exBusy = false, exFailAt = 0, t0 = Date.now();
+  function exKeyOK(){ try { var m = JSON.parse(localStorage.getItem(EXK) || 'null'); return !!(m && m.k && m.exp > Date.now() + 86400000); } catch(e){ return false; } }
+  function b64(u8){ var s = ''; for(var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
+  function syncExKey(on){
+    if(!on){
+      if(lastStaff === true || Date.now() - t0 > 10000){ try { localStorage.removeItem(EXK); } catch(e){} }
+      return;
+    }
+    if(exKeyOK() || exBusy || Date.now() - exFailAt < 600000 || !(window.crypto && crypto.subtle)) return;
+    var k = window.__SPZ_READKEY && window.__SPZ_READKEY();
+    if(!k) return;
+    exBusy = true;
+    fetch(WORKER + '/api/brain/code-key', { headers:{ 'X-Admin-Key':k }, cache:'no-store' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if(!j || !j.key) throw new Error('no key');
+        var raw = Uint8Array.from(atob(j.key), function(c){ return c.charCodeAt(0); });
+        return crypto.subtle.importKey('raw', raw, { name:'HMAC', hash:'SHA-256' }, false, ['sign'])
+          .then(function(h){ return crypto.subtle.sign('HMAC', h, new TextEncoder().encode('spacez-exams-v1')); });
+      })
+      .then(function(sig){ localStorage.setItem(EXK, JSON.stringify({ k:b64(new Uint8Array(sig)), exp:Date.now() + 3 * 86400000 })); })
+      .catch(function(){ exFailAt = Date.now(); })
+      .then(function(){ exBusy = false; });
   }
   syncStaff();
   setInterval(syncStaff, 1500);
@@ -103,6 +131,7 @@
       });
     }
     pendingHref = href;
+    syncExKey(isStaff());
     var ic = /IC_/i.test(href);
     m.innerHTML = '<div class="spzc-askc"><span class="spzc-exi big" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span>' +
       '<h3>' + esc(T(TX.exH)) + '</h3><p>' + esc(T(ic ? TX.exIc : TX.exCewa)) + '</p><p class="spzc-exs">' + esc(T(TX.exScore)) + '</p>' +
@@ -170,5 +199,5 @@
   setInterval(paintLinks, 1500);
   window.addEventListener('spz:lang', function(){ setTimeout(paintLinks, 50); });
 
-  window.__SPZ_COMPLIANCE = { staff: isStaff, sync: syncStaff, ask: askOpen, tx: TX };
+  window.__SPZ_COMPLIANCE = { staff: isStaff, sync: syncStaff, ask: askOpen, tx: TX, exKey: exKeyOK };
 })();

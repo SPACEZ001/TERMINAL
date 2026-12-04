@@ -334,6 +334,7 @@ body.study #toasts,body.mopen #toasts{top:auto;bottom:22px}
   #modal{padding:8px}
 }
 </style>
+<script src="assets/js/spz-exlock.js?v=1"></script>
 </head>
 <body>
 <canvas id="world"></canvas>
@@ -1425,7 +1426,9 @@ function loadQuestions(){
   if(!teamIC()){ QB = pubBank(); QB_PUB = true; QB_ready = true; return Promise.resolve(QB.length); }
   var files = [1, 2, 3, 4, 5, 6], got = 0, all = [];
   return Promise.all(files.map(function(n){
-    return fetch('IC_' + n + '.html', { cache:'force-cache' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
+    return fetch('IC_' + n + '.html', { cache:'force-cache' }).then(function(r){ return r.ok ? r.text() : ''; })
+      .then(function(t){ return window.__SPZ_EX ? window.__SPZ_EX.open(t).catch(function(){ return ''; }) : t; })   /* the IC pages are encrypted (2026-12-04 c) */
+      .then(function(t){
       var i = t.indexOf('var RAW'); if(i < 0) return;
       var a = t.indexOf('[', i), j = t.indexOf('];', a); if(a < 0 || j < 0) return;
       try { var raw = (new Function('return ' + t.slice(a, j + 1)))(); raw.forEach(function(q, k){ if(q && q.q && q.c && q.c.length) all.push({ id:n + '-' + (k + 1), s:q.s || 1, q:q.q, c:q.c, a:q.a, e:q.e || '', src:n }); }); got++; } catch(e){}
