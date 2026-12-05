@@ -19,7 +19,8 @@
     member:{ en:'Member', th:'สมาชิก' }, guest:{ en:'Welcome', th:'ยินดีต้อนรับ' }, bye:{ en:'Signed out', th:'ออกจากระบบแล้ว' },
     brain:{ en:'Market Brain', th:'Market Brain' },
     mute:{ en:'Turn the site voice off (greetings + status)', th:'ปิดเสียงพูดของเว็บ (ทักทาย + สถานะ)' }, unmute:{ en:'Site voice is off · turn on', th:'เสียงพูดปิดอยู่ · เปิด' },
-    on:{ en:'Site voice on', th:'เปิดเสียงพูดแล้ว' }
+    on:{ en:'Site voice on', th:'เปิดเสียงพูดแล้ว' },
+    revg:{ en:'Where to start', th:'เริ่มประเมินจากตรงไหน' }, exams:{ en:'Exam room', th:'ห้องสอบ' }, classroom:{ en:'Classroom', th:'ห้องเรียน' }
   };
   function lang(){ return (document.documentElement.lang || 'th').toLowerCase().indexOf('en') === 0 ? 'en' : 'th'; }
   function tt(o){ return o[lang()] || o.th; }
@@ -28,6 +29,18 @@
   function ssG(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }
   function ssS(k, v){ try { sessionStorage.setItem(k, v); } catch(e){} }
   function muted(){ return lsG(LS_OFF) === '1'; }
+
+  /* 2026-12-05: voice categories (switches in the speaker menu of part-102, localStorage spz.voice.cat = {hello, sys, cal, admin}; missing = on) */
+  var LS_CAT = 'spz.voice.cat';
+  function catOf(code){
+    code = String(code || '');
+    if(/cal\//.test(code) || code.indexOf('cal-') === 0) return 'cal';
+    if(code.indexOf('adm-') === 0) return 'admin';
+    if(/^status-|^signin-fail|^copied/.test(code)) return 'sys';
+    return 'hello';
+  }
+  function cats(){ try { return JSON.parse(lsG(LS_CAT) || '{}') || {}; } catch(e){ return {}; } }
+  function catOn(c){ return cats()[c] !== false; }
 
   /* who is here now */
   function linked(o){ try { return !!(o && o.state && o.state().status === 'linked'); } catch(e){ return false; } }
@@ -78,9 +91,12 @@
   function stop(){ if(audio){ try { audio.pause(); } catch(e){} audio = null; } }
 
   function play(code, label){
+    if(!catOn(catOf(code))) return null;
     if(muted()){ show(tt(T.unmute), false, 3500); return; }
     stop();
-    var a = new Audio(BASE + code + '-' + lang() + '.mp3'), my;
+    /* '@path/name' = a clip outside the greeting folder (e.g. '@chart/voice/cal/nfp' -> chart/voice/cal/nfp-th.mp3) */
+    var src = code.charAt(0) === '@' ? code.slice(1) + '-' + lang() + '.mp3' : BASE + code + '-' + lang() + '.mp3';
+    var a = new Audio(src), my;
     a.preload = 'auto'; a.volume = 0.9;
     audio = my = a;
     var cap = setTimeout(function(){ if(audio === my){ stop(); hide(); } }, 16000);
@@ -91,7 +107,11 @@
     if(pr && pr.catch) pr.catch(function(){ clearTimeout(cap); if(audio === my){ audio = null; hide(); afterClip(my); } });
     return a;
   }
-  function greetRole(r){ play('hello-' + r, tt(T[r])); }
+  function greetRole(r){
+    var a = play('hello-' + r, tt(T[r]));
+    /* 2026-12-05: a reviewer also hears where to start, once per tab session */
+    if(r === 'reviewer' && a && !ssG('spz.voice.revg')){ ssS('spz.voice.revg', '1'); a.__then = function(){ play('rev-guide', tt(T.revg)); }; }
+  }
 
   /* first tap of the tab session */
   var lastAct = 0;
@@ -126,17 +146,24 @@
   }
   ['spz:tier', 'spz:acc', 'spz:line', 'spz:tg', 'spz:fb', 'spz:google'].forEach(function(ev){ document.addEventListener(ev, recheck); });
 
-  /* Market Brain, first open in this tab session */
+  /* Market Brain, first open in this tab session
+     2026-12-05: also the exam room (exams / arena) and the classrooms (stockclass / elliott), each once per tab session,
+     only when the page really opened (no "locked" card on screen) */
+  var RCLIP = { brain:['brain', 'brain'], exams:['exams', 'exams'], arena:['exams', 'exams'], stockclass:['classroom', ''], elliott:['classroom', 'elliott'] };
   setInterval(function(){
-    if(ssG(SS_BRAIN) || !lastAct) return;
+    if(!lastAct || audio) return;
     var at = '';
     try { at = window.__spzNav && window.__spzNav.at ? window.__spzNav.at() : ''; } catch(e){}
-    if(at !== 'brain') return;
-    var ok = false;
-    try { ok = window.__SPZ_CAN ? !!window.__SPZ_CAN('brain') : roleNow() === 'admin'; } catch(e){}
-    if(!ok) return;
-    ssS(SS_BRAIN, '1');
-    setTimeout(function(){ play('brain', tt(T.brain)); }, 600);
+    var rc = RCLIP[at];
+    if(!rc) return;
+    var key = rc[0] === 'brain' ? SS_BRAIN : 'spz.voice.r.' + rc[0];
+    if(ssG(key)) return;
+    var ok = true;
+    try { if(rc[1]) ok = window.__SPZ_CAN ? !!window.__SPZ_CAN(rc[1]) : roleNow() === 'admin'; } catch(e){ ok = false; }
+    var tc = document.querySelector('.cag-toast');
+    if(!ok || (tc && tc.classList.contains('show'))) return;
+    ssS(key, '1');
+    setTimeout(function(){ play(rc[0], tt(T[rc[0]])); }, 600);
   }, 700);
 
   /* ===== 2026-12-04 (owner's request): system-status voice — terminal-status-<code>-th|en.mp3 in the same folder =====
@@ -187,9 +214,13 @@
       if(then) thenFn = then;
       return;
     }
-    var a = play('status-' + code, tt(ST_LBL[code]));
-    if(then && a) a.__then = then;
+    var a = play(FILE[code] || ('status-' + code), tt(ST_LBL[code]));
+    if(!a){ if(then) setTimeout(then, 400); drainSoon(); return; }
+    if(then) a.__then = then;
   }
+  /* 2026-12-05: other modules (part-102) add their own clips to this queue: define(code, {en, th}, file, gapMs) */
+  var FILE = {};
+  function define(code, lbl, file, gap){ ST_LBL[code] = lbl; FILE[code] = file; if(gap != null) GAP[code] = gap; }
   function afterClip(a){ if(a && a.__then){ var f = a.__then; a.__then = null; setTimeout(f, 400); } drainSoon(); }
   function drainSoon(){
     clearTimeout(drainT);
@@ -318,5 +349,7 @@
     });
   }
 
-  window.__SPZ_VOICE = { play:play, muted:muted, setMuted:function(v){ lsS(LS_OFF, v ? '1' : null); }, role:roleNow, status:say, syscheck:syscheck };
+  window.__SPZ_VOICE = { play:play, muted:muted, setMuted:function(v){ lsS(LS_OFF, v ? '1' : null); }, role:roleNow, status:say, syscheck:syscheck,
+    define:define, cats:cats, catOn:catOn, setCat:function(c, v){ var o = cats(); if(v) delete o[c]; else o[c] = false; lsS(LS_CAT, JSON.stringify(o)); },
+    tapped:function(){ return !!lastAct; }, busy:function(){ return !!audio; }, stop:function(){ stop(); hide(); } };
 })();
