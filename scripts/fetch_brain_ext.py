@@ -836,6 +836,59 @@ def build_thai(prev):
     return out
 
 
+# ============================================== 5b. THAI SPENDING (2026-12-07)
+# Owner: "why are Thai shops so quiet — which factors, compared on charts". Open data only:
+#   BIS total credit statistics (household debt % of GDP, quarterly), BIS residential property prices (real),
+#   World Bank WDI annual series (household consumption growth / share of GDP, GDP growth, 65+ share,
+#   unemployment, gross savings, tourist arrivals). Recent survey figures (confidence, tourism, credit)
+#   have no open API — the page carries them as dated, sourced facts instead.
+WB_TH = (("NE.CON.PRVT.KD.ZG", "cons_g"), ("NY.GDP.MKTP.KD.ZG", "gdp_g"), ("NE.CON.PRVT.ZS", "cons_sh"),
+         ("SP.POP.65UP.TO.ZS", "age65"), ("SL.UEM.TOTL.ZS", "unemp"), ("NY.GNS.ICTR.ZS", "save"),
+         ("ST.INT.ARVL", "arrivals"), ("FP.CPI.TOTL.ZG", "cpi_a"))
+
+
+def wb(ind, iso="THA", y0=2000):
+    j = json.loads(_get("https://api.worldbank.org/v2/country/%s/indicator/%s?format=json&per_page=200&date=%d:%d"
+                        % (iso, ind, y0, TODAY.year)).decode("utf-8"))
+    rows = [(int(x["date"]), _num(x.get("value"))) for x in (j[1] if len(j) > 1 and j[1] else [])]
+    return sorted((y, v) for y, v in rows if v is not None)
+
+
+def _q2m(t):
+    """'2026-Q1' -> '2026-02' (middle month of the quarter)."""
+    try:
+        y, q = t.split("-Q")
+        return "%s-%02d" % (y, int(q) * 3 - 1)
+    except Exception:  # noqa: BLE001
+        return t
+
+
+def build_thcons(prev):
+    out = dict(prev or {})
+    errs = []
+    for key, name in (("WS_TC/2.0/Q.TH.H.A.M.770.A", "hh_debt"), ("WS_TC/2.0/Q.TH.N.A.M.770.A", "corp_debt")):
+        try:
+            out[name] = [[_q2m(t), r(v, 1)] for t, v in bis(key, "2005-Q1")]
+        except Exception as e:  # noqa: BLE001
+            errs.append("%s:%s" % (name, type(e).__name__))
+    try:
+        out["house_real"] = [[_q2m(t), r(v, 1)] for t, v in bis("WS_SPP/1.0/Q.TH.R.628", "2008-Q1")]
+    except Exception as e:  # noqa: BLE001
+        errs.append("house:%s" % type(e).__name__)
+    wbo = {}
+    for ind, name in WB_TH:
+        try:
+            wbo[name] = [[y, r(v, 2 if name != "arrivals" else 0)] for y, v in wb(ind)]
+        except Exception as e:  # noqa: BLE001
+            errs.append("wb_%s:%s" % (name, type(e).__name__))
+    if wbo:
+        out["wb"] = wbo
+    out["errors"] = errs
+    if not out.get("hh_debt") and not wbo:
+        raise ValueError("no thai spending data: %s" % errs)
+    return out
+
+
 # ================================================================= 6. EVENTS
 MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
 
@@ -1001,6 +1054,7 @@ def main():
                 doc[k] = prev[k]
     part("liq", build_liq)
     part("thai", build_thai, prev.get("thai"))
+    part("thcons", build_thcons, prev.get("thcons"))
     part("events", build_events, prev.get("events"))
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
