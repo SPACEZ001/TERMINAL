@@ -882,7 +882,8 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   is dropped and the Brain asks for it.
 - **Data licences (owner's order, 2026-12-07):** Binance market data is used under the Binance Vision Terms of Use (updated Aug 2026):
   CC BY-NC-SA 4.0 — credit Binance, non-commercial only (commercial use needs a written enterprise agreement with Binance), no implied
-  endorsement, shared derivative works (chart pictures) keep the licence. Twelve Data = individual plan, personal / internal use only
-  (public display needs a business plan, Venture from about $149/month). `SPACEZ_SOURCES.html` (Binance + Twelve Data rows) and the chart
+  endorsement, shared derivative works (chart pictures) keep the licence. Twelve Data = the free Basic plan: internal non-display use, not commercial, 800
+  requests a day / 8 a minute (the Worker's schedule uses ~650) — never publish pictures or prices from it (public display needs a business
+  plan, Venture from about $149/month). `SPACEZ_SOURCES.html` (Binance + Twelve Data rows) and the chart
   (4.3.7) say so; the Mac manual 09_BEFORE_CHARGING_MONEY.md lists it as a must-do before charging money.
 
