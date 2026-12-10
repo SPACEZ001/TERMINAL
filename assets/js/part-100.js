@@ -97,7 +97,7 @@
     /* '@path/name' = a clip outside the greeting folder (e.g. '@chart/voice/cal/nfp' -> chart/voice/cal/nfp-th.mp3) */
     var src = code.charAt(0) === '@' ? code.slice(1) + '-' + lang() + '.mp3' : BASE + code + '-' + lang() + '.mp3';
     var a = new Audio(src), my;
-    a.preload = 'auto'; a.volume = 0.9;
+    a.preload = 'auto'; a.volume = 0.9; a.__code = code;
     audio = my = a;
     var cap = setTimeout(function(){ if(audio === my){ stop(); hide(); } }, 16000);
     a.addEventListener('playing', function(){ if(audio === my) show(label, true, 0); });
@@ -107,8 +107,17 @@
     if(pr && pr.catch) pr.catch(function(){ clearTimeout(cap); if(audio === my){ audio = null; hide(); afterClip(my); } });
     return a;
   }
+  /* 2026-12-10 (owner: "สวัสดีค่ะ แอดมิน" sounded broken / cut): the same greeting could start twice a moment apart — once from
+     the first tap and again when the sign-in check finished (or the role flickered while the admin key was being checked) —
+     and each start stopped the clip that was playing. Now a greeting never restarts itself: the same one is skipped while it
+     plays and for 30 s after, and no greeting cuts another greeting. */
+  var lastGreet = { code:'', at:0 };
   function greetRole(r){
-    var a = play('hello-' + r, tt(T[r]));
+    var code = 'hello-' + r;
+    if(audio && /^hello-|^welcome/.test(audio.__code || '') && audio.__code === code) return;
+    if(lastGreet.code === code && Date.now() - lastGreet.at < 30000) return;
+    lastGreet = { code:code, at:Date.now() };
+    var a = play(code, tt(T[r]));
     /* 2026-12-05: a reviewer also hears where to start, once per tab session */
     if(r === 'reviewer' && a && !ssG('spz.voice.revg')){ ssS('spz.voice.revg', '1'); a.__then = function(){ play('rev-guide', tt(T.revg)); }; }
   }
@@ -141,8 +150,8 @@
       if(Date.now() - lastAct > 20000) return;      // restored on load, not a sign-in by hand
       ssS(SS_DONE, '1');
       if(r) greetRole(r);
-      else if(prev) play('goodbye', tt(T.bye));
-    }, 350);
+      else if(prev){ if(audio && /^hello-/.test(audio.__code || '')) return; lastGreet = { code:'', at:0 }; play('goodbye', tt(T.bye)); }
+    }, 900);   // 2026-12-10: wait for the role to settle (it can flicker while the admin key is checked)
   }
   ['spz:tier', 'spz:acc', 'spz:line', 'spz:tg', 'spz:fb', 'spz:google'].forEach(function(ev){ document.addEventListener(ev, recheck); });
 
