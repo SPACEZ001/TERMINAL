@@ -29,7 +29,9 @@ try:
 except ImportError:  # pragma: no cover
     ZoneInfo = None
 
-UA = {"User-Agent": "Mozilla/5.0 (spacez-terminal economic calendar)"}
+# 2026-12-16: FRED refuses the old "Mozilla/5.0 (spacez-terminal economic calendar)" string (every release page timed out since
+# 2026-12-11); this one, the same as fetch_brain.py, is answered at once
+UA = {"User-Agent": "Mozilla/5.0 (compatible; SPACEZ-TERMINAL/1.0; +https://spacez001.github.io/TERMINAL/)"}
 TODAY = datetime.now(timezone.utc).date()
 WIN_FROM = TODAY - timedelta(days=28)
 WIN_TO = TODAY + timedelta(days=75)
@@ -38,9 +40,25 @@ MONTHS = ["january", "february", "march", "april", "may", "june", "july", "augus
 
 
 def _get(url, timeout=40):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode("utf-8", "ignore")
+    """GET with one retry (2026-12-15: FRED timed out from the GitHub runners for days; a second, longer try helps)"""
+    last = None
+    for t in (timeout, timeout + 35):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=t) as r:
+                return r.read().decode("utf-8", "ignore")
+        except Exception as e:  # noqa: BLE001
+            last = e
+    raise last
+
+
+def _old_events():
+    """the events of the file already published (kept for a release whose calendar could not be read this time)"""
+    try:
+        with open("data/econ.json", encoding="utf-8") as fh:
+            return json.load(fh).get("economicCalendar") or []
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def utc(d, hh, mm, tz):
@@ -236,6 +254,7 @@ def refs_for(rel, days):
 
 def main():
     out, errs, now = [], [], datetime.now(timezone.utc)
+    old = _old_events()
 
     def add(ev):
         if WIN_FROM <= date.fromisoformat(ev["time"][:10]) <= WIN_TO:
@@ -246,6 +265,15 @@ def main():
             days = fred_cal(rel["rid"], rel["kw"])
         except Exception as e:  # noqa: BLE001
             errs.append("rid%d:%s" % (rel["rid"], type(e).__name__))
+            # 2026-12-15: keep this release's dates from the last good file instead of dropping them (the island
+            # countdown in SPACEZ Chart and the site calendar need them); figures stay as they were
+            names = {it[0] for it in rel["items"]}
+            for ev in old:
+                if ev.get("country") == "US" and ev.get("event") in names:
+                    try:
+                        add(ev)
+                    except Exception:  # noqa: BLE001
+                        pass
             continue
         refs = refs_for(rel, days)
         for d in sorted(days):
