@@ -35,6 +35,17 @@
     v.define('adm-acc-reset', B('Password reset', 'รีเซ็ตรหัสผ่านแล้ว'), 'adm-acc-reset', 1500);
     v.define('adm-acc-del', B('Account deleted', 'ลบบัญชีแล้ว'), 'adm-acc-del', 1500);
     v.define('adm-saved', B('Saved', 'บันทึกแล้ว'), 'adm-saved', 4000);
+    // 2026-12-15: more admin notes (Brielle, ElevenLabs paid plan)
+    v.define('adm-acc-plan', B('Plan changed', 'เปลี่ยนแพ็กเกจแล้ว'), 'adm-acc-plan', 1500);
+    v.define('adm-acc-perm', B('Permissions updated', 'อัปเดตสิทธิ์แล้ว'), 'adm-acc-perm', 1500);
+    v.define('adm-acc-exp', B('End date set', 'ตั้งวันหมดอายุแล้ว'), 'adm-acc-exp', 1500);
+    v.define('adm-acc-role', B('Account type changed', 'เปลี่ยนประเภทบัญชีแล้ว'), 'adm-acc-role', 1500);
+    v.define('adm-acc-off', B('Account paused', 'ระงับบัญชีแล้ว'), 'adm-acc-off', 1500);
+    v.define('adm-acc-on', B('Account active again', 'เปิดใช้บัญชีแล้ว'), 'adm-acc-on', 1500);
+    v.define('adm-broadcast', B('Announcement sent', 'ส่งประกาศแล้ว'), 'adm-broadcast', 3000);
+    v.define('adm-exam-new', B('Exam set created', 'สร้างชุดข้อสอบแล้ว'), 'adm-exam-new', 2000);
+    v.define('adm-key', B('Admin key changed', 'เปลี่ยนกุญแจแอดมินแล้ว'), 'adm-key', 4000);
+    v.define('adm-ebook', B('E-book uploaded', 'อัปโหลดอีบุ๊กแล้ว'), 'adm-ebook', 2000);
     v.define('signin-fail', B('Wrong code', 'รหัสไม่ถูกต้อง'), 'signin-fail', 2500);
     v.define('copied', B('Copied', 'คัดลอกแล้ว'), 'copied', 2500);
     return true;
@@ -132,7 +143,13 @@
               r.clone().json().then(function(j){
                 if(j && j.ok === false) return;
                 if(path === 'accounts/create') say('adm-acc-new');
-                else if(path === 'accounts/update') say(body.delete ? 'adm-acc-del' : body.resetPassword ? 'adm-acc-reset' : 'adm-saved');
+                else if(path === 'accounts/update') say(body.delete ? 'adm-acc-del' : body.resetPassword ? 'adm-acc-reset' :
+                  'role' in body ? 'adm-acc-role' : 'plan' in body ? 'adm-acc-plan' : 'perms' in body ? 'adm-acc-perm' :
+                  'expiresAt' in body ? 'adm-acc-exp' : 'disabled' in body ? (body.disabled ? 'adm-acc-off' : 'adm-acc-on') : 'adm-saved');
+                else if(/(^|\/)broadcast$/.test(path)) say('adm-broadcast');
+                else if(/^cexam\/(sets\/)?create$/.test(path)) say('adm-exam-new');
+                else if(path === 'key/rotate') say('adm-key');
+                else if(path === 'ebook/upload') say('adm-ebook');
                 else if(SAVE.test(path)) say('adm-saved');
               }).catch(function(){});
             }, function(){});
