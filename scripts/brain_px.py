@@ -645,29 +645,44 @@ def build_px(fred, monthly):
     except Exception:  # noqa: BLE001
         pass
     # ---- 2026-12-16 (chart 4.4.7): walk-forward test of the gold macro piece, and the forecast ledger
+    import json
+    import os
+    prev_px = {}
+    try:
+        fp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "brain_ext.json")
+        with open(fp, encoding="utf-8") as f:
+            prev_px = (json.load(f) or {}).get("px") or {}
+    except Exception:  # noqa: BLE001
+        prev_px = {}
     try:
         import brain_qc
-        if isinstance(out.get("gold"), dict) and "gold" in WANT_RAW and "dxy" in WANT_RAW:
-            Sg, rawg = WANT_RAW["gold"]
-            Sd = WANT_RAW["dxy"][0]
-            mt = brain_qc.macro_test(Sg, fred, list(zip(Sd.t, Sd.p)), rawg)
-            out["gold"]["macro_bt"] = mt
-            if mt.get("live"):
-                out["gold"]["macro_live"] = mt["live"]
+        from datetime import datetime, timezone
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        old = (prev_px.get("gold") or {}).get("macro_bt") if isinstance(prev_px.get("gold"), dict) else None
+        if isinstance(out.get("gold"), dict):
+            if old and old.get("at") == today:
+                # once a day is enough (7 more FRED series; keeps the job well inside its 20 minutes)
+                out["gold"]["macro_bt"] = old
+                if old.get("live"):
+                    out["gold"]["macro_live"] = old["live"]
+            elif "gold" in WANT_RAW and "dxy" in WANT_RAW:
+                Sg, rawg = WANT_RAW["gold"]
+                Sd = WANT_RAW["dxy"][0]
+                mt = brain_qc.macro_test(Sg, fred, list(zip(Sd.t, Sd.p)), rawg)
+                mt["at"] = today
+                out["gold"]["macro_bt"] = mt
+                if mt.get("live"):
+                    out["gold"]["macro_live"] = mt["live"]
     except Exception as e:  # noqa: BLE001
         errs.append("macro_bt:%s:%s" % (type(e).__name__, str(e)[:60]))
+        try:
+            if isinstance(out.get("gold"), dict) and prev_px.get("gold", {}).get("macro_bt"):
+                out["gold"]["macro_bt"] = prev_px["gold"]["macro_bt"]
+        except Exception:  # noqa: BLE001
+            pass
     try:
         import brain_qc
-        import json
-        import os
-        prev = None
-        fp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "brain_ext.json")
-        try:
-            with open(fp, encoding="utf-8") as f:
-                prev = ((json.load(f) or {}).get("px") or {}).get("ledger")
-        except Exception:  # noqa: BLE001
-            prev = None
-        out["ledger"] = brain_qc.ledger_merge(prev, {a: out[a] for a in CFG if isinstance(out.get(a), dict)})
+        out["ledger"] = brain_qc.ledger_merge(prev_px.get("ledger"), {a: out[a] for a in CFG if isinstance(out.get(a), dict)})
     except Exception as e:  # noqa: BLE001
         errs.append("ledger:%s:%s" % (type(e).__name__, str(e)[:60]))
     WANT_RAW = None
