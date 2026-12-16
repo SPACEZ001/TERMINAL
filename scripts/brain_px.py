@@ -85,15 +85,32 @@ def _r(v, n=2):
     return None if v is None else round(v, n)
 
 
-def yf_daily(sym, start="2000-01-01", floor=0.0):
+def yf_daily(sym, start="2000-01-01", floor=0.0, hl=False):
+    """daily closes; hl=True adds the day's high and low: (date, close, high, low) -- 2026-12-16, used only by
+    the touch / target-before-stop check in brain_qc.py (the model itself still uses closes only)."""
     import yfinance as yf
     df = yf.download(sym, start=start, interval="1d", progress=False, auto_adjust=False)
-    col = df["Close"]
-    if hasattr(col, "columns"):
-        col = col.iloc[:, 0]
-    col = col.dropna()
+
+    def one(name):
+        c = df[name]
+        if hasattr(c, "columns"):
+            c = c.iloc[:, 0]
+        return c
+    col = one("Close").dropna()
     # floor: oil futures closed below zero in April 2020 -- those days are dropped, not logged
-    rows = [(i.strftime("%Y-%m-%d"), float(v)) for i, v in zip(col.index, col.values) if float(v) > max(0.0, floor)]
+    if not hl:
+        rows = [(i.strftime("%Y-%m-%d"), float(v)) for i, v in zip(col.index, col.values) if float(v) > max(0.0, floor)]
+    else:
+        H, L = one("High"), one("Low")
+        rows = []
+        for i, v in zip(col.index, col.values):
+            v = float(v)
+            if v <= max(0.0, floor):
+                continue
+            h, lo = H.get(i), L.get(i)
+            h = float(h) if h == h and h is not None else v
+            lo = float(lo) if lo == lo and lo is not None else v
+            rows.append((i.strftime("%Y-%m-%d"), v, h, lo))
     if len(rows) < 500:
         raise ValueError("short history " + sym)
     return rows
@@ -115,6 +132,18 @@ class Series:
             v = 0.94 * v + 0.06 * x * x
             ew.append(v)
         self.ew = ew
+        # 2026-12-16: daily high / low when the rows carry them (else the close); a print further than
+        # 6 daily sigmas from the closes around it is treated as a bad tick and cut back
+        self.hi, self.lo = list(self.p), list(self.p)
+        if rows and len(rows[0]) >= 4:
+            for i, x in enumerate(rows):
+                ref_hi = max(x[1], self.p[i - 1] if i else x[1])
+                ref_lo = min(x[1], self.p[i - 1] if i else x[1])
+                sd = math.sqrt(ew[i - 1] if i else ew[0])
+                h = x[2] if x[2] and x[2] > 0 else x[1]
+                lo = x[3] if x[3] and x[3] > 0 else x[1]
+                self.hi[i] = max(x[1], min(h, ref_hi * math.exp(6 * sd)))
+                self.lo[i] = min(x[1], max(lo, ref_lo * math.exp(-6 * sd)))
         # running moving averages
         self.ma = {}
         for w in (20, 50, 200):
@@ -243,6 +272,7 @@ def backtest(S, asset, start_year):
     t0 = S.at_or_after("%d-01-01" % start_year) or 0
     out = {}
     pts = {d: [] for d, _ in HORIZONS}
+    raw = {d: [] for d, _ in HORIZONS}
     seas_cache = {}
     for t in range(t0, len(S.t), step):
         yr = S.t[t][:4]
@@ -253,8 +283,9 @@ def backtest(S, asset, start_year):
             j = S.at_or_after(tgt)
             if j is None or tgt > S.t[-1]:
                 continue
-            e, s, _ = model(S, t, days, asset, seas_cache[yr])
+            e, s, cp = model(S, t, days, asset, seas_cache[yr])
             pts[days].append((S.t[j], S.lp[j] - S.lp[t], e, s, S.p[t]))
+            raw[days].append((t, j, S.lp[j] - S.lp[t], e, s, cp["mom"], cp["mr"]))
     for days, _ in HORIZONS:
         P = pts[days]
         if len(P) < 20:
@@ -274,7 +305,7 @@ def backtest(S, asset, start_year):
                           "cov": _r(cov, 1), "cal": _r(max(0.6, min(3.0, cal)), 2), "big": _r(bh, 1), "nbig": len(big),
                           "from": P[0][0]}
     p30 = [[d, _r(math.exp(a) * p0, 2), _r(math.exp(e) * p0, 2)] for d, a, e, s, p0 in pts[30]][-160:]
-    return out, p30
+    return out, p30, raw
 
 
 def rsi(p, n=14):
@@ -428,7 +459,7 @@ def build_asset(asset, rows, extra):
     S = Series(rows, ppy)
     t = len(S.p) - 1
     seas = seasonality(S, t)
-    bt, p30 = backtest(S, asset, C["bt"])
+    bt, p30, raw = backtest(S, asset, C["bt"])
     fc = []
     for days, lab in HORIZONS:
         e, s, comp = model(S, t, days, asset, seas)
@@ -463,8 +494,20 @@ def build_asset(asset, rows, extra):
             lastwk = (y, w)
     out = {"asset": asset, "ppy": ppy, "last": [S.t[t], _r(S.p[t], 2)], "first": S.t[0], "fc": fc, "bt": bt, "bt30": p30,
            "trend": trend_read(S, asset), "levels": levels(S, asset), "seas": seas_out, "hist_d": hist_d, "hist_w": hist_w}
+    # 2026-12-16: honest quality check for SPACEZ Chart 4.4.7 (calibration, fat-tail ranges, touch / target-first
+    # check, regimes) -- read only by the chart; nothing above changes because of it
+    try:
+        import brain_qc
+        out["qc"] = brain_qc.quality(S, asset, raw, 7)
+    except Exception as e:  # noqa: BLE001
+        out["qc_err"] = "%s:%s" % (type(e).__name__, str(e)[:80])
     out.update(extra(S) if extra else {})
+    if WANT_RAW is not None:
+        WANT_RAW[asset] = (S, raw)
     return out
+
+
+WANT_RAW = None   # build_px keeps the gold walk-forward points here for the macro test
 
 
 def halving_cycles(S):
@@ -510,14 +553,16 @@ def ols(y, X):
 
 
 def build_px(fred, monthly):
+    global WANT_RAW
     out, errs = {}, []
+    WANT_RAW = {}
     # ---- gold
     try:
-        g = yf_daily("GC=F", "2000-01-01")
+        g = yf_daily("GC=F", "2000-01-01", hl=True)
         gld = yf_daily("GLD", "2015-01-01")
         real = monthly(fred("DFII10"), "mean")
         dol = monthly(fred("DTWEXBGS"), "mean")
-        gm = monthly(g)
+        gm = monthly([(r[0], r[1]) for r in g])
 
         def gx(S):
             ks = sorted(k for k in gm if k in real and k in dol)
@@ -545,7 +590,7 @@ def build_px(fred, monthly):
         errs.append("gold:%s:%s" % (type(e).__name__, str(e)[:60]))
     # ---- bitcoin
     try:
-        b = yf_daily("BTC-USD", "2014-01-01")
+        b = yf_daily("BTC-USD", "2014-01-01", hl=True)
         qqq = yf_daily("QQQ", "2018-01-01")
 
         def bx(S):
@@ -572,7 +617,7 @@ def build_px(fred, monthly):
     for a in ("oil", "dxy", "spx", "ndx", "set", "usdthb"):
         try:
             C = CFG[a]
-            rows = yf_daily(C["sym"], C["start"], C.get("min", 0.0))
+            rows = yf_daily(C["sym"], C["start"], C.get("min", 0.0), hl=True)
             info = {"sym": C["sym"]}
             if C.get("scale_to"):
                 try:
@@ -583,7 +628,7 @@ def build_px(fred, monthly):
                     lv = None
                 if lv and lv > 0:
                     k = lv / rows[-1][1]
-                    rows = [(d0, v * k) for d0, v in rows]
+                    rows = [(r[0],) + tuple(x * k for x in r[1:]) for r in rows]
                     info.update({"scaled": C["scale_to"], "k": _r(k, 4)})
             if C.get("proxy"):
                 try:
@@ -599,6 +644,33 @@ def build_px(fred, monthly):
         out["thb"] = [th[-1][0], _r(th[-1][1], 3)]
     except Exception:  # noqa: BLE001
         pass
+    # ---- 2026-12-16 (chart 4.4.7): walk-forward test of the gold macro piece, and the forecast ledger
+    try:
+        import brain_qc
+        if isinstance(out.get("gold"), dict) and "gold" in WANT_RAW and "dxy" in WANT_RAW:
+            Sg, rawg = WANT_RAW["gold"]
+            Sd = WANT_RAW["dxy"][0]
+            mt = brain_qc.macro_test(Sg, fred, list(zip(Sd.t, Sd.p)), rawg)
+            out["gold"]["macro_bt"] = mt
+            if mt.get("live"):
+                out["gold"]["macro_live"] = mt["live"]
+    except Exception as e:  # noqa: BLE001
+        errs.append("macro_bt:%s:%s" % (type(e).__name__, str(e)[:60]))
+    try:
+        import brain_qc
+        import json
+        import os
+        prev = None
+        fp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "brain_ext.json")
+        try:
+            with open(fp, encoding="utf-8") as f:
+                prev = ((json.load(f) or {}).get("px") or {}).get("ledger")
+        except Exception:  # noqa: BLE001
+            prev = None
+        out["ledger"] = brain_qc.ledger_merge(prev, {a: out[a] for a in CFG if isinstance(out.get(a), dict)})
+    except Exception as e:  # noqa: BLE001
+        errs.append("ledger:%s:%s" % (type(e).__name__, str(e)[:60]))
+    WANT_RAW = None
     out["errors"] = errs
     if not any(isinstance(out.get(a), dict) for a in CFG):
         raise ValueError("no price data: %s" % errs)
