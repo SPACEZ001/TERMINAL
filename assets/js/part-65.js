@@ -746,6 +746,21 @@
       bodyEl.innerHTML = '<div class="ewv-content-err"><p>' + esc(T(UX.stkMissing)) + '</p></div>';
       return;
     }
+    /* 2026-12-24: the Elliott room's new shell (units, step-by-step topics) is drawn by part-103 */
+    if(room === 'ew' && window.__SPZ_EW3){
+      var ctx = { id:currentId, tree:TREE, has:has, ready:!!(reader && contentCache && contentCache[currentId]),
+        title:function(id){ return T(NODE_TITLE[id]); },
+        badge:function(id){ return reader ? examBadge(id) : ''; },
+        len:function(id){ var n = contentCache && contentCache[id]; return n ? T(n).replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').length : 0; },
+        examToggle:roomsHTML(reader),
+        body:function(){ return reader ? examNoteHTML(currentId) + detailBodyHTML() : lockedPreviewHTML(); } };
+      bodyEl.innerHTML = window.__SPZ_EW3.html(ctx) + '<p class="ewv-note">' + esc(T(UI.note)) + '</p>';
+      window.__SPZ_EW3.after(bodyEl, ctx);
+      wireContentGate();
+      var pm3 = bodyEl.querySelector('[data-ewv-practice]');
+      if(pm3) mountPractice(pm3);
+      return;
+    }
     var navHTML = ROOMS[room].tree.map(function(entry){
       var kids = (entry.children || []).filter(has);
       if(!has(entry.id) && !kids.length) return '';
@@ -1014,7 +1029,7 @@
     var q = function(k){ return sec.querySelector('[data-ewv="' + k + '"]'); };
     if(q('eb')) q('eb').textContent = T(inst.key === 'stk' ? UX.ebStk : UI.eb);
     if(q('h')) q('h').textContent = T(inst.key === 'stk' ? UX.hStk : UI.h);
-    if(q('lede')) q('lede').textContent = T(inst.key === 'stk' ? UX.ledeStk : UI.lede);
+    if(q('lede')) q('lede').textContent = T(inst.key === 'stk' ? UX.ledeStk : (window.__SPZ_EW3 && window.__SPZ_EW3.lede) || UI.lede);
     renderShellOne();
     keep(inst);
   }
@@ -1052,15 +1067,21 @@
         var navK2 = bodyEl.querySelector('.gl-nav'); if(navK2) navK2.scrollTop = navT; window.scrollTo(0, yK);
         return;
       }
+      var E3 = inst.key === 'ew' && window.__SPZ_EW3;
+      if(E3 && E3.click(ev, bodyEl, { paint:function(){ renderShellOne(); keep(inst); }, go:function(id){ if(!NODE_TITLE[id]) return; currentId = id; E3.open(); renderShellOne(); keep(inst); } })) return;
       var el = ev.target.closest('[data-node]');
       if(!el || !NODE_TITLE[el.getAttribute('data-node')]) return;
       var nid = el.getAttribute('data-node');
       if(!inRoom(nid, inst.key)){
         var other = INST.filter(function(x){ return x !== inst && inRoom(nid, x.key); })[0];
-        if(other){ other.currentId = nid; paintOne(other); location.hash = '#/' + other.sec.id; }
+        if(other){ other.currentId = nid; if(other.key === 'ew' && window.__SPZ_EW3) window.__SPZ_EW3.open(); paintOne(other); location.hash = '#/' + other.sec.id; }
         return;
       }
       currentId = nid;
+      if(E3){ var wasHome = E3.view() === 'home'; E3.open(); renderShellOne(); keep(inst);
+        var h3 = bodyEl.querySelector('.ew3-les'), y3 = h3 ? Math.max(0, window.pageYOffset + h3.getBoundingClientRect().top - 100) : 0;
+        if(h3 && window.pageYOffset > y3) window.scrollTo({ top: y3, behavior: wasHome ? 'auto' : 'smooth' });
+        return; }
       // Keep the reader where they are: the nav list keeps its own scroll position and the page does not
       // jump to the top; if the lesson header ended up above the screen, bring just the header into view.
       var nav0 = bodyEl.querySelector('.gl-nav'), navTop = nav0 ? nav0.scrollTop : 0, y0 = window.pageYOffset;

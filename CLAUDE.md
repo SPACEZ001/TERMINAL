@@ -1084,3 +1084,19 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   spacing). On phones that hide the name the word still shows; if there is no room it fades out where it stood (`lz37`). Then the market
   name and price come back one by one (`bback`). A tap on the island stops it. Debug: `SPZ_CHART.lz()`.
 
+
+## Added 2026-12-24 — Elliott Wave Classroom v3 + World outlook as buttons
+
+- **Menu 08 Elliott Wave Classroom** (`assets/js/part-103.js` + `css/part-103.css`, loaded after part-102; prefix `ew3-`;
+  `window.__SPZ_EW3` = html / after / click / lede / open / view / units / state). part-65 `renderShellOne` hands room 'ew' to it (falls back to
+  the old layout if part-103 is missing); the Stock Classroom ('stk') still uses part-65's own layout. Home = progress ring + "start / continue"
+  + 11 coloured units (`UNITS`, lesson ids; a lesson not listed lands in the last unit). Lesson = the same Worker content and drawings, cut at
+  its own H3 headings into numbered topics: "ทีละหัวข้อ" (default) or "ทั้งบท", previous / next topic, next lesson ticks the lesson off, 3 text
+  sizes. localStorage `spz.ewc.v1` {done, last, mode, fs}. Drawings with more than 13 labels scroll sideways on phones (`ew3-wide`).
+  Use `div`, not `<section>` / `<footer>`, inside pages: the site's global section padding and part-88's footer logic hit nested ones.
+- **Market Brain → World outlook** (Brain source `zc_world3.js`, built between `zb_thcons` and `f_pf`; sources archive
+  `brain-sources-2026-12-24.tgz`; CSS block "2026-12-24" at the end of part-83.css, prefix `bz-w3`): the long page is now 8 buttons, one section
+  at a time (`W3S`: sum, own, scen, mine, grp, map, chart, how). `vWorld3()` cuts up the original `vWorld()` HTML, so numbers and formulas are
+  unchanged; `XV.world(true)` (print / PDF) still returns the full original page. Summary has 4 answer cards; stocks are one line each
+  (`w3List`, tap = full card); scenarios one at a time or all four. Open section in sessionStorage `spz.brain.wsec`; buttons use `data-wsec`,
+  a link from another tab uses `data-go="world" data-wsecgo="own"`.
