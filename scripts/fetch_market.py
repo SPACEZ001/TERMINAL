@@ -927,8 +927,34 @@ def write_lite(payload):
     hl = home_line(payload.get("stocks", {}))
     if hl:
         lite["home_line"] = hl
+    log = xau_log(payload.get("xau_spot"))
+    if log:
+        lite["xau_log"] = log
     with open(LITE, "w", encoding="utf-8") as f:
         json.dump(lite, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+
+
+def xau_log(xau):
+    """2026-12-25: a short history of the spot reading, kept inside market_lite.json as [[unix seconds, price], ...].
+    SPACEZ Chart lines its live gold index up with it (the index can sit a few dollars away from spot).
+    Every reading of the last 7 days, then two a day, at most 500."""
+    try:
+        with open(LITE, encoding="utf-8") as f:
+            old = json.load(f).get("xau_log") or []
+    except Exception:
+        old = []
+    rows = {int(r[0]): float(r[1]) for r in old if isinstance(r, list) and len(r) == 2 and r[1]}
+    if xau and xau.get("t") and xau.get("mid"):
+        rows[int(xau["t"] // 1000)] = round(float(xau["mid"]), 3)
+    if not rows:
+        return []
+    last, out, per = max(rows), [], {}
+    for t in sorted(rows, reverse=True):
+        d = t // 86400
+        per[d] = per.get(d, 0) + 1
+        if t > last - 7 * 86400 or per[d] <= 2:
+            out.append([t, rows[t]])
+    return sorted(out[:500])
 
 
 def fetch_xau_spot():

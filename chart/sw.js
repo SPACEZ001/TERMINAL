@@ -17,12 +17,14 @@
    The app then shows "New version · tap to update" in the Dynamic Island,
    or updates by itself the next time it is in the background.
    ===================================================================== */
-const VERSION = '4.5.3';
+const VERSION = '4.6.0';
 const CACHE = 'spacez-chart-' + VERSION;
 // 'spacez-chart-' (not 'spz-…'): the SPACEZ TERMINAL site's own worker clears every 'spz-…' cache it does not own,
 // and this app now lives on the same site (/TERMINAL/chart/)
 const PREFIX = 'spacez-chart-';
 const LEGACY = 'spz-chart-';
+// gold price history (hist/*.bin, 26 MB in small pieces): kept across app updates, downloaded once per piece
+const HIST = 'spacez-chart-hist-1';
 
 const CORE = [
   './',
@@ -55,7 +57,7 @@ self.addEventListener('install', event => {
     ));
     // first install: take over at once. An update waits until the app says SKIP_WAITING.
     const keys = await caches.keys();
-    const hasOlder = keys.some(k => (k.startsWith(PREFIX) || k.startsWith(LEGACY)) && k !== CACHE);
+    const hasOlder = keys.some(k => (k.startsWith(PREFIX) || k.startsWith(LEGACY)) && k !== CACHE && k !== HIST);
     if (!hasOlder) await self.skipWaiting();
   })());
 });
@@ -63,7 +65,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    const old = keys.filter(k => (k.startsWith(PREFIX) || k.startsWith(LEGACY)) && k !== CACHE);
+    const old = keys.filter(k => (k.startsWith(PREFIX) || k.startsWith(LEGACY)) && k !== CACHE && k !== HIST);
     // keep the chart library from the old cache if the new one could not fetch it
     const cache = await caches.open(CACHE);
     for (const url of CDN) {
@@ -94,6 +96,10 @@ self.addEventListener('fetch', event => {
 
   if (url.origin === self.location.origin) {
     if (req.headers.has('range')) return;
+    if (/\/hist\/[a-z0-9]+\.bin$/.test(url.pathname)) {
+      event.respondWith(histFirst(req, url));
+      return;
+    }
     if (req.mode === 'navigate') {
       event.respondWith(staleWhileRevalidate(event, req, true));
       return;
@@ -139,6 +145,23 @@ async function staleWhileRevalidate(event, req, isPage) {
     );
   }
   return new Response('', { status: 504 });
+}
+
+async function histFirst(req, url) {
+  const cache = await caches.open(HIST);
+  const hit = await cache.match(req);
+  if (hit) return hit;
+  try {
+    const res = await fetch(req);
+    if (res && res.ok) {
+      const old = await cache.matchAll(req, { ignoreSearch: true });
+      if (old.length) await cache.delete(req, { ignoreSearch: true });
+      cache.put(url.href, res.clone()).catch(() => {});
+    }
+    return res;
+  } catch (e) {
+    return (await cache.match(req, { ignoreSearch: true })) || new Response('', { status: 504 });
+  }
 }
 
 async function networkFirst(req) {
