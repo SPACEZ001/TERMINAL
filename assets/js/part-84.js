@@ -357,9 +357,22 @@
       (nx ? '<button type="button" class="sks-btn pri" data-sk2-next="' + l.id + '">' + esc(T(U.next)) + ': ' + esc(T(nx.t)) + ico('arrowR') + '</button>' : '<button type="button" class="sks-btn pri" data-sk2-next="' + l.id + '">' + esc(T(B('Finish', 'จบคอร์ส'))) + ico('check') + '</button>') + '</div>' +
       (last && nDone() === ALL.length ? '<p class="sks-fin">' + ico('check') + esc(T(U.fin)) + '</p>' : '') + '</div></div>';
   }
+  /* one lesson without its own title and next / back buttons, for the Stock Classroom shell (part-104) */
+  function bodyHTML(id){
+    var l = lessonById(id); if(!l) return '';
+    ST.cur = id; ST.lv = l.lv.id; ST.open = true; save();
+    var links = (l.go ? '<button type="button" class="sks-btn" data-sk2-go="' + l.go + '">' + ico('eye') + esc(T(U.go)) + ' · ' + esc(T(GO[l.go] || B(l.go, l.go))) + '</button>' : '') + (l.tour ? '<button type="button" class="sks-btn" data-sk-tour="' + l.tour + '">' + ico('eye') + esc(T(U.show)) + '</button>' : '');
+    return '<div class="sk2-b ew3-keep" style="--lc:' + l.lv.c + '" data-sk-anim><div class="sk2-pv">' + (V[l.v] ? V[l.v]() : '') + '</div><div class="sk2-pt"><p class="sks-lead">' + esc(T(l.lead)) + '</p>' +
+      '<ul class="sks-pts">' + l.p.map(function(p){ return '<li><i>' + ico(p[0]) + '</i><span>' + esc(T(p[1])) + '</span></li>'; }).join('') + '</ul></div></div>' +
+      '<div class="sks-key" style="--lc:' + l.lv.c + '">' + ico('star') + '<div><b>' + esc(T(U.key)) + '</b><span>' + esc(T(l.key)) + '</span></div></div>' +
+      '<div style="--lc:' + l.lv.c + '">' + calcHTML(l.c) + quizHTML(l) + (links ? '<div class="sks-pb">' + links + '</div>' : '') + '</div>';
+  }
+  window.__SPZ_SK2 = { LV:LV, all:ALL, go:GO, road:ROAD, get:lessonById, body:bodyHTML, isDone:function(id){ return !!ST.done[id]; }, setDone:function(id, v){ if(v) ST.done[id] = true; else delete ST.done[id]; save(); },
+    reset:function(){ ST.done = {}; ST.ans = {}; save(); }, root:function(){ return root; }, tour:function(k){ if(window.__SPZ_TOUR) window.__SPZ_TOUR.start(k); } };
   var root = null;
   function paint(){
     if(!root) return;
+    if(window.__SPZ_SK3){ window.__SPZ_SK3.paintLevel(root); return; }   /* 2026-12-25: part-104 draws the lesson page around bodyHTML() */
     root.innerHTML = heroHTML() + levelsHTML() + roadHTML() + lessonsHTML() + panelHTML() + '<p class="sks-note">' + esc(T(U.note)) + '</p><h5 class="sks-lessons">' + ico('book') + esc(T(U.lessons)) + '</h5>';
   }
   function openLesson(id){ var l = lessonById(id); if(!l) return; ST.cur = id; ST.lv = l.lv.id; ST.open = true; save(); paint(); scrollPanel(); }

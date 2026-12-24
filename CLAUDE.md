@@ -1100,3 +1100,26 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   unchanged; `XV.world(true)` (print / PDF) still returns the full original page. Summary has 4 answer cards; stocks are one line each
   (`w3List`, tap = full card); scenarios one at a time or all four. Open section in sessionStorage `spz.brain.wsec`; buttons use `data-wsec`,
   a link from another tab uses `data-go="world" data-wsecgo="own"`.
+
+## Added 2026-12-25 — two classrooms to choose from, Stock Classroom v3, new legal pages
+
+- **Room chooser** (`window.__SPZ_ROOMS(cur)`, part-104): "อยากเรียนอะไร" = two cards at the top of the home view of both rooms —
+  Stock Classroom (`#/stockclass`, free for everyone) and Elliott Wave Classroom (`#/elliott`, needs access). Menu groups are renamed to match
+  (part-15: `room:'free' | 'need'`, chips เรียนฟรี / ต้องมีสิทธิ์); menus 01–07 carry the chapter names. The lock card and lock badge for
+  Elliott / auto wave count now say "ต้องมีสิทธิ์" instead of "admin only" (part-46 `lockNeed`, `toastRoom`, `toastRoomWhy`). Access rules are unchanged.
+- **Stock Classroom v3** (`assets/js/part-104.js` + `css/part-104.css`, after part-103; prefix `sk3-`; `window.__SPZ_SK3` = view / go(id) / home / room …):
+  87 lessons in one map — step 1 the 7-chapter course (`c-<route>`), step 2 the 26 step-by-step lessons (`l-<id>`, part-84), step 3 the 54 library
+  lessons (`sk-…`, Worker `/api/classroom/public`). Same reading shell as the Elliott room: one topic at a time or the whole lesson, 3 text
+  sizes, previous / next, progress. The blocks that used to sit under a chapter (open an account, style test, 4 kinds of stock, glossary, 13
+  signals, 4 markets, 10-step tour) are now topics of that chapter (`EXTRA`; the same DOM nodes are moved, parked in `.sk3-keep`).
+  Storage: `spz.stkc.v1`; ticks stay in `spz.course.v1` (part-89) and `spz.sks2` (part-84), so nobody loses progress.
+- **part-103 is a factory** now: `__SPZ_EW3.make(cfg)` builds a room, `.kit` = shared helpers; per-page state is on `root.__ew3`.
+  part-89 (`__SPZ_COURSE` steps / ch / quiz / calc / isDone / setDone / reset), part-84 (`bodyHTML`, `__SPZ_SK2`) and part-65 (`__SPZ_STKLIB`) expose
+  their content to part-104; part-89's old chooser, bands and pill switch themselves off when `__SPZ_SK3` exists.
+- **Light theme:** the step-by-step drawings (`#skStart .v …`) got their own light colours at the end of part-104.css (numbers were dark on dark).
+- **Print the whole site** (part-92): opens every topic first (`html.spa-all`), skips the room shell, topic headings print as "1. …".
+- **Legal pages:** `SPACEZ_PRIVACY.html` + `SPACEZ_SOURCES.html` rewritten on `assets/css/spz-legal.css` + `assets/js/spz-legal.js` (tabs between the
+  two, quick-summary tiles, contents list, TH / EN, follows the site theme). The data controller is shown as "โฟกัส · ผู้พัฒนา SPACEZ TERMINAL" +
+  Instagram @spczterminal (owner's request). **Before charging money put the full legal name and a contact address back** (PDPA notice).
+  All credit / licence lines are kept — do not shorten them.
+- Small old bugs fixed: glossary filter bar shows Thai for Thai visitors (part-14); the big drawings of "รู้จัก 4 ตลาด" had shrunk to 16 px (part-87.css).

@@ -747,6 +747,13 @@
       return;
     }
     /* 2026-12-24: the Elliott room's new shell (units, step-by-step topics) is drawn by part-103 */
+    /* 2026-12-25: the stock lesson library is step 3 of the Stock Classroom shell (part-104); it is drawn only while it is open */
+    if(room === 'stk' && window.__SPZ_SK3){
+      if(window.__SPZ_SK3.view() !== 'lib'){ bodyEl.innerHTML = ''; window.__SPZ_SK3.libChanged(); return; }
+      window.__SPZ_SK3.lib(bodyEl, { id:currentId, ready:!!(reader && contentCache && contentCache[currentId]), body:function(){ return reader ? detailBodyHTML() : lockedPreviewHTML(); } });
+      wireContentGate();
+      return;
+    }
     if(room === 'ew' && window.__SPZ_EW3){
       var ctx = { id:currentId, tree:TREE, has:has, ready:!!(reader && contentCache && contentCache[currentId]),
         title:function(id){ return T(NODE_TITLE[id]); },
@@ -1029,7 +1036,7 @@
     var q = function(k){ return sec.querySelector('[data-ewv="' + k + '"]'); };
     if(q('eb')) q('eb').textContent = T(inst.key === 'stk' ? UX.ebStk : UI.eb);
     if(q('h')) q('h').textContent = T(inst.key === 'stk' ? UX.hStk : UI.h);
-    if(q('lede')) q('lede').textContent = T(inst.key === 'stk' ? UX.ledeStk : (window.__SPZ_EW3 && window.__SPZ_EW3.lede) || UI.lede);
+    if(q('lede')) q('lede').textContent = T(inst.key === 'stk' ? (window.__SPZ_SK3 && window.__SPZ_SK3.lede) || UX.ledeStk : (window.__SPZ_EW3 && window.__SPZ_EW3.lede) || UI.lede);
     renderShellOne();
     keep(inst);
   }
@@ -1066,6 +1073,12 @@
         renderShellOne(); keep(inst);
         var navK2 = bodyEl.querySelector('.gl-nav'); if(navK2) navK2.scrollTop = navT; window.scrollTo(0, yK);
         return;
+      }
+      var S3 = inst.key === 'stk' && window.__SPZ_SK3, s3n;
+      if(S3){
+        if(S3.libClick(ev, bodyEl)) return;
+        s3n = ev.target.closest('[data-node]');
+        if(s3n && inRoom(s3n.getAttribute('data-node'), 'stk')){ S3.go(s3n.getAttribute('data-node')); return; }
       }
       var E3 = inst.key === 'ew' && window.__SPZ_EW3;
       if(E3 && E3.click(ev, bodyEl, { paint:function(){ renderShellOne(); keep(inst); }, go:function(id){ if(!NODE_TITLE[id]) return; currentId = id; E3.open(); renderShellOne(); keep(inst); } })) return;
@@ -1126,6 +1139,11 @@
 
   /* read-only hook for the ebook builder (part-78.js): the lesson tree and
      titles. The lesson bodies still come from the Worker with the admin key. */
+  /* for part-104 (Stock Classroom shell) */
+  function stkInst(){ return INST.filter(function(x){ return x.key === 'stk'; })[0]; }
+  window.__SPZ_STKLIB = { tree:STK_TREE, title:function(id){ return NODE_TITLE[id] ? T(NODE_TITLE[id]) : ''; }, has:function(id){ return !contentCache || !!contentCache[id]; },
+    len:function(id){ var n = contentCache && contentCache[id]; return n ? T(n).replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').length : 0; },
+    open:function(id){ var i = stkInst(); if(!i) return; i.currentId = id; paintOne(i); }, repaint:function(){ var i = stkInst(); if(i) paintOne(i); } };
   window.__SPZ_EWV_BOOK = { tree:TREE, stkTree:STK_TREE, title:function(id){ return NODE_TITLE[id] || null; } };
 
   if(document.readyState === 'loading'){

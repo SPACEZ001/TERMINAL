@@ -96,7 +96,7 @@
      live DOM → clean printable HTML (only what is visible)
      ------------------------------------------------------------------ */
   var SKIP_TAGS = /^(script|style|link|meta|noscript|template|button|input|select|textarea|option|iframe|object|embed|nav|form|dialog)$/;
-  var SKIP_SEL = '.spz-src,.spzc-bar,.spzc-fold,.spzc-done,.spzc-end,.spzq,.spzd-card,.cag-toast,.bz-tabs,.bz-ask,.bqBar,[data-noprint],.spz-lock-badge';
+  var SKIP_SEL = '.spz-src,.spzc-bar,.spzc-fold,.spzc-done,.spzc-end,.ew3-top,.ew3-side,.ew3-toc,.ew3-foot,.rm,.sk3-tour,.spzq,.spzd-card,.cag-toast,.bz-tabs,.bz-ask,.bqBar,[data-noprint],.spz-lock-badge';
   var KEEP = { h1:1, h2:1, h3:1, h4:1, h5:1, h6:1, p:1, ul:1, ol:1, li:1, table:1, thead:1, tbody:1, tfoot:1, tr:1, td:1, th:1, caption:1, blockquote:1, pre:1, code:1, b:1, strong:1, em:1, i:1, small:1, sup:1, sub:1, br:1, hr:1, dl:1, dt:1, dd:1, figure:1, figcaption:1, details:1, summary:1, mark:1, u:1, s:1 };
   var SVG_PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity', 'stroke-opacity', 'font-size', 'font-weight', 'font-family', 'text-anchor', 'dominant-baseline', 'stop-color', 'stop-opacity', 'display'];
   function hidden(el, cs){
@@ -141,6 +141,7 @@
           out += '<div>' + esc(bits.length > 1 ? bits.join(' · ') : tx) + '</div>'; budget.n += tx.length; return;
         }
       }
+      if(t === 'h3' && c.className === 'ew3-sh' && c.children.length === 2){ out += '<h3>' + esc(c.firstChild.textContent + '. ' + c.lastChild.textContent) + '</h3>'; return; }   /* 2026-12-25: classroom topic heading */
       var inner = clean(c, budget);
       if(!inner.replace(/<[^>]+>/g, '').trim() && inner.indexOf('<div class="spa-fig">') < 0 && inner.indexOf('<img') < 0) return;
       if(KEEP[t]){ var span = (t === 'td' || t === 'th') && c.colSpan > 1 ? ' colspan="' + c.colSpan + '"' : ''; out += '<' + t + span + (t === 'details' ? ' open' : '') + '>' + inner + '</' + t + '>'; return; }
@@ -285,10 +286,13 @@
     });
   }
   function grabRoute(r){
-    return show(r.id, 3).then(function(el){ return el ? settle(el, 2600).then(function(){ return el; }) : null; }).then(function(el){
+    /* 2026-12-25: a classroom lesson shows one topic at a time -> open all of them; menu 01 prints chapter 1, not the lesson map */
+    var H = document.documentElement, S3 = window.__SPZ_SK3; H.classList.add('spa-all');
+    return show(r.id, 3).then(function(el){ if(el && r.id === 'stockclass' && S3) S3.go('c-stockclass'); return el; }).then(function(el){ return el ? settle(el, 2600).then(function(){ return el; }) : null; }).then(function(el){
       if(!el) return null;
       try { window.scrollTo(0, 0); } catch(e){}
       var html = clean(el, { n:0 });
+      H.classList.remove('spa-all'); if(r.id === 'stockclass' && S3) S3.home();
       return { title:T(r.t) || r.id, sub:'#/' + r.id, html:html };
     });
   }

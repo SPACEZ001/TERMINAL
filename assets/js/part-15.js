@@ -1649,7 +1649,7 @@ var CL_UI = {
       pop.appendChild(memberItem());
       /* three groups, each in its own order, so a long menu stays readable */
       var GROUPS = [
-        { k:'learn',  t:{en:'Learn',th:'เรียนรู้'},
+        { k:'learn',  t:{en:'Stock Classroom',th:'ห้องเรียนหุ้น'}, room:'free',   /* 2026-12-25: the menu shows the two rooms the same way the classrooms do */
           /* Round S6b: reordered into a beginner-first learning path -- was
              guided/start/types/glossary/signals/basics (Start Investing
              buried last, after the glossary and chart-signal pages it
@@ -1664,7 +1664,7 @@ var CL_UI = {
              "Start Here" no longer read like the same page. */
           ids:['stockclass', 'basics', 'start', 'types', 'glossary', 'signals', 'guided'] },
         /* 2026-11-07 (user request): Elliott Wave pages get their own group so they are easy to find */
-        { k:'wave', t:{en:'Elliott Wave',th:'Elliott Wave · คลื่นราคา'}, ids:['elliott', 'autowave'] },
+        { k:'wave', t:{en:'Elliott Wave Classroom',th:'ห้องเรียน Elliott Wave'}, room:'need', ids:['elliott', 'autowave'] },
         /* Exam Arena (part-67.js): CEWA practice / ranked / blitz + leaderboard */
         { k:'arena', t:{en:'Test yourself',th:'ทดสอบตัวเอง'}, ids:['arena'] },   /* 2026-11-07: the exam room is a featured card at the bottom (featItems) and SPACEZ apps sit in the top bar (part-86) */
         { k:'market', t:{en:'Read the market',th:'อ่านตลาด'},
@@ -1700,13 +1700,14 @@ var CL_UI = {
       ];
       /* menu-only names + a level chip for the learning path (page titles themselves are unchanged) */
       var LEARN_MENU = {
-        stockclass:{ t:{en:'Stock Classroom: start from zero', th:'ห้องเรียนหุ้น: เริ่มจากศูนย์'}, d:{en:'The main course — 6 levels from "what is a stock" to the formulas behind the Market Brain. Start here.', th:'คอร์สหลัก 6 ระดับ ตั้งแต่ “หุ้นคืออะไร” จนถึงสูตรเบื้องหลังสมองตลาด เริ่มที่นี่'}, lv:{en:'Course',th:'คอร์สหลัก'}, c:'main' },
-        basics:{ t:{en:'Open an account & stock basics', th:'เปิดบัญชี & พื้นฐานหุ้น'}, d:{en:'How shares work, opening a brokerage account step by step, the five checks every stock must pass.', th:'หุ้นทำงานยังไง เปิดบัญชีหุ้นทีละขั้น และ 5 เรื่องที่หุ้นทุกตัวต้องผ่าน'}, lv:{en:'Basic',th:'พื้นฐาน'}, c:'b' },
-        start:{ t:{en:'Find your style (5 questions)', th:'หาแนวลงทุน (5 คำถาม)'}, d:{en:'Match your goal and risk tolerance to a stock style, with the order to build a first portfolio.', th:'จับคู่เป้าหมายและความเสี่ยงที่รับได้กับแนวหุ้น พร้อมลำดับการสร้างพอร์ตแรก'}, lv:{en:'Basic',th:'พื้นฐาน'}, c:'b' },
-        types:{ t:{en:'The 4 kinds of stock', th:'หุ้น 4 ประเภท'}, lv:{en:'Basic',th:'พื้นฐาน'}, c:'b' },
-        glossary:{ t:{en:'Key numbers explained (P/E, ROE…)', th:'ตัวเลขสำคัญ (P/E, ROE…)'}, lv:{en:'Intermediate',th:'กลาง'}, c:'m' },
-        signals:{ lv:{en:'Intermediate',th:'กลาง'}, c:'m' },
-        guided:{ t:{en:'Guided tour of the whole site', th:'โหมดพาเที่ยวทั้งเว็บ'}, lv:{en:'Any level',th:'ทุกระดับ'}, c:'m' },
+        /* 2026-12-25: menus 01-07 are the seven chapters of the Stock Classroom (part-104) — same names, same order */
+        stockclass:{ t:{en:'All stock lessons', th:'แผนที่บทเรียนหุ้น'}, d:{en:'Pick a lesson here: chapter 1 (money & markets), the 7-chapter course, 6 levels and the library.', th:'เลือกบทเรียนได้ที่นี่ ทั้งบทที่ 1 (เงินและตลาดการเงิน) คอร์ส 7 บท เรียนละเอียด 6 ระดับ และคลังบทเรียน'}, lv:{en:'Start here',th:'เริ่มที่นี่'}, c:'main' },
+        basics:{ t:{en:'Chapter 2 · How stocks pay you', th:'บทที่ 2 · หุ้นให้เงินเรายังไง'}, d:{en:'How the Thai market works, price gains, dividends, and opening an account step by step.', th:'ตลาดหุ้นไทยทำงานยังไง กำไรส่วนต่าง ปันผล และเปิดบัญชีหุ้นทีละขั้น'}, lv:{en:'Basic',th:'พื้นฐาน'}, c:'b' },
+        start:{ t:{en:'Chapter 3 · Plan before you buy', th:'บทที่ 3 · วางแผนก่อนซื้อ'}, d:{en:'Safety net, goal, time and risk, then a short test to find your style.', th:'เงินสำรอง เป้าหมาย เวลา ความเสี่ยง และแบบทดสอบหาแนวลงทุน'}, lv:{en:'Basic',th:'พื้นฐาน'}, c:'b' },
+        types:{ t:{en:'Chapter 4 · Choose and value a stock', th:'บทที่ 4 · เลือกหุ้นและตีราคา'}, d:{en:'What a good business looks like, a price check with 3 numbers, and the 4 kinds of stock.', th:'ดูธุรกิจดี เช็กราคาด้วยเลข 3 ตัว และหุ้น 4 ประเภท'}, lv:{en:'Basic',th:'พื้นฐาน'}, c:'b' },
+        glossary:{ t:{en:'Chapter 5 · Key numbers', th:'บทที่ 5 · ตัวเลขสำคัญ'}, d:{en:'P/E, ROE and eight more to know, plus every term with an example.', th:'P/E, ROE และอีก 8 ตัวที่ต้องรู้ พร้อมคำศัพท์ทุกตัวมีตัวอย่าง'}, lv:{en:'Intermediate',th:'กลาง'}, c:'m' },
+        signals:{ t:{en:'Chapter 6 · Read a chart', th:'บทที่ 6 · อ่านกราฟเบื้องต้น'}, d:{en:'Candles, trend, support and resistance, averages, and 13 signals.', th:'แท่งเทียน แนวโน้ม แนวรับแนวต้าน เส้นค่าเฉลี่ย และ 13 สัญญาณ'}, lv:{en:'Intermediate',th:'กลาง'}, c:'m' },
+        guided:{ t:{en:'Chapter 7 · Next steps', th:'บทที่ 7 · ขั้นต่อไป'}, d:{en:'Stocks, forex, options and crypto side by side, and the 10-step guided tour.', th:'หุ้น ฟอเร็กซ์ ออปชั่น คริปโตเทียบกัน และพาใช้เว็บทีละขั้น 10 ขั้น'}, lv:{en:'Any level',th:'ทุกระดับ'}, c:'m' },
         elliott:{ lv:{en:'Advanced',th:'ขั้นสูง'}, c:'a' }, autowave:{ lv:{en:'Advanced',th:'ขั้นสูง'}, c:'a' }
       };
       var used = { membership:1, journal:1, brain:1 }, n = 0, g, i, r;
@@ -1720,7 +1721,7 @@ var CL_UI = {
           }
         }
         if(!rows.length) continue;
-        pop.appendChild(el('div', 'np-sep', esc(tx(GROUPS[g].t))));
+        pop.appendChild(el('div', 'np-sep' + (GROUPS[g].room ? ' np-room' : ''), esc(tx(GROUPS[g].t)) + (GROUPS[g].room ? '<i class="np-rc ' + GROUPS[g].room + '">' + esc(GROUPS[g].room === 'free' ? (L() === 'th' ? 'เรียนฟรี' : 'Free') : (L() === 'th' ? 'ต้องมีสิทธิ์' : 'Needs access')) + '</i>' : '')));
         for(i = 0; i < rows.length; i++){
           n++;
           var lm = (GROUPS[g].k === 'learn' || GROUPS[g].k === 'wave') ? LEARN_MENU[rows[i].id] : null;

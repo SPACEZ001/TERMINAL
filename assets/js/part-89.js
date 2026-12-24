@@ -271,7 +271,7 @@
           tip('info', B('Where most beginners should start', 'มือใหม่ส่วนใหญ่ควรเริ่มตรงไหน'), B('An emergency fund first, then a broad fund or ETF, then a few large, profitable companies you understand. Forex, crypto and options come later, with small money — chapter 7 explains them in detail.', 'มีเงินสำรองฉุกเฉินก่อน แล้วเริ่มจากกองทุนหรือ ETF ที่กระจายกว้าง จากนั้นค่อยเลือกบริษัทใหญ่ที่มีกำไรและเราเข้าใจ ฟอเร็กซ์ คริปโต ออปชั่น ไว้ทีหลัง ด้วยเงินก้อนเล็ก บทที่ 7 อธิบายละเอียด')) +
           tip('warn', B('Check who you deal with', 'เช็กก่อนว่าคุยกับใคร'), B('In Thailand stock brokers and digital-asset exchanges are licensed by the SEC (sec.or.th has a search). Anyone promising a fixed high return "with no risk" is a red flag.', 'ในไทย โบรกเกอร์หุ้นและศูนย์ซื้อขายสินทรัพย์ดิจิทัลต้องได้รับอนุญาตจาก ก.ล.ต. (ค้นได้ที่ sec.or.th) ใครสัญญาผลตอบแทนสูงแน่นอน "ไม่มีความเสี่ยง" ให้ระวังไว้ก่อน')) +
           h3(B('1.3 The whole course at a glance', '1.3 ภาพรวมทั้งคอร์ส')) + svgPath() +
-          p(B('Below this chapter is the Stock Classroom itself — the step-by-step "first stock" guide and the 6-level lessons. Read this chapter, then follow the course bar to chapter 2.', 'ถัดจากบทนี้คือห้องเรียนหุ้นเดิม ทั้งคู่มือ "ซื้อหุ้นตัวแรก" ทีละขั้น และบทเรียน 6 ระดับ อ่านบทนี้จบแล้วไปบทที่ 2 ตามแถบคอร์สด้านบน'));
+          p(B('Seven short chapters, one step at a time. After chapter 7 there are 6 levels of practice lessons and a library to look things up in.', 'มี 7 บทสั้นๆ เรียนทีละขั้น จบบทที่ 7 แล้วมีบทเรียน 6 ระดับให้ฝึกต่อ และคลังบทเรียนไว้ค้นเฉพาะเรื่องที่อยากรู้'));
       },
       q:{ q:B('Prices rise 3% a year and your money earns 1% in a deposit. In real terms your money…', 'ของแพงขึ้นปีละ 3% แต่เงินฝากได้ 1% เงินของเรามีค่าจริง…'), c:[B('grows 1% a year', 'โตปีละ 1%'), B('shrinks about 2% a year', 'ลดลงราวปีละ 2%'), B('stays the same', 'เท่าเดิม')], a:1, e:B('Real return ≈ interest − inflation = 1% − 3% = −2%. The number in the account grows, what it can buy shrinks.', 'ผลตอบแทนจริง ≈ ดอกเบี้ย − เงินเฟ้อ = 1% − 3% = −2% ตัวเลขในบัญชีเพิ่ม แต่ซื้อของได้น้อยลง') }
     },
@@ -308,7 +308,7 @@
     start:{
       lv:B('Basic', 'พื้นฐาน'),
       h:B('Chapter 3 — Plan before you buy: safety net, goal, time and risk', 'บทที่ 3 — วางแผนก่อนซื้อ: เงินสำรอง เป้าหมาย เวลา และความเสี่ยง'),
-      lede:B('Most beginner losses come from the plan, not the stock: money needed next month, one big bet, panic in the first drop. Set these four things first, then answer the five questions below.', 'ขาดทุนของมือใหม่ส่วนใหญ่มาจากแผน ไม่ใช่ตัวหุ้น ใช้เงินที่ต้องใช้เดือนหน้า ทุ่มตัวเดียว หรือตกใจขายตอนลงครั้งแรก ตั้ง 4 เรื่องนี้ก่อน แล้วค่อยตอบ 5 คำถามด้านล่าง'),
+      lede:B('Most beginner losses come from the plan, not the stock: money needed next month, one big bet, panic in the first drop. Set these four things first, then take the short style test at the end.', 'ขาดทุนของมือใหม่ส่วนใหญ่มาจากแผน ไม่ใช่ตัวหุ้น ใช้เงินที่ต้องใช้เดือนหน้า ทุ่มตัวเดียว หรือตกใจขายตอนลงครั้งแรก ตั้ง 4 เรื่องนี้ก่อน แล้วค่อยทำแบบทดสอบสั้นๆ ท้ายบท'),
       body:function(){
         return steps([
           [B('Safety net first', 'มีเงินสำรองก่อน'), B('Keep 3–6 months of expenses in a deposit you can reach any day. Pay off expensive debt (credit cards) before investing — a 16–25% interest bill beats almost any return.', 'เก็บค่าใช้จ่าย 3–6 เดือนไว้ในเงินฝากที่ถอนได้ทุกวัน ปิดหนี้ดอกแพง (บัตรเครดิต) ก่อน ดอกเบี้ย 16–25% ชนะผลตอบแทนการลงทุนแทบทุกแบบ')],
@@ -320,14 +320,14 @@
           p(B('<b>DCA</b> (dollar-cost averaging) means investing the same amount on the same day every month, whatever the price. You buy more units when prices are low and fewer when high, and you never have to guess the "right moment". Most people invest from salary anyway, so DCA fits real life.', '<b>DCA</b> คือลงเงินเท่าๆ กันทุกเดือนในวันเดิม ไม่ว่าราคาจะเป็นเท่าไร ราคาต่ำได้หน่วยเยอะ ราคาสูงได้น้อย ไม่ต้องเดาจังหวะ คนส่วนใหญ่มีรายได้เป็นเงินเดือนอยู่แล้ว DCA จึงเข้ากับชีวิตจริง')) +
           calcHTML('dca') +
           tip('warn', B('Three beginner traps', 'กับดัก 3 ข้อของมือใหม่'), B('1) Buying because a friend or a group chat said so. 2) Putting everything in one stock. 3) Borrowing to invest. Each one turns a normal drop into a disaster.', '1) ซื้อเพราะเพื่อนหรือกลุ่มแชตบอก 2) ทุ่มทั้งหมดในหุ้นตัวเดียว 3) กู้เงินมาลงทุน แต่ละข้อทำให้การลงตามปกติกลายเป็นหายนะได้')) +
-          p(B('Now answer the five questions below — they match your goal and risk to a style of stock and give an order to build a first portfolio.', 'ตอนนี้ลองตอบ 5 คำถามด้านล่าง ระบบจะจับคู่เป้าหมายและความเสี่ยงกับแนวหุ้น พร้อมลำดับการสร้างพอร์ตแรก'));
+          p(B('Now take the short test in the next topic — it matches your goal and risk to a style of stock and gives an order to build a first portfolio.', 'ลองทำแบบทดสอบสั้นๆ ในหัวข้อต่อไป ระบบจะจับคู่เป้าหมายและความเสี่ยงกับแนวหุ้น พร้อมลำดับการสร้างพอร์ตแรก'));
       },
       q:{ q:B('You will need this money for a house down-payment in 12 months. The best home for it is…', 'อีก 12 เดือนต้องใช้เงินก้อนนี้ดาวน์บ้าน ควรเก็บไว้ที่…'), c:[B('a growth stock', 'หุ้นเติบโต'), B('crypto', 'คริปโต'), B('a deposit or short-term bond fund', 'เงินฝาก หรือกองทุนตราสารหนี้ระยะสั้น')], a:2, e:B('Stocks can be 20–30% lower exactly when you need the money. Short goals need stable places.', 'หุ้นอาจลง 20–30% ตรงช่วงที่ต้องใช้เงินพอดี เป้าหมายระยะสั้นต้องอยู่ที่ที่นิ่ง') }
     },
     types:{
       lv:B('Basic → intermediate', 'พื้นฐาน → กลาง'),
       h:B('Chapter 4 — What to buy, and how to tell cheap from expensive', 'บทที่ 4 — ควรซื้ออะไร และดูยังไงว่าถูกหรือแพง'),
-      lede:B('The four kinds of stock below are four reasons to own a company. First a simple filter for a good business, then a price check you can do with three numbers.', 'หุ้น 4 ประเภทด้านล่างคือ 4 เหตุผลที่จะเป็นเจ้าของบริษัท เริ่มจากตัวกรองง่ายๆ ว่าธุรกิจดีไหม แล้วเช็กราคาด้วยตัวเลขแค่ 3 ตัว'),
+      lede:B('There are four kinds of stock, which means four reasons to own a company. First a simple filter for a good business, then a price check you can do with three numbers.', 'หุ้นมี 4 ประเภท คือ 4 เหตุผลที่จะเป็นเจ้าของบริษัท เริ่มจากตัวกรองง่ายๆ ว่าธุรกิจดีไหม แล้วเช็กราคาด้วยตัวเลขแค่ 3 ตัว'),
       body:function(){
         return h3(B('4.1 A good business first', '4.1 ธุรกิจต้องดีก่อน')) +
           cards([
@@ -348,7 +348,7 @@
     glossary:{
       lv:B('Basic → intermediate', 'พื้นฐาน → กลาง'),
       h:B('Chapter 5 — Key numbers: read a company in one minute', 'บทที่ 5 — ตัวเลขสำคัญ: อ่านบริษัทให้เข้าใจใน 1 นาที'),
-      lede:B('Every stock page shows a wall of numbers. You only need about ten, in four groups: how big, how profitable, how expensive, how safe. The full glossary is right below this chapter.', 'ทุกหน้าหุ้นมีตัวเลขเต็มไปหมด แต่ที่ต้องดูจริงๆ มีราว 10 ตัว แบ่งเป็น 4 กลุ่ม: ใหญ่แค่ไหน ทำกำไรเก่งไหม แพงไหม ปลอดภัยไหม ส่วนคำศัพท์ครบทุกตัวอยู่ใต้บทนี้'),
+      lede:B('Every stock page shows a wall of numbers. You only need about ten, in four groups: how big, how profitable, how expensive, how safe. The full glossary is the last topic of this chapter.', 'ทุกหน้าหุ้นมีตัวเลขเต็มไปหมด แต่ที่ต้องดูจริงๆ มีราว 10 ตัว แบ่งเป็น 4 กลุ่ม: ใหญ่แค่ไหน ทำกำไรเก่งไหม แพงไหม ปลอดภัยไหม ส่วนคำศัพท์ครบทุกตัวอยู่ในหัวข้อท้ายของบทนี้'),
       body:function(){
         return h3(B('5.1 Four questions, four groups of numbers', '5.1 ถาม 4 ข้อ ดูตัวเลข 4 กลุ่ม')) +
           cards([
@@ -374,14 +374,14 @@
           p(B('Company A (made-up numbers): price 40, EPS 3.2, P/E 12.5, ROE 16%, D/E 0.6, dividend 1.6 (yield 4%, payout 50%), revenue up every year for 5 years. Reading: profitable (ROE 16%), not heavily indebted (D/E 0.6), paying half its profit as dividends (room to keep paying), at a P/E that looks normal — <b>worth a closer look</b>, not an automatic buy. Next: compare P/E with its own 5-year range and with two similar companies.', 'บริษัท ก. (ตัวเลขสมมุติ): ราคา 40 EPS 3.2 P/E 12.5 ROE 16% D/E 0.6 ปันผล 1.6 (อัตราปันผล 4% จ่าย 50% ของกำไร) รายได้โตทุกปีมา 5 ปี อ่านว่า: ทำกำไรเก่ง (ROE 16%) หนี้ไม่มาก (D/E 0.6) จ่ายปันผลครึ่งหนึ่งของกำไร (ยังจ่ายต่อได้) P/E ดูปกติ — <b>น่าดูต่อ</b> ไม่ได้แปลว่าต้องซื้อทันที ขั้นต่อไปคือเทียบ P/E กับช่วง 5 ปีของตัวเองและกับบริษัทคล้ายกัน 2 ตัว')) +
           calcHTML('value') +
           tip('warn', B('One number is never enough', 'ตัวเลขตัวเดียวไม่เคยพอ'), B('A low P/E can mean "cheap" or "profits are about to fall". A high yield can mean "generous" or "the price crashed". Always read the groups together, and always read the trend over several years.', 'P/E ต่ำอาจแปลว่า "ถูก" หรือ "กำไรกำลังจะลด" อัตราปันผลสูงอาจแปลว่า "ใจดี" หรือ "ราคาเพิ่งร่วงแรง" ต้องอ่านทั้ง 4 กลุ่มพร้อมกัน และดูแนวโน้มหลายปีเสมอ')) +
-          tip('info', B('Every term, with examples', 'คำศัพท์ครบทุกตัว พร้อมตัวอย่าง'), B('The glossary just below explains each number with a picture and a what-if example you can play with.', 'หน้าคำศัพท์ด้านล่างอธิบายตัวเลขแต่ละตัว มีภาพและตัวอย่างลองเปลี่ยนค่าเล่นได้'));
+          tip('info', B('Every term, with examples', 'คำศัพท์ครบทุกตัว พร้อมตัวอย่าง'), B('The next topic explains each number with a picture and a what-if example you can play with.', 'หัวข้อถัดไปอธิบายตัวเลขแต่ละตัว มีภาพและตัวอย่างลองเปลี่ยนค่าเล่นได้'));
       },
       q:{ q:B('A stock yields 9% but pays out 140% of its profit as dividends. Most likely…', 'หุ้นตัวหนึ่งอัตราปันผล 9% แต่จ่ายปันผลเท่ากับ 140% ของกำไร แปลว่าน่าจะ…'), c:[B('the dividend is safe', 'ปันผลปลอดภัยแน่นอน'), B('the dividend may be cut', 'ปันผลอาจถูกลดลง'), B('the stock is surely cheap', 'หุ้นถูกแน่นอน')], a:1, e:B('Paying more than it earns cannot last; the high yield is a warning, not a gift.', 'จ่ายเกินกว่าที่หาได้ อยู่ได้ไม่นาน อัตราปันผลสูงจึงเป็นสัญญาณเตือน ไม่ใช่ของขวัญ') }
     },
     signals:{
       lv:B('Intermediate', 'กลาง'),
       h:B('Chapter 6 — Reading a chart: candles, trend, support and moving averages', 'บทที่ 6 — อ่านกราฟเบื้องต้น: แท่งเทียน แนวโน้ม แนวรับแนวต้าน เส้นค่าเฉลี่ย'),
-      lede:B('Fundamentals tell you what to buy; a chart helps with when, and with spotting when the crowd disagrees with you. Learn the four basics here, then the 13 signals below.', 'ปัจจัยพื้นฐานบอกว่าซื้ออะไร กราฟช่วยดูจังหวะ และบอกว่าตลาดกำลังเห็นต่างจากเราไหม เรียน 4 เรื่องพื้นฐานตรงนี้ แล้วค่อยไปดู 13 สัญญาณด้านล่าง'),
+      lede:B('Fundamentals tell you what to buy; a chart helps with when, and with spotting when the crowd disagrees with you. Learn the four basics here, then the 13 signals at the end.', 'ปัจจัยพื้นฐานบอกว่าซื้ออะไร กราฟช่วยดูจังหวะ และบอกว่าตลาดกำลังเห็นต่างจากเราไหม เรียน 4 เรื่องพื้นฐานตรงนี้ แล้วค่อยไปดู 13 สัญญาณท้ายบท'),
       body:function(){
         return svgCandle() +
           cards([
@@ -398,7 +398,7 @@
     guided:{
       lv:B('Intermediate → advanced', 'กลาง → สูง'),
       h:B('Chapter 7 — Next level: other markets, managing a portfolio, using this site', 'บทที่ 7 — ขั้นต่อไป: ตลาดอื่น การดูแลพอร์ต และการใช้เว็บนี้'),
-      lede:B('You now know what a stock is, how it pays, how to plan, choose, value and time it. This chapter adds what experienced investors do, and the four-market lessons below go deep on stocks, forex, options and crypto.', 'ตอนนี้เรารู้แล้วว่าหุ้นคืออะไร ให้เงินยังไง วางแผน เลือก ตีราคา และดูจังหวะยังไง บทนี้เพิ่มสิ่งที่นักลงทุนมีประสบการณ์ทำ และบทเรียน 4 ตลาดด้านล่างลงลึกเรื่องหุ้น ฟอเร็กซ์ ออปชั่น คริปโต'),
+      lede:B('You now know what a stock is, how it pays, how to plan, choose, value and time it. This chapter adds what experienced investors do, and the four-market lessons that follow go deep on stocks, forex, options and crypto.', 'ตอนนี้เรารู้แล้วว่าหุ้นคืออะไร ให้เงินยังไง วางแผน เลือก ตีราคา และดูจังหวะยังไง บทนี้เพิ่มสิ่งที่นักลงทุนมีประสบการณ์ทำ และบทเรียน 4 ตลาดในหัวข้อถัดไปลงลึกเรื่องหุ้น ฟอเร็กซ์ ออปชั่น คริปโต'),
       body:function(){
         return steps([
           [B('Set your mix and rebalance', 'กำหนดสัดส่วนแล้วปรับสมดุล'), B('Decide a mix (for example 60% stocks / 30% bonds / 10% gold). Once a year, sell a little of what grew and buy what fell to get back to it. It forces "buy low, sell high".', 'ตั้งสัดส่วน (เช่น หุ้น 60% / ตราสารหนี้ 30% / ทอง 10%) ปีละครั้งขายส่วนที่โตเกินมาซื้อส่วนที่ลดลงให้กลับมาตามสัดส่วน บังคับให้ "ซื้อถูกขายแพง" โดยอัตโนมัติ')],
@@ -407,13 +407,13 @@
           [B('Size every idea', 'กำหนดขนาดทุกไอเดีย'), B('Use the position-size calculator in chapter 6. Leverage (forex, futures, margin) multiplies mistakes as fast as gains.', 'ใช้เครื่องคิดขนาดการซื้อในบทที่ 6 เลเวอเรจ (ฟอเร็กซ์ ฟิวเจอร์ส มาร์จิ้น) ขยายความผิดพลาดเร็วพอๆ กับขยายกำไร')]
         ]) +
           table([B('Topic', 'หัวข้อ'), B('Where on this site', 'อยู่หน้าไหนในเว็บนี้')], [
-            [B('All markets for beginners', 'รู้จัก 4 ตลาด'), B('Below on this page', 'ด้านล่างของหน้านี้')],
+            [B('All markets for beginners', 'รู้จัก 4 ตลาด'), B('The next topic of this chapter', 'หัวข้อถัดไปของบทนี้')],
             [B('Where the cycle is now', 'ตอนนี้วัฏจักรอยู่ตรงไหน'), B('Market Outlook · Market Now', 'ภาพรวมตลาด · ตอนนี้ควรทำอะไร')],
             [B('What could go wrong', 'ถ้าเกิดวิกฤตจะเป็นยังไง'), B('Market Shock Simulator', 'จำลองวิกฤตตลาด')],
             [B('One stock in depth', 'หุ้นรายตัวแบบละเอียด'), B('Stock Explorer · Directory', 'หุ้นรายตัว · สารบัญหุ้น')],
             [B('Test yourself', 'ทดสอบตัวเอง'), B('IC licence guide · SPACEZ ISLAND game', 'คู่มือสอบ IC · เกม SPACEZ ISLAND')]
           ]) +
-          tip('ok', B('You finished the course path', 'จบเส้นทางคอร์สแล้ว'), B('Come back to any chapter from the course bar. The guided tour below walks you through the whole site one page at a time.', 'กลับมาอ่านบทไหนก็ได้จากแถบคอร์ส โหมดพาเที่ยวด้านล่างพาดูทั้งเว็บทีละหน้า'));
+          tip('ok', B('You finished the course path', 'จบเส้นทางคอร์สแล้ว'), B('Come back to any chapter from the lesson list. The guided tour in this chapter walks you through the whole site one page at a time.', 'กลับมาอ่านบทไหนก็ได้จากรายการบทเรียน โหมดพาเที่ยวในบทนี้พาดูทั้งเว็บทีละหน้า'));
       },
       q:{ q:B('Your mix was 60% stocks; after a great year it is 70%. Rebalancing means…', 'ตั้งสัดส่วนหุ้นไว้ 60% ปีนี้หุ้นขึ้นจนเป็น 70% การปรับสมดุลคือ…'), c:[B('buy more stocks', 'ซื้อหุ้นเพิ่ม'), B('sell some stocks, buy bonds/others', 'ขายหุ้นบางส่วน ไปซื้อตราสารหนี้/อื่นๆ'), B('do nothing ever', 'ไม่ทำอะไรเลย')], a:1, e:B('Selling a little of what grew brings risk back to the level you chose.', 'ขายส่วนที่โตเกินเพื่อดึงความเสี่ยงกลับมาระดับที่เราตั้งใจ') }
     }
@@ -449,6 +449,7 @@
   }
   function paint(box){
     var id = box.getAttribute('data-ch');
+    if(window.__SPZ_SK3){ window.__SPZ_SK3.paintChapter(box); return; }   /* 2026-12-25: part-104 draws the chapter page */
     box.innerHTML = html(id);
     box.querySelectorAll('.spzc-svg').forEach(function(sv){ var w = document.createElement('div'); w.className = 'spzc-sw'; sv.parentNode.insertBefore(w, sv); w.appendChild(sv); });
     box.querySelectorAll('.spzc-calc').forEach(runCalc);
@@ -517,6 +518,7 @@
     return out;
   }
   function hubApply(wrap){
+    if(window.__SPZ_SK3) return;
     var cur = curPane();
     var P = hubPanes(wrap);
     Object.keys(P).forEach(function(k){ P[k].forEach(function(el){ el.classList.toggle('spzc-off', k !== cur); }); });
@@ -540,6 +542,7 @@
       '<a class="spzc-next" href="#/stockclass" data-gopane="' + go.p + '"><span>' + esc(T(go.t)) + '</span>' + ico('arrow') + '</a>';
   }
   function bandMount(wrap){
+    if(window.__SPZ_SK3) return;
     ['levels', 'topics'].forEach(function(k){
       var el = wrap.querySelector(':scope > .spzc-nb[data-pane-of="' + k + '"]');
       if(!el){ el = document.createElement('div'); el.className = 'spzc-nb'; el.setAttribute('data-pane-of', k); }
@@ -549,6 +552,7 @@
     });
   }
   function goPane(k){
+    if(window.__SPZ_SK3){ window.__SPZ_SK3.pane(k); return; }
     lsSet('spz.class.pane', k);
     var go = function(){
       var sec = document.getElementById('stockclass'), hub = sec && sec.querySelector('.spzc-hub');
@@ -561,6 +565,7 @@
     e.preventDefault(); e.stopPropagation(); pillClose(); goPane(a.getAttribute('data-gopane'));
   }, true);
   function hubMount(){
+    if(window.__SPZ_SK3) return true;
     var sec = document.getElementById('stockclass'); if(!sec) return false;
     var box = sec.querySelector('.spzc[data-ch="stockclass"]'); if(!box) return false;
     var wrap = box.parentNode;
@@ -624,7 +629,7 @@
     var ref = routeNow() === 'stockclass' ? hub : bar;
     var past = ref ? ref.getBoundingClientRect().bottom < 70 : false;
     var onPage = !!(sec && sec.classList.contains('route-on'));
-    var show = i >= 0 && onPage && past && !document.body.classList.contains('menu-open');
+    var show = !window.__SPZ_SK3 && i >= 0 && onPage && past && !document.body.classList.contains('menu-open');
     PILL.el.classList.toggle('show', show);
     if(!show){ pillClose(); return; }
     var chip = document.querySelector('#spzLiveBar .lb-status'), cr = chip && chip.getBoundingClientRect(), left = cr && cr.width ? Math.round(cr.right + 10) : 16;
@@ -737,7 +742,7 @@
   function glossTitle(){
     var g = document.getElementById('glossary'); if(!g) return false;
     var box = g.querySelector(':scope > .spzc[data-ch="glossary"]'); if(!box) return false;
-    var h = g.querySelector(':scope > .spzc-libh');
+    var h = g.querySelector('.spzc-libh');
     if(!h){ h = document.createElement('div'); h.className = 'spzc-libh'; g.insertBefore(h, box.nextSibling); }
     h.innerHTML = '<i>' + ico('doc') + '</i><div><b>' + esc(T(B('Every term, one at a time', 'คำศัพท์ครบทุกตัว · กดเลือกดูทีละคำ'))) + '</b><span>' + esc(T(B('Filter by group or level, then pick a term on the left — each one has a formula, a worked example and a what-if you can change.', 'กรองตามกลุ่มหรือระดับ แล้วเลือกคำทางซ้าย แต่ละคำมีสูตร ตัวอย่าง และตัวเลขลองเปลี่ยนเล่นได้'))) + '</span></div>';
     return true;
@@ -750,7 +755,7 @@
   new MutationObserver(function(){ tourPaint(); }).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });
   var ht = 0, hiv = setInterval(function(){ if(hubMount() || ++ht > 120) clearInterval(hiv); }, 400);
 
-  window.__SPZ_COURSE = { repaint:paintAll, goPane:goPane };
+  window.__SPZ_COURSE = { repaint:paintAll, goPane:goPane, steps:STEPS, ch:CH, quiz:quizHTML, calc:runCalc, isDone:function(id){ return !!done()[id]; }, setDone:function(id, v){ var d = done(); if(v) d[id] = true; else delete d[id]; lsSet('spz.course.v1', d); }, reset:function(){ lsSet('spz.course.v1', {}); } };
   pillMount();
   var tries = 0, iv = setInterval(function(){ if(mount() || ++tries > 120) clearInterval(iv); }, 300);
   new MutationObserver(function(){ paintAll(); }).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });

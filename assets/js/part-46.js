@@ -398,6 +398,7 @@
     adminTriggerTitle:{en:'Sign in',th:'เข้าสู่ระบบ'},
     lockMember:{en:'Member access',th:'เฉพาะสมาชิก'},
     lockAdmin:{en:'Admin access',th:'เฉพาะแอดมิน'},
+    lockNeed:{en:'Needs access',th:'ต้องมีสิทธิ์'},
     errBad:{en:'Incorrect password',th:'รหัสผ่านไม่ถูกต้อง'},
     errEmpty:{en:'Enter a password first',th:'กรุณากรอกรหัสผ่าน'},
     errLock:{en:'Too many attempts — try again in ',th:'พยายามผิดหลายครั้งเกินไป ลองใหม่ในอีก '},
@@ -574,6 +575,9 @@
     toastGo:{en:'Unlock & open',th:'ปลดล็อกแล้วเปิดหน้านี้'},
     toastClose:{en:'Not now',th:'ไว้ก่อน'},
     toastPage:{en:'This page',th:'หน้านี้'},
+    toastRoom:{en:'This room needs access',th:'ห้องนี้ต้องมีสิทธิ์เข้าเรียน'},
+    toastRoomWhy:{en:'Sign in with an account that has access (a member it was switched on for, reviewer, editor or admin). The Stock Classroom is free for everyone.',
+                  th:'เข้าสู่ระบบด้วยบัญชีที่ได้รับสิทธิ์ (สมาชิกที่เปิดสิทธิ์ให้ ผู้ประเมิน Editor หรือแอดมิน) ส่วนห้องเรียนหุ้นเรียนฟรีได้ทุกคน'},
     toastAdminWhy:{en:'Sign in with the admin key — you will land on this page right after.',
                    th:'เข้าสู่ระบบด้วยรหัสแอดมิน แล้วระบบจะพาไปหน้านี้ให้ทันที'},
     toastMemberWhy:{en:'Sign in (LINE, Telegram, Google or a site account) — you will land on this page right after.',
@@ -1683,7 +1687,7 @@
       var tier = locked ? neededTier(id) : '';
       elm.classList.toggle('spz-need-admin', tier === 'admin');
       elm.classList.toggle('spz-need-member', tier === 'member');
-      var label = locked ? Tt(tier === 'admin' ? TXT.lockAdmin : TXT.lockMember) : '';
+      var label = locked ? Tt(id === 'elliott' || id === 'autowave' ? TXT.lockNeed : tier === 'admin' ? TXT.lockAdmin : TXT.lockMember) : '';
       var badge = elm.querySelector('.spz-lock-badge');
       if(locked && !badge){
         badge = document.createElement('span');
@@ -1742,12 +1746,12 @@
     toastEl.__id = id || '';
     toastEl.classList.toggle('is-admin', adm);
     toastEl.classList.toggle('is-member', !adm);
-    toastEl.querySelector('[data-t]').textContent = Tt(adm ? TXT.toastAdmin : TXT.lockMember);
+    toastEl.querySelector('[data-t]').textContent = Tt(id === 'elliott' ? TXT.toastRoom : adm ? TXT.toastAdmin : TXT.lockMember);   /* 2026-12-25: the Elliott room is not admin-only */
     var ttl = id && id.indexOf('__') !== 0 ? routeTitle(id, elm) : '';
     var pg = toastEl.querySelector('[data-p]');
     pg.textContent = ttl ? Tt(TXT.toastPage) + ' · ' + ttl : '';
     pg.hidden = !ttl;
-    toastEl.querySelector('[data-w]').textContent = Tt(adm ? TXT.toastAdminWhy : TXT.toastMemberWhy);
+    toastEl.querySelector('[data-w]').textContent = Tt(id === 'elliott' ? TXT.toastRoomWhy : adm ? TXT.toastAdminWhy : TXT.toastMemberWhy);
     toastEl.querySelector('[data-b]').textContent = Tt(ttl ? TXT.toastGo : TXT.toastBtn);
     toastEl.querySelector('[data-x]').textContent = Tt(TXT.toastClose);
     toastEl.classList.remove('show'); void toastEl.offsetWidth;

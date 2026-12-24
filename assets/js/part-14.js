@@ -1169,6 +1169,9 @@
     new MutationObserver(repaintAll).observe(document.documentElement, {
       attributes: true, attributeFilter: ['lang']
     });
+    /* 2026-12-25: a visitor who chose Thai before got the filter bars in English — the language was restored just above, before
+       this observer existed */
+    if(L() === 'th') repaintAll();
   }
 
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
