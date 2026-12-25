@@ -1024,6 +1024,12 @@ def build_events(prev):
 
 # =================================================================== main
 def main():
+    # SPACEZ Chart: CFTC positioning (data/cot/*.json). A script of its own; it stages its files for this job's commit.
+    try:
+        import subprocess
+        subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetch_cot.py")], timeout=180, check=False)
+    except Exception as e:  # noqa: BLE001
+        print("cot skipped: %s" % e, file=sys.stderr)
     prev = {}
     try:
         with open(OUT, encoding="utf-8") as f:
