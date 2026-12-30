@@ -96,7 +96,7 @@
      live DOM → clean printable HTML (only what is visible)
      ------------------------------------------------------------------ */
   var SKIP_TAGS = /^(script|style|link|meta|noscript|template|button|input|select|textarea|option|iframe|object|embed|nav|form|dialog)$/;
-  var SKIP_SEL = '.spz-src,.spzc-bar,.spzc-fold,.spzc-done,.spzc-end,.ew3-top,.ew3-side,.ew3-toc,.ew3-foot,.rm,.sk3-tour,.spzq,.spzd-card,.cag-toast,.bz-tabs,.bz-ask,.bqBar,[data-noprint],.spz-lock-badge';
+  var SKIP_SEL = '.spz-src,.spzc-bar,.spzc-fold,.spzc-done,.spzc-end,.ew3-top,.ew3-nav,.ew3-hd,.ew3-side,.ew3-toc,.ew3-foot,.rm,.sk3-tour,.spzq,.spzd-card,.cag-toast,.bz-tabs,.bz-ask,.bqBar,[data-noprint],.spz-lock-badge';
   var KEEP = { h1:1, h2:1, h3:1, h4:1, h5:1, h6:1, p:1, ul:1, ol:1, li:1, table:1, thead:1, tbody:1, tfoot:1, tr:1, td:1, th:1, caption:1, blockquote:1, pre:1, code:1, b:1, strong:1, em:1, i:1, small:1, sup:1, sub:1, br:1, hr:1, dl:1, dt:1, dd:1, figure:1, figcaption:1, details:1, summary:1, mark:1, u:1, s:1 };
   var SVG_PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity', 'stroke-opacity', 'font-size', 'font-weight', 'font-family', 'text-anchor', 'dominant-baseline', 'stop-color', 'stop-opacity', 'display'];
   function hidden(el, cs){

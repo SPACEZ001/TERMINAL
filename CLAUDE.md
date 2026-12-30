@@ -1237,3 +1237,14 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   marks and rule voice, auto-placed Fibonacci. A small lock button "เป้าหมาย" leads to the packages. Admin table label of `wave` renamed accordingly.
 - **"ข้อมูลสำรอง" chip:** tap = what it is, the reason (`TDX`), try again, open live spot gold.
 - Debug `SPZ_CHART.hole({c:'red'})`, `.holeFix(q)`, `.ewTips()`, `.tdx()`.
+
+## Added 2026-12-31 — classrooms easier to walk through, pointed diagonals (owner's notes 05:58 Thai)
+
+- **The room chooser is gone** ("อยากเรียนอะไร · ห้องเรียนหุ้น / ห้องเรียน Elliott Wave" inside both rooms; owner: "we are already in the room"). The top menu offers both.
+- **Elliott Wave Classroom (part-103, `cfg.tabs`)**: a bar on top = level tabs (พื้นฐาน · ระดับกลาง · ขั้นสูง · อ้างอิง, thin line = progress) → the units of that level → one unit with its lessons. In a lesson a
+  level tab only shows that level's units (`peek`), a unit tab opens its first unread lesson. **Stock Classroom (part-104)**: its three steps are tabs too (`data-sk3-tab`, `tab`).
+- **Lesson page (both rooms):** topics hang under the open lesson in the left list (`[data-ew3-st]`), "previous topic / lesson" is a strip on top of the page (`[data-ew3-hd]`), "next" is the big button at the
+  bottom, "หัวข้อที่ 2 จาก 7" + bars in between (`[data-ew3-pos]`, `.ew3-pb`).
+- **`assets/js/part-105.js` + `css/part-105.css`** (after part-104): `window.__SPZ_DG.swap(body)`, called by part-103 `after()`. Re-shapes every contracting diagonal in the lessons into a rising blade with a sharp tip
+  (3 above 1, 5 above 3, wave 4 dips into wave 1; 3 < 1, 5 < 3, 4 < 2), fills the expanding ones, draws the two small "Motive waves" pictures new. The lesson texts / drawings in the Worker's KV are unchanged: a drawing is
+  recognised by the `d` of its first guide line (table `G`), so a new diagonal drawing in the lessons needs a line there. Exercises 05, 10, 14, 19 keep their drawings (their texts quote prices).

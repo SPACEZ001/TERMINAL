@@ -9,6 +9,9 @@
    Saved in this browser only: localStorage spz.ewc.v1 = { done:{id:1}, last:id, mode:'step'|'all', fs:0|1|2 }.
    2026-12-25: the shell is a factory now, make(cfg). The Elliott room is one instance; part-104 makes a second one for the
    Stock Classroom (window.__SPZ_EW3.make / .kit). What belongs to one page (open topic, lesson, sections) lives on its root.
+   2026-12-31 (owner's request): the room chooser is gone (the top menu already offers both rooms); the Elliott room has a bar on top:
+   level tabs (basics / intermediate / advanced / reference) -> the units of that level -> the lessons of one unit (cfg.tabs). In a lesson the
+   topics hang under the open lesson in the left list, "previous topic" sits on top of the page and "next topic" at the bottom.
    =========================================================================== */
 (function(){
   'use strict';
@@ -25,7 +28,7 @@
     units:{ en:'Course map', th:'แผนที่บทเรียน' }, unitsS:{ en:'11 units, from the basics to real charts', th:'11 หน่วย เรียงจากพื้นฐานไปจนถึงอ่านกราฟจริง' },
     unit:{ en:'Unit', th:'หน่วยที่' }, lessons:{ en:'{n} lessons', th:'{n} บท' }, min:{ en:'~{n} min', th:'ประมาณ {n} นาที' },
     open:{ en:'Open this unit', th:'เปิดหน่วยนี้' }, done:{ en:'Done', th:'เรียนครบแล้ว' },
-    l1:{ en:'Basics', th:'พื้นฐาน' }, l2:{ en:'Intermediate', th:'ระดับกลาง' }, l3:{ en:'Advanced', th:'ขั้นสูง' }, l4:{ en:'Reference', th:'เปิดดูเมื่อต้องใช้' },
+    l1:{ en:'Basics', th:'พื้นฐาน' }, l2:{ en:'Intermediate', th:'ระดับกลาง' }, l3:{ en:'Advanced', th:'ขั้นสูง' }, l4:{ en:'Reference', th:'เปิดดูเมื่อต้องใช้' }, l4n:{ en:'Reference', th:'อ้างอิง' },
     home:{ en:'All units', th:'ทุกหน่วย' }, inUnit:{ en:'lesson {a} of {b}', th:'บทที่ {a} จาก {b}' },
     topics:{ en:'Topics in this lesson', th:'หัวข้อในบทนี้' }, intro:{ en:'Start here', th:'เริ่มตรงนี้' },
     step:{ en:'One topic at a time', th:'ทีละหัวข้อ' }, all:{ en:'Whole lesson', th:'ทั้งบท' },
@@ -34,6 +37,8 @@
     finish:{ en:'Finish the course', th:'จบหลักสูตร' }, mark:{ en:'Mark as done', th:'ทำเครื่องหมายว่าเรียนแล้ว' }, marked:{ en:'Done', th:'เรียนแล้ว' },
     swipe:{ en:'Swipe the chart sideways to see all of it', th:'เลื่อนกราฟซ้าย–ขวาเพื่อดูให้ครบ' },
     fs:{ en:'Text size', th:'ขนาดตัวอักษร' }, pick:{ en:'Choose a lesson', th:'เลือกบทเรียน' }, other:{ en:'Other units', th:'หน่วยอื่น' },
+    now:{ en:'Topic {a} of {b}', th:'หัวข้อที่ {a} จาก {b}' }, whole:{ en:'{n} topics on one page', th:'{n} หัวข้อในหน้าเดียว' }, hm:{ en:'Classroom home', th:'หน้าแรกห้องเรียน' }, uRange:{ en:'Units {a}–{b}', th:'หน่วยที่ {a}–{b}' }, uOne:{ en:'Unit {a}', th:'หน่วยที่ {a}' },
+    lv:{ en:'Level', th:'ระดับ' }, first:{ en:'Begin with', th:'เริ่มที่' }, where:{ en:'Next up:', th:'บทต่อไปของคุณ:' }, inThis:{ en:'Lessons in this unit', th:'บทเรียนในหน่วยนี้' }, startU:{ en:'Start this unit', th:'เริ่มเรียนหน่วยนี้' }, contU:{ en:'Continue this unit', th:'เรียนหน่วยนี้ต่อ' }, againU:{ en:'Read it again', th:'ทบทวนหน่วยนี้' }, nextU:{ en:'Next unit', th:'หน่วยถัดไป' }, prevU:{ en:'Previous unit', th:'หน่วยก่อนหน้า' },
     reset:{ en:'Clear my progress', th:'ล้างความคืบหน้า' }, resetQ:{ en:'Press again to clear', th:'กดอีกครั้งเพื่อล้าง' }
   };
   /* learning order. lv: 1 basics, 2 intermediate, 3 advanced, 4 reference. art = tiny drawing on the card */
@@ -66,7 +71,7 @@
   var I = {
     play:'<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>', check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', r:'<path d="M9 5.5l6.5 6.5L9 18.5"/>', l:'<path d="M15 5.5L8.5 12l6.5 6.5"/>',
     map:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
-    list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>', clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', dn:'<path d="M6 9.5l6 6 6-6"/>'
+    list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>', clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', dn:'<path d="M6 9.5l6 6 6-6"/>', up:'<path d="M6 14.5l6-6 6 6"/>', home:'<path d="M4 11.5L12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/>'
   };
   function ic(k){ return '<svg class="ew3-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + '</svg>'; }
   function art(k){ return '<svg class="ew3-art" viewBox="0 0 104 60" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ART[k] + '</svg>'; }
@@ -102,8 +107,44 @@
   function doneN(ids){ return ids.filter(isDone).length; }
   function mins(ctx, ids){ var n = 0; ids.forEach(function(id){ n += ctx.len(id); }); return n ? Math.max(1, Math.round(n / 700)) : 0; }
 
+  /* 2026-12-31: level tabs + the units of that level. peek = a level looked at while a lesson stays open */
+  var LVC = { 1:'#22d3ee', 2:'#34d399', 3:'#e879f9', 4:'#94a3b8' }, peek = 0;
+  function navHTML(ctx, P, ui, les){
+    var lv = peek || P.U[ui].u.lv;
+    return '<div class="ew3-nav" data-ew3-nav>' +
+      '<div class="ew3-nr">' + (les ? '<button type="button" class="ew3-hb" data-ew3="home" title="' + esc(T(W.hm)) + '" aria-label="' + esc(T(W.hm)) + '">' + ic('home') + '</button>' : '') +
+      '<div class="ew3-lv" role="group" aria-label="' + esc(T(W.lv)) + '">' + [1, 2, 3, 4].map(function(l){
+        var us = P.U.filter(function(x){ return x.u.lv === l && x.ids.length; }), n = 0, d = 0; if(!us.length) return '';
+        us.forEach(function(x){ n += x.ids.length; d += doneN(x.ids); });
+        var a = us[0].i + 1, b = us[us.length - 1].i + 1;
+        return '<button type="button" data-ew3-lv="' + l + '" class="' + (l === lv ? 'on' : '') + (d === n ? ' full' : '') + '" aria-pressed="' + (l === lv) + '" style="--uc:' + LVC[l] + ';--p:' + (n ? d / n : 0) + '"><b>' + (d === n ? ic('check') : '') + esc(T(W['l' + l + 'n'] || W['l' + l])) + '</b><small>' + esc(a === b ? fill(W.uOne, { a:a }) : fill(W.uRange, { a:a, b:b })) + '</small></button>';
+      }).join('') + '</div>' + (les || '') + '</div>' +
+      '<div class="ew3-ut" role="group" aria-label="' + esc(T(W.units)) + '">' + P.U.filter(function(x){ return x.u.lv === lv && x.ids.length; }).map(function(x){
+        var d = doneN(x.ids), full = d === x.ids.length, on = x.i === ui;
+        return '<button type="button" data-ew3-ut="' + x.i + '" class="' + (on ? 'on' : '') + (full ? ' full' : '') + '"' + (on ? ' aria-current="true"' : '') + ' style="--uc:' + x.u.c + '"><i>' + (full ? ic('check') : x.i + 1) + '</i><span><small>' + esc(T(W.unit) + ' ' + (x.i + 1)) + (d && !full ? ' · ' + d + '/' + x.ids.length : '') + '</small><b>' + esc(T(x.u.t)) + '</b></span></button>';
+      }).join('') + '</div></div>';
+  }
+  function tabsHome(ctx){
+    var P = plan(ctx), n = P.flat.length, d = doneN(P.flat), p = n ? d / n : 0;
+    var nx = P.flat.filter(function(id){ return !isDone(id); })[0] || P.flat[0];
+    if(S.last && P.flat.indexOf(S.last) >= 0 && !isDone(S.last)) nx = S.last;
+    var fresh = !d && !S.last, nu = P.of(nx), x = P.U[openU >= 0 && P.U[openU] && P.U[openU].ids.length ? openU : nu.i], u = x.u, dn = doneN(x.ids), full = dn === x.ids.length, m = mins(ctx, x.ids);
+    var go = x.ids.indexOf(S.last) >= 0 && !isDone(S.last) ? S.last : x.ids.filter(function(id){ return !isDone(id); })[0] || x.ids[0], pu = P.U[x.i - 1], nu2 = P.U[x.i + 1];
+    peek = 0;
+    return '<div class="ew3 ew3-home ew3-tabbed">' + navHTML(ctx, P, x.i, '') +
+      '<div class="ew3-pn" style="--uc:' + u.c + '"><div class="ew3-ph">' + art(u.art) + '<div class="ew3-pt"><span>' + esc(T(W.unit) + ' ' + (x.i + 1) + ' · ' + T(W['l' + u.lv])) + '</span><h3>' + esc(T(u.t)) + '</h3><p>' + esc(T(u.d)) + '</p></div>' +
+        '<div class="ew3-pg"><button type="button" class="ew3-go" data-node="' + esc(go) + '">' + ic('play') + '<span>' + esc(T(full ? W.againU : dn || x.ids.indexOf(S.last) >= 0 ? W.contU : W.startU)) + '</span></button><small>' + esc(fill(W.lessons, { n:x.ids.length })) + (m ? ' · ' + esc(fill(W.min, { n:m })) : '') + '</small></div></div>' +
+        '<div class="ew3-pl"><h4>' + esc(T(W.inThis)) + '<em>' + dn + ' / ' + x.ids.length + '</em></h4><div class="ew3-ul">' + x.ids.map(function(id, j){ return lessonBtn(ctx, id, j, false); }).join('') + '</div></div>' +
+        '<div class="ew3-pf">' + (pu ? '<button type="button" class="ew3-fb" data-ew3-ut="' + pu.i + '">' + ic('l') + '<span><small>' + esc(T(W.prevU)) + '</small><b>' + esc(T(pu.u.t)) + '</b></span></button>' : '<span></span>') +
+          (nu2 && nu2.ids.length ? '<button type="button" class="ew3-fb nx" data-ew3-ut="' + nu2.i + '"><span><small>' + esc(T(W.nextU)) + '</small><b>' + esc(T(nu2.u.t)) + '</b></span>' + ic('r') + '</button>' : '<span></span>') + '</div></div>' +
+      '<div class="ew3-hero sm" style="--uc:' + nu.u.c + '"><div class="ew3-prog">' + ring(p) + '<b>' + Math.round(p * 100) + '%</b></div>' +
+        '<div class="ew3-hm"><span>' + esc(fill(W.prog, { a:d, b:n })) + '</span><b>' + esc(T(fresh ? W.first : W.where) + ' ' + T(W.unit) + ' ' + (nu.i + 1) + ' · ' + ttl(ctx, nx)) + '</b></div>' +
+        (nx !== go ? '<button type="button" class="ew3-back" data-node="' + esc(nx) + '">' + ic('play') + '<span>' + esc(T(fresh ? W.start : W.cont)) + '</span></button>' : '') +
+        (d ? '<button type="button" class="ew3-reset" data-ew3="reset">' + esc(T(resetArm ? W.resetQ : W.reset)) + '</button>' : '') + '</div></div>';
+  }
   function homeHTML(ctx){
     if(cfg.home) return cfg.home(ctx);
+    if(cfg.tabs) return tabsHome(ctx);
     var P = plan(ctx), n = P.flat.length, d = doneN(P.flat), p = n ? d / n : 0;
     var nx = P.flat.filter(function(id){ return !isDone(id); })[0] || P.flat[0];
     if(S.last && P.flat.indexOf(S.last) >= 0 && !isDone(S.last)) nx = S.last;
@@ -127,14 +168,16 @@
   }
   function lessonHTML(ctx){
     var id = ctx.id, P = plan(ctx), X = P.of(id), k = X.ids.indexOf(id), g = P.flat.indexOf(id), pv = P.flat[g - 1], nx = P.flat[g + 1], m = mins(ctx, [id]);
-    return '<div class="ew3 ew3-les fs' + S.fs + '" style="--uc:' + (ctx.color || X.u.c) + '">' +
+    var tools = '<div class="ew3-tools"><div class="ew3-seg" role="group" aria-label="' + esc(T(W.fs)) + '" title="' + esc(T(W.fs)) + '">' + [0, 1, 2].map(function(z){ return '<button type="button" class="a' + z + (S.fs === z ? ' on' : '') + '" data-ew3-fs="' + z + '" aria-pressed="' + (S.fs === z) + '">ก</button>'; }).join('').replace(/ก/g, L() === 'th' ? 'ก' : 'A') + '</div>' + ctx.examToggle + '</div>';
+    if(peek && P.of(id).u.lv === peek) peek = 0;
+    return '<div class="ew3 ew3-les fs' + S.fs + (cfg.tabs ? ' ew3-tabbed' : '') + '" style="--uc:' + (ctx.color || X.u.c) + '">' +
+      (cfg.tabs ? navHTML(ctx, P, X.i, tools) :
       '<div class="ew3-top"><button type="button" class="ew3-back" data-ew3="home">' + ic('map') + '<span>' + esc(T(W.home)) + '</span></button>' +
-        '<div class="ew3-crumb"><span>' + esc(unitName(X)) + '</span><div class="ew3-dots" aria-hidden="true">' + X.ids.map(function(q, j){ return '<i class="' + (j === k ? 'on' : isDone(q) ? 'dn' : '') + '"></i>'; }).join('') + '</div></div>' +
-        '<div class="ew3-tools"><div class="ew3-seg" role="group" aria-label="' + esc(T(W.fs)) + '" title="' + esc(T(W.fs)) + '">' + [0, 1, 2].map(function(z){ return '<button type="button" class="a' + z + (S.fs === z ? ' on' : '') + '" data-ew3-fs="' + z + '" aria-pressed="' + (S.fs === z) + '">ก</button>'; }).join('').replace(/ก/g, L() === 'th' ? 'ก' : 'A') + '</div>' + ctx.examToggle + '</div></div>' +
-      '<div class="ew3-grid"><div class="ew3-side" role="navigation"><details class="ew3-sd"' + (window.innerWidth > 900 ? ' open' : '') + '><summary>' + ic('list') + '<b>' + esc(T(W.pick)) + '</b><small>' + esc(fill(W.inUnit, { a:k + 1, b:X.ids.length })) + '</small></summary>' +
-        '<div class="ew3-sl">' + X.ids.map(function(q, j){ return lessonBtn(ctx, q, j, q === id); }).join('') + '</div>' +
-        '<h6>' + esc(T(W.other)) + '</h6><div class="ew3-so">' + (cfg.others ? cfg.others(P, X) : P.U).map(function(y){ if(y.i === X.i || !y.ids.length) return ''; var f = y.ids.filter(function(q){ return !isDone(q); })[0] || y.ids[0]; return '<button type="button" data-node="' + esc(f) + '" style="--uc:' + y.u.c + '"><i>' + (y.u.n || y.i + 1) + '</i><span>' + esc(T(y.u.t)) + '</span></button>'; }).join('') + '</div></details></div>' +
-      '<div class="gl-detail ew3-main"><div class="ew3-lh"><span>' + esc(fill(W.inUnit, { a:k + 1, b:X.ids.length })) + (m ? ' · ' + ic('clock') + esc(fill(W.min, { n:m })) : '') + '</span><h3>' + esc(ctx.full || ttl(ctx, id)) + '</h3>' + ctx.badge(id) + '</div>' + (ctx.lede ? '<p class="ew3-lede" data-ew3-lede>' + esc(ctx.lede) + '</p>' : '') +
+        '<div class="ew3-crumb"><span>' + esc(unitName(X)) + '</span><div class="ew3-dots" aria-hidden="true">' + X.ids.map(function(q, j){ return '<i class="' + (j === k ? 'on' : isDone(q) ? 'dn' : '') + '"></i>'; }).join('') + '</div></div>' + tools + '</div>') +
+      '<div class="ew3-grid"><div class="ew3-side" role="navigation"><details class="ew3-sd"' + (window.innerWidth > 900 ? ' open' : '') + '><summary>' + ic('list') + '<b>' + esc(T(cfg.tabs ? W.inThis : W.pick)) + '</b><small>' + esc(fill(W.inUnit, { a:k + 1, b:X.ids.length })) + '</small></summary>' +
+        '<div class="ew3-sl">' + X.ids.map(function(q, j){ return lessonBtn(ctx, q, j, q === id) + (q === id ? '<div class="ew3-st" data-ew3-st hidden></div>' : ''); }).join('') + '</div>' +
+        (cfg.tabs ? '' : '<h6>' + esc(T(W.other)) + '</h6><div class="ew3-so">' + (cfg.others ? cfg.others(P, X) : P.U).map(function(y){ if(y.i === X.i || !y.ids.length) return ''; var f = y.ids.filter(function(q){ return !isDone(q); })[0] || y.ids[0]; return '<button type="button" data-node="' + esc(f) + '" style="--uc:' + y.u.c + '"><i>' + (y.u.n || y.i + 1) + '</i><span>' + esc(T(y.u.t)) + '</span></button>'; }).join('') + '</div>') + '</details></div>' +
+      '<div class="gl-detail ew3-main"><div class="ew3-hd" data-ew3-hd hidden></div><div class="ew3-lh"><span>' + esc(fill(W.inUnit, { a:k + 1, b:X.ids.length })) + (m ? ' · ' + ic('clock') + esc(fill(W.min, { n:m })) : '') + '</span><h3>' + esc(ctx.full || ttl(ctx, id)) + '</h3>' + ctx.badge(id) + '</div>' + (ctx.lede ? '<p class="ew3-lede" data-ew3-lede>' + esc(ctx.lede) + '</p>' : '') +
         '<div class="ew3-toc" role="navigation" data-ew3-toc hidden></div>' +
         '<div class="gl-detail-body ew3-body">' + ctx.body() + '</div>' +
         '<div class="ew3-foot" data-ew3-foot data-prev="' + esc(pv || '') + '" data-next="' + esc(nx || '') + '"></div></div></div></div>';
@@ -145,11 +188,13 @@
   function after(root, ctx){
     var R = root.__ew3 || (root.__ew3 = { topic:0, id:'', secs:[], ctx:null }); R.ctx = ctx; R.secs = [];
     var pg = root.closest('section'); if(pg) pg.classList.toggle('ew3-inles', view === 'lesson');
+    var ua = root.querySelector('.ew3-ut .on'), ub = ua && ua.parentNode; if(ub && ub.scrollWidth > ub.clientWidth) ub.scrollLeft = ua.offsetLeft - ub.offsetLeft - 16;
     if(view !== 'lesson') return;
     if(R.id !== ctx.id){ R.topic = wantTopic; wantTopic = 0; R.id = ctx.id; }
     if(ctx.ready !== false){ S.last = ctx.id; save(); }
     var body = root.querySelector('.ew3-body'); if(!body) return;
     if(ctx.pre) ctx.pre(body);
+    if(window.__SPZ_DG) window.__SPZ_DG.swap(body);
     var kids = [].slice.call(body.childNodes), secs = [], cur = null, plain = !ctx.ready;
     if(!plain){
       kids.forEach(function(n){
@@ -175,8 +220,10 @@
     var toc = root.querySelector('[data-ew3-toc]');
     if(secs.length > 1){
       toc.hidden = false;
-      toc.innerHTML = '<div class="ew3-th"><b>' + esc(T(W.topics)) + '</b><div class="ew3-seg"><button type="button" data-ew3-mode="step">' + esc(T(W.step)) + '</button><button type="button" data-ew3-mode="all">' + esc(T(W.all)) + '</button></div></div>' +
-        '<div class="ew3-tl">' + secs.map(function(s, i){ return '<button type="button" data-ew3-t="' + i + '"><i>' + (i + 1) + '</i><span>' + esc(s.__t || T(W.intro)) + '</span></button>'; }).join('') + '</div>';
+      var items = secs.map(function(s, i){ return '<button type="button" data-ew3-t="' + i + '"><i>' + (i + 1) + '</i><span>' + esc(s.__t || T(W.intro)) + '</span></button>'; }).join('');
+      var st = root.querySelector('[data-ew3-st]'); if(st){ st.hidden = false; st.innerHTML = items; }
+      toc.innerHTML = '<div class="ew3-th"><b data-ew3-pos></b><div class="ew3-pb" aria-hidden="true">' + secs.map(function(){ return '<u></u>'; }).join('') + '</div><div class="ew3-seg"><button type="button" data-ew3-mode="step">' + esc(T(W.step)) + '</button><button type="button" data-ew3-mode="all">' + esc(T(W.all)) + '</button></div></div>' +
+        '<div class="ew3-tl">' + items + '</div>';
     }
     show(root);
   }
@@ -190,13 +237,16 @@
     secs.forEach(function(s, i){ s.hidden = step && i !== topic; });
     [].forEach.call(root.querySelectorAll('[data-ew3-t]'), function(b){ var i = +b.getAttribute('data-ew3-t'), on = step && i === topic; b.className = on ? 'on' : step && i < topic ? 'dn' : ''; if(on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
     [].forEach.call(root.querySelectorAll('[data-ew3-mode]'), function(b){ var on = b.getAttribute('data-ew3-mode') === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-    var ft = root.querySelector('[data-ew3-foot]'); if(!ft) return;
-    if(!CTX.ready){ ft.innerHTML = ''; ft.hidden = true; return; }
+    var ps = root.querySelector('[data-ew3-pos]'); if(ps) ps.textContent = step ? fill(W.now, { a:topic + 1, b:secs.length }) : fill(W.whole, { n:secs.length });
+    [].forEach.call(root.querySelectorAll('.ew3-pb u'), function(e, i){ e.className = !step || i < topic ? 'dn' : i === topic ? 'on' : ''; });
+    var ft = root.querySelector('[data-ew3-foot]'), hd = root.querySelector('[data-ew3-hd]'); if(!ft) return;
+    if(!CTX.ready){ ft.innerHTML = ''; ft.hidden = true; if(hd) hd.hidden = true; return; }
     var pv = ft.getAttribute('data-prev'), nx = ft.getAttribute('data-next'), last = !step || topic >= secs.length - 1, first = !step || topic === 0, d = isDone(CTX.id);
     var nt = !last && secs[topic + 1];
-    ft.innerHTML = (!first ? '<button type="button" class="ew3-fb" data-ew3="tprev">' + ic('l') + '<span><small>' + esc(T(W.prev)) + '</small><b>' + esc(secs[topic - 1].__t || T(W.intro)) + '</b></span></button>' : pv ? '<button type="button" class="ew3-fb" data-ew3="lprev">' + ic('l') + '<span><small>' + esc(T(W.prevL)) + '</small><b>' + esc(ttl(CTX, pv)) + '</b></span></button>' : '<span></span>') +
-      (last ? '<button type="button" class="ew3-fd' + (d ? ' on' : '') + '" data-ew3="mark" aria-pressed="' + !!d + '">' + ic('check') + esc(T(d ? W.marked : W.mark)) + '</button>' : '<span class="ew3-fn">' + (topic + 1) + ' / ' + secs.length + '</span>') +
-      '<button type="button" class="ew3-fb go" data-ew3="' + (last ? 'lnext' : 'tnext') + '"><span><small>' + esc(T(last ? (nx ? W.nextL : W.finish) : W.next)) + '</small><b>' + esc(last ? (nx ? ttl(CTX, nx) : T(W.home)) : nt.__t || '') + '</b></span>' + ic('r') + '</button>';
+    /* previous on top of the page, next at the bottom: the reading order */
+    if(hd){ hd.hidden = first && !pv; hd.innerHTML = hd.hidden ? '' : '<button type="button" class="ew3-up" data-ew3="' + (first ? 'lprev' : 'tprev') + '">' + ic('up') + '<small>' + esc(T(first ? W.prevL : W.prev)) + '</small><b>' + esc(first ? ttl(CTX, pv) : secs[topic - 1].__t || T(W.intro)) + '</b></button>'; }
+    ft.innerHTML = (last ? '<button type="button" class="ew3-fd' + (d ? ' on' : '') + '" data-ew3="mark" aria-pressed="' + !!d + '">' + ic('check') + esc(T(d ? W.marked : W.mark)) + '</button>' : '') +
+      '<button type="button" class="ew3-fb go" data-ew3="' + (last ? 'lnext' : 'tnext') + '"><span><small>' + esc(T(last ? (nx ? W.nextL : W.finish) : W.next)) + '</small><b>' + esc(last ? (nx ? ttl(CTX, nx) : T(W.hm)) : nt.__t || '') + '</b></span>' + ic(last ? 'r' : 'dn') + '</button>';
   }
   function topH(){ return 100; }   /* the top bar shrinks to ~85px once the page is scrolled */
   function toTop(el, always){ if(!el) return; var t = el.getBoundingClientRect().top; if(always ? Math.abs(t - topH()) > 4 : (t < topH() || t > window.innerHeight * 0.6)) window.scrollTo({ top:Math.max(0, window.pageYOffset + t - topH()), behavior:'smooth' }); }
@@ -205,6 +255,19 @@
   function click(ev, root, api){
     var q = function(s){ var e = ev.target.closest(s); return e && root.contains(e) ? e : null; }, b, R = root.__ew3 || { ctx:null, secs:[], topic:0 }, CTX = R.ctx;
     if((b = q('[data-ew3-u]'))){ var i = +b.getAttribute('data-ew3-u'); openU = openU === i ? -1 : i; api.paint(); var bx = root.querySelector('[data-ew3-u="' + i + '"]'); if(bx) { try { bx.focus({ preventScroll:true }); } catch(e){} if(openU === i) toTop(bx.parentNode, false); } return true; }
+    if((b = q('[data-ew3-lv]'))){
+      var lv = +b.getAttribute('data-ew3-lv'), Pl = plan(CTX), us = Pl.U.filter(function(x){ return x.u.lv === lv && x.ids.length; });
+      if(view === 'home'){ openU = (us.filter(function(x){ return doneN(x.ids) < x.ids.length; })[0] || us[0]).i; api.paint(); }
+      else { var cu0 = Pl.of(CTX.id); peek = lv === cu0.u.lv ? 0 : lv; var nv = root.querySelector('[data-ew3-nav]'), tl = nv.querySelector('.ew3-tools'), tm = document.createElement('div'); tm.innerHTML = navHTML(CTX, Pl, cu0.i, '<div class="ew3-tools"></div>'); tm.querySelector('.ew3-tools').replaceWith(tl); nv.replaceWith(tm.firstChild); }
+      var fb = root.querySelector('[data-ew3-lv="' + lv + '"]'); if(fb) try { fb.focus({ preventScroll:true }); } catch(e){}
+      return true;
+    }
+    if((b = q('[data-ew3-ut]'))){
+      var ui = +b.getAttribute('data-ew3-ut'), Pu = plan(CTX), xu = Pu.U[ui], low = !!b.closest('.ew3-pf');
+      if(view === 'home'){ openU = ui; api.paint(); if(low) toTop(root, true); }
+      else { peek = 0; api.go(xu.ids.filter(function(id){ return !isDone(id); })[0] || xu.ids[0]); toTop(root, true); }
+      return true;
+    }
     if((b = q('[data-ew3-t]'))){ R.topic = +b.getAttribute('data-ew3-t'); if(S.mode === 'step'){ show(root); tocIn(root); if(root.querySelector('.ew3-main').getBoundingClientRect().top < 40) toTop(root.querySelector('.ew3-main'), true); } else toTop(R.secs[R.topic], true); return true; }
     if((b = q('[data-ew3-mode]'))){ S.mode = b.getAttribute('data-ew3-mode'); save(); if(S.mode === 'all') R.topic = 0; show(root); return true; }
     if((b = q('[data-ew3-fs]'))){ S.fs = +b.getAttribute('data-ew3-fs'); save(); var w = root.querySelector('.ew3-les'); if(w){ w.className = w.className.replace(/ fs\d/, ' fs' + S.fs); [].forEach.call(w.querySelectorAll('[data-ew3-fs]'), function(x){ var on = +x.getAttribute('data-ew3-fs') === S.fs; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); } return true; }
@@ -222,7 +285,7 @@
   return { html:html, after:after, click:click, lede:W.lede, open:function(){ view = 'lesson'; }, view:function(v){ if(v) view = v; return view; }, units:UNITS, state:S,
     want:function(t){ wantTopic = t; }, plan:plan, doneN:doneN, isDone:isDone, mins:mins, lessonBtn:lessonBtn, ttl:ttl, openUnit:function(i){ if(i !== undefined) openU = i; return openU; }, resetArmed:function(){ return resetArm; }, show:show, words:W };
   }
-  var EW = make({ key:'spz.ewc.v1', units:EW_UNITS, long:EW_LONG, top:function(){ return window.__SPZ_ROOMS ? window.__SPZ_ROOMS('ew') : ''; } });
+  var EW = make({ key:'spz.ewc.v1', units:EW_UNITS, long:EW_LONG, tabs:true });
   EW.make = make;
   EW.kit = { T:T, esc:esc, fill:fill, ic:ic, art:art, ART:ART, I:I, ring:ring };
   window.__SPZ_EW3 = EW;

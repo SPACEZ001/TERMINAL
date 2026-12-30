@@ -802,8 +802,9 @@
   var SHAPE = {
     none:[[0,0],[1,1]],
     impulse:[[0,0],[.2,.38],[.32,.22],[.66,.78],[.78,.62],[1,1]],
-    lead:[[0,0],[.22,.55],[.34,.3],[.6,.85],[.72,.62],[1,1]],
-    end:[[0,0],[.22,.55],[.34,.3],[.6,.85],[.72,.62],[1,1]],
+    /* 2026-12-31: a real wedge (4 dips into 1, lines meet), same as part-105 */
+    lead:[[0,0],[.30,.67],[.45,.25],[.68,.85],[.83,.645],[1,1]],
+    end:[[0,0],[.30,.67],[.45,.25],[.68,.82],[.83,.645],[1,1]],
     zigzag:[[0,0],[.42,.64],[.62,.38],[1,1]],
     flat:[[0,0],[.3,.6],[.62,.04],[1,1]],
     triangle:[[0,0],[.2,1.2],[.4,.28],[.6,1.02],[.78,.5],[1,1]],
@@ -838,7 +839,7 @@
       why:[{en:'Every triangle leg is a three.',th:'ทุกขาของ Triangle เป็น 3 คลื่น'},{en:'Every triangle leg is a three.',th:'ทุกขาของ Triangle เป็น 3 คลื่น'},{en:'Every triangle leg is a three.',th:'ทุกขาของ Triangle เป็น 3 คลื่น'},{en:'Every triangle leg is a three.',th:'ทุกขาของ Triangle เป็น 3 คลื่น'},
            {en:'Wave E is a three — it may itself be a small triangle.',th:'Wave E เป็น 3 คลื่น — อาจเป็น Triangle ย่อยได้'}] },
     enddiag:{ t:{en:'Ending diagonal (1-2-3-4-5)',th:'Ending Diagonal (1-2-3-4-5)'}, legs:['1','2','3','4','5'],
-      pts:[[0,.05],[.26,.6],[.38,.38],[.64,.86],[.76,.66],[1,.98]],
+      pts:[[0,.05],[.28,.65],[.43,.27],[.68,.82],[.82,.62],[1,.97]],
       ok:[['zigzag','dzz'], ['zigzag','dzz'], ['zigzag','dzz'], ['zigzag','dzz'], ['zigzag','dzz']],
       why:[{en:'Every leg of an ending diagonal is a three (usually a zigzag).',th:'ทุกขาของ Ending Diagonal เป็น 3 คลื่น (ส่วนใหญ่เป็น Zigzag)'},{en:'Every leg of an ending diagonal is a three (usually a zigzag).',th:'ทุกขาของ Ending Diagonal เป็น 3 คลื่น (ส่วนใหญ่เป็น Zigzag)'},{en:'Every leg of an ending diagonal is a three (usually a zigzag).',th:'ทุกขาของ Ending Diagonal เป็น 3 คลื่น (ส่วนใหญ่เป็น Zigzag)'},{en:'Every leg of an ending diagonal is a three (usually a zigzag).',th:'ทุกขาของ Ending Diagonal เป็น 3 คลื่น (ส่วนใหญ่เป็น Zigzag)'},{en:'Every leg of an ending diagonal is a three (usually a zigzag).',th:'ทุกขาของ Ending Diagonal เป็น 3 คลื่น (ส่วนใหญ่เป็น Zigzag)'}] },
     dzz:{ t:{en:'Double zigzag (W-X-Y)',th:'Double Zigzag (W-X-Y)'}, legs:['W','X','Y'],

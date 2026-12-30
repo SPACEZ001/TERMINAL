@@ -1,7 +1,8 @@
 /* ===========================================================================
-   SPACEZ STOCK CLASSROOM v3 + ROOM CHOOSER (2026-12-25, owner's request: "two rooms to choose from — stocks (menus 01-07, free) or
+   SPACEZ STOCK CLASSROOM v3 (2026-12-25, owner's request: "two rooms to choose from — stocks (menus 01-07, free) or
    Elliott Wave (needs access) — and make the stock lessons easier to read").
-   * Room chooser: window.__SPZ_ROOMS('stk'|'ew') = two cards on top of both classrooms' home pages.
+   * 2026-12-31: the room chooser that sat on top of both rooms is gone (owner: "we are already in the room"); the top menu offers both.
+     The stock home shows one of its three steps at a time, behind tabs, like the level tabs of the Elliott room.
    * Stock Classroom: one shell for its three tracks, the same one the Elliott room uses (part-103 make()):
        step 1  beginner course, 7 chapters  ids c-<route>   content: part-89 CH; each chapter still lives on its own menu page
        step 2  step-by-step, 6 levels       ids l-<lesson>  content: part-84
@@ -19,29 +20,8 @@
   function B(en, th){ return { en:en, th:th }; }
   function LIB(){ return window.__SPZ_STKLIB; }
 
-  /* ---------------------------------------------------------------- room chooser */
-  var RI = {
-    stk:'<path d="M4 18.5h16"/><path d="M7 18.5v-6M12 18.5V8M17 18.5V4.5"/>',
-    ew:'<path d="M2.5 18l4-7 3 4 4.5-10 3 6 4.5-6.5"/>',
-    lock:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.4"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/>',
-    tour:'<circle cx="12" cy="12" r="8.6"/><path d="M15.4 8.6l-2 4.8-4.8 2 2-4.8z"/>'
-  };
+  var RI = { tour:'<circle cx="12" cy="12" r="8.6"/><path d="M15.4 8.6l-2 4.8-4.8 2 2-4.8z"/>' };
   function ri(k){ return '<svg class="ew3-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + RI[k] + '</svg>'; }
-  var R = {
-    h:B('What do you want to learn?', 'อยากเรียนอะไร'),
-    stkT:B('Stock Classroom', 'ห้องเรียนหุ้น'), stkD:B('From zero: money, stocks, choosing, valuing, reading a chart', 'เริ่มจากศูนย์ เงิน หุ้น วิธีเลือก วิธีตีราคา และอ่านกราฟ'),
-    ewT:B('Elliott Wave Classroom', 'ห้องเรียน Elliott Wave'), ewD:B('Count price waves, from the basics to real charts', 'นับคลื่นราคา ตั้งแต่พื้นฐานจนถึงอ่านกราฟจริง'),
-    free:B('Free', 'เรียนฟรี'), need:B('Needs access', 'ต้องมีสิทธิ์'), ok:B('You have access', 'คุณมีสิทธิ์เรียน'), here:B('You are here', 'อยู่ห้องนี้')
-  };
-  function canEw(){ try { return !!(window.__SPZ_CAN && window.__SPZ_CAN('elliott')); } catch(e){ return false; } }
-  function rooms(cur){
-    var ok = canEw();
-    function card(k, c, t, d, chip){ return '<a class="rm-c' + (k === cur ? ' on' : '') + '" href="#/' + (k === 'stk' ? 'stockclass' : 'elliott') + '" data-rm="' + k + '" style="--uc:' + c + '"' + (k === cur ? ' aria-current="page"' : '') + '><i>' + ri(k) + '</i><span><b>' + esc(T(t)) + '</b><small>' + esc(T(d)) + '</small></span>' + chip + '</a>'; }
-    return '<div class="rm" role="navigation" aria-label="' + esc(T(R.h)) + '"><h3>' + esc(T(R.h)) + '</h3><div>' +
-      card('stk', '#34d399', R.stkT, R.stkD, '<em class="free">' + ic('check') + esc(T(R.free)) + '</em>') +
-      card('ew', '#22d3ee', R.ewT, R.ewD, ok ? '<em class="free">' + ic('check') + esc(T(R.ok)) + '</em>' : '<em class="need">' + ri('lock') + esc(T(R.need)) + '</em>') + '</div></div>';
-  }
-  window.__SPZ_ROOMS = rooms;
 
   /* ---------------------------------------------------------------- units */
   var A = K.ART;
@@ -135,7 +115,7 @@
   var ROOM = E.make({
     key:'spz.stkc.v1', units:UNITS, isDone:isDone, setDone:setDone, unitName:unitName,
     others:function(P, x){ return P.U.filter(function(y){ return x.u.part === 3 ? y.u.part === 3 || y.u.part === 1 : y.u.part !== 3; }); },
-    openHome:function(x){ ROOM.openUnit(x && x.u.part > 1 ? x.i : -1); openHome(x); },
+    openHome:function(x){ ROOM.openUnit(x && x.u.part > 1 ? x.i : -1); if(x) tab = x.u.part; openHome(x); },
     reset:function(){ CO.reset(); SK.reset(); },
     words:{ home:B('All lessons', 'ทุกบทเรียน'), other:B('Keep going in this room', 'เรียนต่อในห้องนี้') }
   });
@@ -180,6 +160,7 @@
   }
 
   /* ---------------------------------------------------------------- home map */
+  var tab = 0;   /* which of the three steps is shown; 0 = the step of the next lesson */
   function plan(){ return ROOM.plan(base('')); }
   function homeHTML(){
     var P = plan(), n = P.flat.length, d = ROOM.doneN(P.flat), p = n ? d / n : 0, S = ROOM.state;
@@ -198,17 +179,19 @@
         (on ? '<div class="ew3-ul">' + x.ids.map(function(id, j){ return ROOM.lessonBtn(base(''), id, j, false); }).join('') + '</div>' +
           (road && road.length ? '<div class="sk3-road"><span>' + esc(T(X.site)) + '</span>' + road.map(function(r){ return '<a href="#/' + r + '">' + esc(T(SK.go[r])) + '</a>'; }).join('') + '</div>' : '') : '') + '</div>';
     }
-    return '<div class="ew3 ew3-home sk3-home">' + rooms('stk') +
+    var tb = tab || nu.u.part, SC = { 1:'#34d399', 2:'#60a5fa', 3:'#fbbf24' };
+    function tabs(){ return '<div class="ew3-nav"><div class="ew3-nr"><div class="ew3-lv n3" role="group">' + [[1, X.p1], [2, X.p2], [3, X.p3]].map(function(a){ var q = ids(a[0]), dn = ROOM.doneN(q); return '<button type="button" data-sk3-tab="' + a[0] + '" class="' + (a[0] === tb ? 'on' : '') + '" aria-pressed="' + (a[0] === tb) + '" style="--uc:' + SC[a[0]] + ';--p:' + (dn / q.length) + '"><b>' + esc(T(a[1])) + '</b><small>' + esc(fill(X.step, { n:a[0] })) + ' · ' + (dn ? dn + '/' + q.length : esc(fill(W.lessons, { n:q.length }))) + '</small></button>'; }).join('') + '</div></div></div>'; }
+    return '<div class="ew3 ew3-home sk3-home">' +
       '<div class="ew3-hero" style="--uc:' + c1 + '"><div class="ew3-prog">' + K.ring(p) + '<b>' + Math.round(p * 100) + '%</b></div>' +
         '<div class="ew3-hm"><span>' + esc(unitName(nu)) + (nu.u.part === 1 ? ' · ' + esc(fill(X.ch, { n:nu.ids.indexOf(nx) + 1 })) : '') + '</span><b>' + esc(title(nx)) + '</b><small>' + esc(fill(W.prog, { a:d, b:n })) + '</small></div>' +
         '<button type="button" class="ew3-go" data-node="' + esc(nx) + '">' + ic('play') + '<span>' + esc(T(isNew ? W.start : W.cont)) + '</span></button></div>' +
-      head(1, X.p1, X.p1s, ids(1)) + '<div class="ew3-units sk3-ch">' + P.U[0].ids.map(function(id, j){
+      tabs() + (tb === 1 ? head(1, X.p1, X.p1s, ids(1)) + '<div class="ew3-units sk3-ch">' + P.U[0].ids.map(function(id, j){
         var r = id.slice(2), c = CARD[r], ok = isDone(id);
         return '<button type="button" class="ew3-u ew3-ub sk3-c' + (j ? '' : ' first') + '" data-node="' + id + '" style="--uc:' + c.c + '">' + K.art(c.a) + '<span class="ew3-un"><i>' + (ok ? ic('check') : j + 1) + '</i></span><b>' + esc(title(id)) + '</b><p>' + esc(T(c.d)) + '</p>' +
           '<span class="ew3-um"><span>' + esc(fill(X.topicsN, { n:topicsOf(r) })) + '</span><span class="ew3-uo">' + ic('r') + '</span></span></button>';
-      }).join('') + '</div>' +
-      head(2, X.p2, X.p2s, ids(2)) + '<div class="ew3-units">' + P.U.filter(function(x){ return x.u.part === 2; }).map(unit).join('') + '</div>' +
-      head(3, X.p3, X.p3s, ids(3)) + '<div class="ew3-units sk3-lib">' + P.U.filter(function(x){ return x.u.part === 3; }).map(unit).join('') + '</div>' +
+      }).join('') + '</div>' : '') +
+      (tb === 2 ? head(2, X.p2, X.p2s, ids(2)) + '<div class="ew3-units">' + P.U.filter(function(x){ return x.u.part === 2; }).map(unit).join('') + '</div>' : '') +
+      (tb === 3 ? head(3, X.p3, X.p3s, ids(3)) + '<div class="ew3-units sk3-lib">' + P.U.filter(function(x){ return x.u.part === 3; }).map(unit).join('') + '</div>' : '') +
       '<button type="button" class="sk3-tour" data-sk3-tour><i>' + ri('tour') + '</i><span><b>' + esc(T(X.tour)) + '</b><small>' + esc(T(X.tourD)) + '</small></span>' + ic('r') + '</button>' +
       (d ? '<button type="button" class="ew3-reset" data-ew3="reset">' + esc(T(ROOM.resetArmed() ? W.resetQ : W.reset)) + '</button>' : '') + '</div>';
   }
@@ -271,6 +254,7 @@
   function api(root){ return { go:go, paint:function(){ if(root === homeEl) paintHome(); else if(root.id === 'skStart') paintLevel(root); else if(root.classList.contains('spzc')) paintChapter(root); else if(LIB()) LIB().repaint(); } }; }
   function clicked(ev, root){
     if(ROOM.click(ev, root, api(root))) return true;
+    var tt = ev.target.closest('[data-sk3-tab]'); if(tt && root.contains(tt)){ tab = +tt.getAttribute('data-sk3-tab'); ROOM.openUnit(-1); paintHome(); var nb = root.querySelector('[data-sk3-tab="' + tab + '"]'); if(nb) try { nb.focus({ preventScroll:true }); } catch(e){} return true; }
     var t = ev.target.closest('[data-sk3-tour]'); if(t && root.contains(t)){ ev.stopPropagation(); SK.tour('main'); return true; }
     var n = ev.target.closest('[data-node]');
     if(n && root.contains(n) && (kind(n.getAttribute('data-node')) === 'c-' || kind(n.getAttribute('data-node')) === 'l-' || root === homeEl || n.closest('.ew3-side'))){ go(n.getAttribute('data-node')); return true; }
@@ -310,7 +294,7 @@
     return !!SK.root();
   }
   window.__SPZ_SK3 = { view:function(){ return view; }, lede:X.lede, paintChapter:paintChapter, paintLevel:paintLevel, lib:paintLib, libChanged:libChanged, libClick:clicked, go:go, home:function(){ openHome(null); }, room:ROOM,
-    pane:function(k){ if(k === 'levels') go('l-' + (SK.all.filter(function(l){ return !SK.isDone(l.id); })[0] || SK.all[0]).id); else if(k === 'topics'){ openHome(null); setTimeout(function(){ var e = homeEl && homeEl.querySelector('.sk3-lib'); if(e) window.scrollTo({ top:e.getBoundingClientRect().top + window.pageYOffset - 170, behavior:'smooth' }); }, 260); } else openHome(null); } };
+    pane:function(k){ if(k === 'levels') go('l-' + (SK.all.filter(function(l){ return !SK.isDone(l.id); })[0] || SK.all[0]).id); else if(k === 'topics'){ tab = 3; openHome(null); setTimeout(function(){ var e = homeEl && homeEl.querySelector('.sk3-lib'); if(e) window.scrollTo({ top:e.getBoundingClientRect().top + window.pageYOffset - 170, behavior:'smooth' }); }, 260); } else openHome(null); } };
   CO.repaint();
   var tries = 0, iv = setInterval(function(){ if(mount() || ++tries > 200){ clearInterval(iv); if(SK.root()) paintLevel(SK.root()); } }, 200);
   setInterval(function(){ if(homeEl) onRoute(); }, 260);
