@@ -1464,7 +1464,9 @@
   document.addEventListener('spz:tier', paintReviewerBadge);
   new MutationObserver(paintReviewerBadge).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });
   function logout(){
-    try { sessionStorage.removeItem('spacez.auth'); sessionStorage.removeItem(EDITOR_CODE_KEY); sessionStorage.removeItem('spz.role'); } catch(e){}
+    try { sessionStorage.removeItem('spacez.auth'); sessionStorage.removeItem(EDITOR_CODE_KEY); sessionStorage.removeItem('spz.role'); sessionStorage.removeItem('spz.cht'); sessionStorage.removeItem('spz.pass'); } catch(e){}
+    /* one sign-in for both sites (2026-12-31): the team's sign-in on SPACEZ Chart ends here as well (members: part-74 does it) */
+    try { var g = JSON.parse(localStorage.getItem('spz.chart.gate') || 'null'); if(g && g.token && g.role !== 'basic'){ localStorage.removeItem('spz.chart.gate'); fetch(PASS_BASE + '/api/chart/logout', { method:'POST', headers:{ 'Content-Type':'text/plain' }, body:JSON.stringify({ token:g.token }) }).catch(function(){}); } } catch(e){}
     try { if(window.__SPZ_ACC) window.__SPZ_ACC.logout(); } catch(e){}
     applyTier('basic');
   }
@@ -1480,8 +1482,45 @@
       btnAdv.disabled = false;
       if(!data){ registerFail(); showErr(errAdv, Tt(TXT.errBad)); return; }
       finishUnlock('full');
+      chartFrom50(pw);
     });
   }
+
+  /* 2026-12-31 (owner's request: no second sign-in when going from one site to the other).
+     - SPACEZ Chart -> here: the chart's sign-in sits in localStorage 'spz.chart.gate'. The Worker is asked who it belongs to (POST /api/chart/pass); only its
+       answer opens anything here. Admin / Editor code: the tier. An account: part-74 takes the short sign-in it sends.
+     - here -> SPACEZ Chart: the admin's 50 codes also open the chart (chart/gate.js takes over the Editor code, an account or the admin key of this tab by itself).
+     'spz.cht' = the key this tab may READ with ("cht." + the chart's token); saving anything still asks for the admin key. */
+  var PASS_BASE = 'https://spacez-line-link.spacezblack.workers.dev';
+  function passPost(path, body){
+    return fetch(PASS_BASE + path, { method:'POST', headers:{ 'Content-Type':'text/plain' }, body:JSON.stringify(body), cache:'no-store' }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ j = j || {}; j.__s = r.status; return j; }); });
+  }
+  function chartFrom50(codes){
+    try { var g = JSON.parse(localStorage.getItem('spz.chart.gate') || 'null'); if(g && g.role === 'admin' && g.exp > Date.now()){ passIn(); return; } } catch(e){}
+    passPost('/api/chart/login', { key50:codes }).then(function(j){
+      if(!j.ok || !j.token || j.role !== 'admin') return;
+      localStorage.setItem('spz.chart.gate', JSON.stringify({ token:j.token, role:j.role, exp:j.exp, at:Date.now(), until:0, name:j.name || '', as:'', id:'' }));
+      passIn();
+    }).catch(function(){});
+  }
+  function passIn(){
+    var g = null; try { g = JSON.parse(localStorage.getItem('spz.chart.gate') || 'null'); } catch(e){}
+    if(!g || !g.token || !(g.exp > Date.now())) return;
+    var mark = String(g.token).slice(0, 12); try { if(sessionStorage.getItem('spz.pass') === mark) return; } catch(e){}
+    var has = !!(window.__SPZ_ACC && window.__SPZ_ACC.token && window.__SPZ_ACC.token()); if(has) return;
+    passPost('/api/chart/pass', { token:g.token }).then(function(j){
+      if(j.__s === 404) return passPost('/api/chart/me', { token:g.token }).then(function(m){ return m.ok && m.role === 'admin' ? { ok:true, role:'admin', old:true } : {}; });   /* an older Worker */
+      return j;
+    }).then(function(j){
+      if(!j || !j.ok) return;
+      try { sessionStorage.setItem('spz.pass', mark); } catch(e){}
+      if(j.account && j.token){ if(window.__SPZ_ACC && window.__SPZ_ACC.pass) window.__SPZ_ACC.pass(j); return; }
+      if(j.role !== 'admin' && !(j.role === 'editor' && j.as !== 'reviewer')) return;
+      if(!j.old) try { sessionStorage.setItem('spz.cht', 'cht.' + g.token); } catch(e){}
+      if(j.role === 'admin'){ if(currentTier !== 'full') finishUnlock('full'); else applyTier('full'); } else if(currentTier === 'basic') finishUnlock('editor');
+    }).catch(function(){});
+  }
+  window.__SPZ_PASSIN = passIn;
 
   /* Round U (#220): Editor/Contributor access code -- PLACEHOLDER ONLY.
      Deliberately a single plain-text compare, not the 50-field cascade
@@ -1679,6 +1718,7 @@
     try {
       var k = sessionStorage.getItem('spz_admin_users_key') || '';
       if(!k && currentTier === 'editor') k = sessionStorage.getItem(EDITOR_CODE_KEY) || '';
+      if(!k && (currentTier === 'full' || currentTier === 'editor')) k = sessionStorage.getItem('spz.cht') || '';
       if(!k){ var t = window.__SPZ_ACC && window.__SPZ_ACC.token && window.__SPZ_ACC.token(); if(t) k = 'acc.' + t; }
       return k;
     } catch(e){ return ''; }
@@ -1834,7 +1874,7 @@
       clearInterval(iv);
       try { sessionStorage.setItem('spz_auth_gate_auto_shown', '1'); } catch(e){}
       if(disclaimerOpen) return; // gave up waiting -- don't stack on top of it
-      if(currentTier === 'basic' && !lineIsLinkedNow() && !tgIsLinkedNow() && gate && gate.hidden) openGate();
+      if(currentTier === 'basic' && !lineIsLinkedNow() && !tgIsLinkedNow() && !accIsLinkedNow() && gate && gate.hidden) openGate();
     }, 100);
   }
 

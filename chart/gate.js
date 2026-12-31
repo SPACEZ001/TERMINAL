@@ -31,7 +31,7 @@
       open: 'เปิด {p} เพื่อเข้าสู่ระบบ', wait: 'รอการยืนยันจาก {p}…', bad: 'รหัสไม่ถูกต้อง ลองอีกครั้งนะคะ', empty: 'กรอกรหัสก่อนนะคะ',
       locked: 'ลองผิดหลายครั้ง พักสัก 15 นาทีแล้วลองใหม่นะคะ', net: 'ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้งนะคะ',
       over: 'บัญชีสมาชิกยังเข้าไม่ได้ในตอนนี้', overSub: 'แอดมินกำลังอัปเดตระบบบัญชี ลองใหม่ภายหลังนะคะ',
-      expT: 'บัญชีนี้หมดอายุแล้วค่ะ', expS: 'บัญชีถึงวันที่แอดมินตั้งไว้แล้ว จึงถูกปิดและลบออก ติดต่อแอดมินถ้าต้องการใช้ต่อ',
+      expT: 'บัญชีนี้หมดอายุแล้วค่ะ', expS: 'ถึงวันที่แอดมินตั้งไว้แล้ว บัญชีจึงถูกลบเอง ใช้ต่อแบบ Free ได้เลยด้วยบัญชี Google, LINE หรือ Telegram ของตัวเอง ถ้าต้องการสิทธิ์เดิมให้ติดต่อแอดมิน', expB: 'ใช้ต่อแบบ Free',
       noSite: 'บัญชีนี้ไม่ได้รับสิทธิ์เข้า SPACEZ Chart ติดต่อแอดมินนะคะ', off: 'บัญชีนี้ถูกปิดใช้งาน',
       hAd: 'ระบบจะให้เข้าสู่ระบบใหม่ทุก 3 วัน', hEd: 'เข้าสู่ระบบใหม่ทุก 3 วัน · ไม่มีวันหมดอายุ', hMem: 'บัญชีเดียวใช้ได้ทั้ง SPACEZ Chart และ SPACEZ TERMINAL',
       loading: 'กำลังเปิด SPACEZ Chart…', fail: 'เปิดแอปไม่สำเร็จ', old: 'เบราว์เซอร์นี้เก่าเกินไป · อัปเดต Safari / Chrome เป็นรุ่นล่าสุดแล้วลองใหม่นะคะ', retry: 'ลองใหม่', other: 'ใช้บัญชีอื่น', note: 'เพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน'
@@ -51,7 +51,7 @@
       open: 'Open {p} to sign in', wait: 'Waiting for {p}…', bad: 'That is not right. Please try again.', empty: 'Please fill in the code first.',
       locked: 'Too many tries. Please wait 15 minutes.', net: "Can't reach the internet. Please try again.",
       over: "Member accounts can't come in right now", overSub: 'The admin is updating the account system. Please try again later.',
-      expT: 'This account has ended', expS: 'It reached the date the admin set, so it was closed and deleted. Ask the admin if you need it again.',
+      expT: 'This account has ended', expS: 'It reached the date the admin set, so it was deleted by itself. Carry on with Free using your own Google, LINE or Telegram account. Ask the admin if you need the old rights.', expB: 'Carry on with Free',
       noSite: 'This account is not allowed on SPACEZ Chart. Please ask the admin.', off: 'This account is turned off.',
       hAd: 'You will sign in again every 3 days', hEd: 'Sign in again every 3 days · no end date', hMem: 'One account for SPACEZ Chart and SPACEZ TERMINAL',
       loading: 'Opening SPACEZ Chart…', fail: "Couldn't open the app", old: 'This browser is too old · please update Safari / Chrome and try again', retry: 'Try again', other: 'Use another account', note: 'Educational use only, not financial advice.'
@@ -306,7 +306,7 @@
   function signIn(body) {
     var btn = root && root.querySelector('.g-go'); if (btn) btn.disabled = true;
     return post('/api/chart/login', body).then(function (j) {
-      if (j.ok && j.token) { fresh = true; store.set({ token: j.token, role: j.role, exp: j.exp, until: j.until || 0, name: j.name || '', as: j.as || '', id: j.id || (body.key && body.key.indexOf('acc.') === 0 ? 1 : '') }); return open(); }
+      if (j.ok && j.token) { fresh = true; store.set({ token: j.token, role: j.role, exp: j.exp, at: Date.now(), until: j.until || 0, name: j.name || '', as: j.as || '', id: j.id || (body.key && body.key.indexOf('acc.') === 0 ? 1 : '') }); return open(); }
       if (j.error === 'trial_over') { over('trial'); return; }
       if (j.error === 'expired') { over('exp'); return; }
       if (btn) btn.disabled = false;
@@ -391,6 +391,7 @@
     var w = act.dataset.act;
     if (w === 'retry') boot();
     else if (w === 'other') { store.clear(); form(); }
+    else if (w === 'free') { store.clear(); tab = 'mem'; way = ''; form(); }
     else if (w === 'back') { way = ''; form(); }
     else if (w === 'ranks') helper().then(function (H) { H.ranks(lang); }, function () { setMsg(t('net')); });
     else if (w === 'usekey') { useKey = true; form(); }
@@ -424,7 +425,7 @@
   function over(kind) {
     store.clear();
     var ex = kind === 'exp';
-    card('<div class="g-over">' + ic('lock') + '<h2>' + esc(t(ex ? 'expT' : 'over')) + '</h2><p>' + esc(t(ex ? 'expS' : 'overSub')) + '</p><button class="g-link" type="button" data-act="other">' + esc(t('other')) + '</button></div>');
+    card('<div class="g-over">' + ic('lock') + '<h2>' + esc(t(ex ? 'expT' : 'over')) + '</h2><p>' + esc(t(ex ? 'expS' : 'overSub')) + '</p>' + (ex ? '<button class="g-go" type="button" data-act="free">' + esc(t('expB')) + '</button>' : '') + '<button class="g-link" type="button" data-act="other">' + esc(t('other')) + '</button></div>');
   }
 
   // ---------- open the app ----------
@@ -453,7 +454,7 @@
           return new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
         })
         .then(function (plain) {
-          window.__SPZ_GATE = { role: j.role, as: j.as || s.as || '', exp: s.exp, until: j.until || 0, name: j.name || s.name || '', id: typeof s.id === 'string' ? s.id : '', trialEnd: j.until ? j.trialEnd : 0, fresh: fresh, logout: logout };
+          window.__SPZ_GATE = { role: j.role, as: j.as || s.as || '', exp: s.exp, at: s.at || 0, until: j.until || 0, name: j.name || s.name || '', id: typeof s.id === 'string' ? s.id : '', trialEnd: j.until ? j.trialEnd : 0, fresh: fresh, logout: logout };
           var url = URL.createObjectURL(new Blob([plain], { type: 'text/javascript' }));
           var sc = document.createElement('script');
           sc.src = url;
@@ -470,13 +471,27 @@
   function logout() {
     var s = store.get();
     store.clear();
+    // one sign-in for both sites: the team's sign-in on SPACEZ TERMINAL (this tab) ends as well
+    try { ['spacez.auth', 'spz_editor_code', 'spz.role', 'spz_admin_users_key', 'spz.cht', 'spz.pass'].forEach(function (k) { sessionStorage.removeItem(k); }); } catch (e) { /* ignore */ }
     if (s) post('/api/chart/logout', { token: s.token }).catch(function () { /* gone anyway */ });
-    if (s && s.role === 'basic') { var k = null; try { k = localStorage.getItem('spz.acc.token'); localStorage.removeItem('spz.acc.token'); } catch (e) { /* ignore */ } if (k) post('/api/acc/logout', { token: k }).catch(function () { /* gone anyway */ }); }
+    if (s && s.role !== 'admin') { var k = null; try { k = localStorage.getItem('spz.acc.token'); localStorage.removeItem('spz.acc.token'); } catch (e) { /* ignore */ } if (k) post('/api/acc/logout', { token: k }).catch(function () { /* gone anyway */ }); }
     location.reload();
   }
-  // signed in on SPACEZ TERMINAL already? A member goes straight in; the team always signs in here itself
+  // signed in on SPACEZ TERMINAL already? Then no second sign-in here
   function boot() {
     if (store.get()) { open(); return; }
+    var tk = ''; try { tk = sessionStorage.getItem('spz_admin_users_key') || sessionStorage.getItem('spz_editor_code') || ''; } catch (e) { /* ignore */ }
+    if (tk && !/^cht\./.test(tk)) {   // the team signed in on SPACEZ TERMINAL in this tab (2026-12-31, owner's request: no second sign-in)
+      busy();
+      post('/api/chart/login', { key: tk }).then(function (q) {
+        if (!q.ok || !q.token) { member(); return; }
+        fresh = true; store.set({ token: q.token, role: q.role, exp: q.exp, at: Date.now(), until: q.until || 0, name: q.name || '', as: q.as || '', id: q.id || '' }); return open();
+      }).catch(function () { member(); });
+      return;
+    }
+    member();
+  }
+  function member() {
     var k = null; try { k = localStorage.getItem('spz.acc.token'); } catch (e) { /* ignore */ }
     if (!k) { form(); return; }
     busy();
@@ -486,7 +501,7 @@
       busy(t('as', { n: a.displayName || a.username }));
       return post('/api/chart/login', { key: 'acc.' + k }).then(function (q) {
         if (!q.ok || !q.token) { form(q.error === 'trial_over' ? '' : errText(q)); return; }
-        fresh = true; store.set({ token: q.token, role: q.role, exp: q.exp, until: q.until || 0, name: q.name || '', as: q.as || '', id: q.id || a.username }); return open();
+        fresh = true; store.set({ token: q.token, role: q.role, exp: q.exp, at: Date.now(), until: q.until || 0, name: q.name || '', as: q.as || '', id: q.id || a.username }); return open();
       });
     }).catch(function () { form(); });
   }

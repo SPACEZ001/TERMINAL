@@ -65,6 +65,13 @@
   }
   /* 2026-12-31: a Google sign-in (assets/js/spz-login.js) hands over the same kind of token */
   function accept(j){ lsSet(TOK_KEY, j.token); apply(j.account, j.token); }
+  /* 2026-12-31: signed in on SPACEZ Chart already (part-46 passIn asked the Worker). A member's sign-in is kept as usual; the team's one only for this tab. */
+  var PT_KEY = 'spz.passtok';
+  function ssPass(v){ try { if(v === undefined) return sessionStorage.getItem(PT_KEY) || ''; if(v) sessionStorage.setItem(PT_KEY, v); else sessionStorage.removeItem(PT_KEY); } catch(e){} return ''; }
+  function pass(j){
+    if(!j || !j.account || !j.token || st.status === 'linked') return;
+    if(j.account.role === 'editor' || j.account.role === 'reviewer'){ ssPass(j.token); apply(j.account, j.token); } else accept(j);
+  }
   /* LINE / Telegram: once linked, the person gets the same kind of account (own ID, rank Free to start). The admin's and the Editor's own links are left alone. */
   var appBusy = false;
   function fromApp(way){
@@ -85,7 +92,8 @@
   document.addEventListener('spz:line', function(){ fromApp('line'); });
   document.addEventListener('spz:tg', function(){ fromApp('tg'); });
   function logout(){
-    var t = lsGet(TOK_KEY), way = st.status === 'linked' ? st.via : '';
+    var t = lsGet(TOK_KEY) || ssPass(), way = st.status === 'linked' ? st.via : '';
+    ssPass('');
     if(way === 'line' || way === 'tg'){ was[way] = false; var X = way === 'line' ? window.__SPZ_LINE : window.__SPZ_TG; if(X && X.logout) setTimeout(function(){ X.logout(); }, 0); }
     lsSet(TOK_KEY, null);
     if(t) post('/api/acc/logout', { token:t });
@@ -94,11 +102,11 @@
     if(st.status === 'linked') clear();
   }
   function check(){
-    var t = lsGet(TOK_KEY);
-    if(!t) return;
+    var t = lsGet(TOK_KEY) || ssPass();
+    if(!t){ if(window.__SPZ_PASSIN) window.__SPZ_PASSIN(); return; }
     post('/api/acc/me', { token:t }).then(function(j){
       if(j && j.ok && j.account) apply(j.account, t);
-      else if(j && j.__status === 401){ lsSet(TOK_KEY, null); clear(); }
+      else if(j && j.__status === 401){ lsSet(TOK_KEY, null); ssPass(''); clear(); }
     });
   }
 
@@ -130,7 +138,7 @@
     setTimeout(function(){ inp.focus(); }, 50);
   }
 
-  window.__SPZ_ACC = { state:function(){ return st; }, login:login, accept:accept, logout:logout, check:check, token:function(){ return st.status === 'linked' ? (lsGet(TOK_KEY) || '') : ''; } };
+  window.__SPZ_ACC = { state:function(){ return st; }, login:login, accept:accept, pass:pass, logout:logout, check:check, token:function(){ return st.status === 'linked' ? (lsGet(TOK_KEY) || ssPass()) : ''; } };
 
   /* ------------------------------------------------------------- admin side */
   var A = {

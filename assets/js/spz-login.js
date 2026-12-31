@@ -68,7 +68,7 @@
   // used when the Worker is an older one: the same defaults
   var DEF = (function () {
     var b = { alt: 1, voice: 1 }, t = { t_smc: 1 }, a = function () { var o = {}; for (var i = 0; i < arguments.length; i++) for (var k in arguments[i]) o[k] = arguments[i][k]; return o; }, up = a(b, t, { sync: 1, tips: 1, rules: 1, replay: 'a' });
-    return { chart: { free: a(b, { replay: 'd', lay: 1, wa: '3' }), pro: a(b, t, { sync: 1, replay: 'a', lay: 4, wa: '10' }), ultra: a(up, { lay: 6, wa: 'a' }), elite: a(up, { lay: 10, wa: 'a' }), hole: a(up, { lay: 10, wa: 'a' }), reviewer: { alt: 1, sync: 1, replay: 'x', lay: 2, wa: 'x' }, editor: a(up, { wave: 1, cot: 1, lay: 10, wa: 'a' }) },
+    return { chart: { free: a(b, { replay: 'd', lay: 1, wa: '3' }), pro: a(b, t, { sync: 1, replay: 'a', lay: 4, wa: '10' }), ultra: a(up, { lay: 6, wa: 'a' }), elite: a(up, { lay: 10, wa: 'a' }), hole: a(up, { lay: 10, wa: 'a' }), reviewer: a(up, { lay: 6, wa: 'a' }), editor: a(up, { wave: 1, cot: 1, lay: 10, wa: 'a' }) },
       term: { free: {}, pro: { elliott: 1, autowave: 1 }, ultra: { elliott: 1, autowave: 1 }, elite: { elliott: 1, autowave: 1 }, hole: { elliott: 1, autowave: 1 }, reviewer: { elliott: 1, autowave: 1, exams: 1 }, editor: { elliott: 1, autowave: 1, exams: 1 } } };
   })();
   function rows(d, L) {
