@@ -1406,3 +1406,14 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
 - **Pictures of people who sign in with LINE / Google / Telegram:** `pImg` puts the picture over the first letter (a broken address leaves the letter), badge of the sign-in door in the users list (`PVB`), side chip, บัญชีของฉัน, and in the chart (`PEX`, when no own picture is set). The Worker already kept the address
   (`a.pic`, renewed at every sign-in): no new Worker. Somebody who has not signed in since then shows the letter until the next sign-in.
 - Test: private folder `new-look-src/i15.js` (LINE + Telegram account, both sites, real Worker code).
+
+## Added 2027-01-01 (d) — new look 1.3.0 (owner's note 03:10 Thai, with a photo of her screen)
+
+- **First page of a visit** (`INTRO`, `introOn / introPull / introEnd` in app.js; classes `.intro`, `.introx`, `html.nl-intro`): only the two lines and the sky. The first scroll (swipe, key, click) brings the menu, the island and the rest, and they stay. Once per visit: sessionStorage `spz.nl.in`; a reload does not ask again, a new window does.
+  part-46 waits with the sign-in card (`html.nl-wait / nl-intro`), festival and announcement shows wait too (`isBusy`).
+- **Headline** = one white line, one line in the red of the black hole (`.l1`, `.l2`; `--h1..3` set in `sky()`: red with the hole, the sky's own strong colour with the other skies). On a repaint the two lines are never drawn again, only the numbers under them.
+- **Black hole:** on the first page further right and lower, and it goes up half as fast as the page is scrolled. `scene.js` works the rays out in the hole's own frame on a window a little larger than the screen (`WM`, `spots()`), so moving the picture costs nothing and never gets blurry; only another size (z) is worked out again. Keep `z` the same on all pages.
+- **Curved menu:** flatter (`arcG` A = 34, was 66) with air at both ends, so the first row is never cut. `--L` 290 / 258.
+- **Pages inside a menu:** the side menu unfolds the pages of `GRP` under the open menu (`SUBG`, `subOpen`, rows `li.nvx`, chevron `.cv`), one menu at a time; up to 1080 px wide (phone, small tablet) they are chips on top of the page (`subTabs`). Old pages have "สรุป" as their first chip. A new page only has to be added to `GRP`.
+- **พอร์ตฝึก (`#/portfolio`, `P.port`, `RAIL.port`):** play money, ten parts of 10,000 baht; the price at which a part was bought is kept (`S.pfc`), so it shows gain / loss since bought, today, spread and the last year. The right-hand bar of หุ้น shows what is held; a stock's own bar lists it under "ใส่พอร์ตฝึก". Kept on the device only (localStorage `spz.nl.v1`).
+- Tests: `new-look-src/tests` i18 (first page), i19 (menus, portfolio), i20 (stranger, English, other skies), i21 (phone, 1024).

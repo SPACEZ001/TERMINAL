@@ -3,7 +3,7 @@
   var d = document.documentElement, q = /[?&]look=(old|new)\b/.exec(location.search);
   try { if (q) localStorage.setItem('spz.look', q[1]); if (localStorage.getItem('spz.look') === 'old') { door(); return; } } catch (e) { /* private window: new look */ }
   if (!window.ShadowRoot || !Element.prototype.attachShadow || !(window.CSS && CSS.supports && CSS.supports('color', 'color-mix(in srgb,red,blue)'))) return;   // a browser from before 2023 keeps the old look
-  d.classList.add('nl', 'nl-own'); d.dataset.theme = 'void'; window.SPZ_NLV = '1.2.0';
+  d.classList.add('nl', 'nl-own'); d.dataset.theme = 'void'; window.SPZ_NLV = '1.3.0';
   /* the way back: a small button on the old look */
   function door() {
     addEventListener('DOMContentLoaded', function () {

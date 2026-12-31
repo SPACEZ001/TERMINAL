@@ -14,9 +14,9 @@ float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n2(p);p=mat2(1.6,1.2,
 float pn(vec2 p,float m){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float y0=mod(i.y,m),y1=mod(i.y+1.,m);return mix(mix(h(vec2(i.x,y0)),h(vec2(i.x+1.,y0)),f.x),mix(h(vec2(i.x,y1)),h(vec2(i.x+1.,y1)),f.x),f.y);}
 vec3 stars(vec2 q){vec3 c=vec3(0);float fw=min(.02,.5*length(fwidth(q)));for(int k=0;k<3;k++){float s=20.+float(k)*21.;vec2 g=q*s+float(k)*17.3,i=floor(g),f=fract(g)-.5;float r=h(i+3.7);vec2 o=(vec2(h(i),h(i+9.1))-.5)*.7;float d=length(f-o),b=pow(r,11.)*1.8,w=.72+.28*sin(T*(.6+2.*h(i+5.))+r*40.);float rs=clamp(fw*s*1.9,.03,.16);c+=b*w*(dn(0.,rs,d)*1.5+.1*dn(0.,rs*3.2,d)*step(.95,r))*mix(vec3(.7,.82,1.),vec3(1.,.84,.66),h(i+2.2));}return c;}`;
   /* step 1a, black hole: follow every ray once. Kept: where it crosses the gas disk (distance, angle, how much it comes towards us), twice, and where it leaves to */
-  const MAP = H + `uniform vec2 R,Z,C;uniform float G;uniform int Q;layout(location=0)out vec4 A0;layout(location=1)out vec4 A1;layout(location=2)out vec4 A2;
+  const MAP = H + `uniform vec2 R,Z,C;uniform float G,Hh;uniform int Q;layout(location=0)out vec4 A0;layout(location=1)out vec4 A1;layout(location=2)out vec4 A2;
 void main(){
-  vec2 q=(vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/R*Z-C)/(Z.y*G);q.y=-q.y;float ro_=-.2;q=mat2(cos(ro_),sin(ro_),-sin(ro_),cos(ro_))*q;
+  vec2 q=(vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/R*Z-C)/(Hh*G);q.y=-q.y;float ro_=-.2;q=mat2(cos(ro_),sin(ro_),-sin(ro_),cos(ro_))*q;
   vec3 p=vec3(0.,2.15,-25.),f=normalize(-p),r=normalize(cross(vec3(0,1,0),f)),u=cross(f,r),v=normalize(q.x*r+q.y*u+2.5*f);
   vec3 L=cross(p,v);float h2=dot(L,L),rm=99.;A0=A1=vec4(0);bool in_=false;int k=0;float st=Q>100?.085:.15;
   for(int i=0;i<230;i++){if(i>=Q)break;float r2=dot(p,p),l=sqrt(r2);rm=min(rm,l);if(l<1.01){in_=true;break;}if(l>27.&&dot(p,v)>0.)break;
@@ -24,7 +24,7 @@ void main(){
     if(p.y*a.y<0.){vec3 x=mix(p,a,p.y/(p.y-a.y));float e=length(x.xz);if(e>2.3&&e<11.5){vec4 o=vec4(e,atan(x.z,x.x),1.+.6*dot(normalize(vec3(x.z,0.,-x.x)),normalize(v)),1.);if(k==0)A0=o;else if(k==1)A1=o;k++;}}
     p=a;}
   A2=vec4(normalize(v),in_?-1.:rm);}`;
-  const SKY = H + `uniform vec2 R,Z,P,C;uniform float T,M,G,Y;uniform int S;uniform sampler2D U0,U1,U2;out vec4 O;` + LIB + `
+  const SKY = H + `uniform vec2 R,Z,P,C;uniform float T,M,G,Y;uniform int S;uniform vec4 Wn;uniform sampler2D U0,U1,U2;out vec4 O;` + LIB + `
 /* glowing gas: threads that run round the hole, faster near it. Two copies take turns so they never wind up */
 float gas(float e,float a){float w=4.5*pow(e,-1.5),tt=16.,s=0.;for(int k=0;k<2;k++){float t=mod(T+float(k)*tt*.5,tt),u=1.-abs(2.*t/tt-1.),y=(a+w*t)/6.28318+.5+float(k)*.37;
   float b=pn(vec2(e*2.1,y*7.),7.),c=pn(vec2(e*7.5+3.,y*11.),11.),d=pn(vec2(e*24.,y*9.),9.);s+=u*(.15+2.*b*b*b+1.35*c*c*b+.55*d*d*(.35+c));}return s;}
@@ -34,7 +34,7 @@ vec4 disk(vec4 x){float e=x.x,a=x.y,b=x.z;if(x.w<.5)return vec4(0);
   float br=pow(b,2.7);vec3 c=mix(vec3(1.,.9,.74),vec3(1.,.5,.17),smoothstep(2.7,5.4,e));c=mix(c,vec3(.86,.16,.06),smoothstep(5.,10.5,e));c=mix(c,c*vec3(.86,.96,1.25),clamp(br-1.,0.,1.)*.55);
   c=mix(c*vec3(1.05,.42,.3),c,smoothstep(.12,.5,M));
   return vec4(c*de*(pow(g,1.35)*.85+hot*4.6)*br*mix(.5,1.08,M),clamp(de*(g*1.5+hot),0.,1.));}
-vec3 hole(vec2 px,vec2 uv){
+vec3 hole(vec2 px){vec2 uv=(gl_FragCoord.xy+Wn.xy)/Wn.zw;
   vec4 a=texture(U0,uv),b=texture(U1,uv),z=texture(U2,uv);vec3 c=vec3(0);vec2 q=(px-C)/(Z.y*G);float th=atan(q.y,q.x),l=length(q);
   if(z.w>0.){float w=T*.004;vec3 v=z.xyz;v.xz=mat2(cos(w),sin(w),-sin(w),cos(w))*v.xz;vec2 s=v.xy/(1.+abs(v.z))*1.75;float bd=exp(-pow((s.y*.9+s.x*.45+.06)*3.,2.));
     vec2 jx=dFdx(s),jy=dFdy(s);float cal=smoothstep(.03,.3,abs(jx.x*jy.y-jx.y*jy.x)/max(1e-9,max(dot(jx,jx),dot(jy,jy))));c=stars(s)*cal*(.7+.9*bd)+vec3(.006,.007,.016)+(vec3(.05,.032,.075)*bd+vec3(.012,.016,.04))*pow(fb(s*3.2+2.),2.)*2.2;
@@ -56,7 +56,7 @@ vec3 dawn(vec2 px){
    c=vec3(.004,.006,.014)+pw*exp(d*30.)*mix(vec3(.05,.12,.4),hot*1.25,g)*(.55+.7*t)+pw*exp(d*8.)*w*w*rose*.4*(.35+t);
    vec2 cg=vec2(q.x*150.,d*330.),ci=floor(cg),cf=fract(cg)-.5;float cr=h(ci+1.7),ct=dn(0.,.34,length(cf-(vec2(h(ci+4.),h(ci+8.))-.5)*.75))*smoothstep(.52,1.,cr)*smoothstep(.5,.68,fb(vec2(q.x*6.,d*11.)+2.));c+=ct*vec3(1.,.7,.34)*1.3*(.75+.25*sin(T*2.+cr*90.))*dn(-.05,-.012,d)*(1.-g);}
   c=mix(c,sk,al);c+=pw*hot*.32*exp(-abs(q.y-sun.y)*44.)*exp(-abs(q.x-sun.x)*2.2);return c;}
-void main(){vec2 uv=gl_FragCoord.xy/R,px=vec2(uv.x,1.-uv.y)*Z;vec3 c=S==1?hole(px,uv):dawn(px);O=vec4(min(c,vec3(24.)),1);}`;
+void main(){vec2 uv=gl_FragCoord.xy/R,px=vec2(uv.x,1.-uv.y)*Z;vec3 c=S==1?hole(px):dawn(px);O=vec4(min(c,vec3(24.)),1);}`;
 
   /* three more places (31 Dec 2026, in place of the aurora and the stills). The nebula is worked out once into a big plate (a few strips per picture) and then only breathes. */
   const TOP = H + `uniform vec2 R,Z,P,C;uniform float T,M,G;out vec4 O;` + LIB + `
@@ -120,7 +120,7 @@ void main(){
     c=mix(g,o,smoothstep(-.5,.7,d));}
   c=1.-exp(-c*1.45);c=pow(c,vec3(.86));c=mix(c,c*c*(3.-2.*c),.35);c*=Op*(1.-.22*pow(length((px/Z-.5)*vec2(1.1,1.)),2.)*Zen);c+=(hh(gl_FragCoord.xy+fract(T)*91.)-.5)/170.;O=vec4(c,1);}`;
   const el = document.getElementById('sky'), KEYS = { dawn: 0, hole: 1, neb: 2, ring: 3, gala: 4 }, AC = [[1, .78, .6], [1, .82, .58], [.62, .84, 1], [.8, .88, 1], [.84, .78, 1]], SRC = { neb: NEB, ring: RING, gala: GALA, plate: PLATE };
-  let gl = null, PR = {}, FB = {}, mkp = null, PL = { n: 0, key: '' }, low = 0, hdr = false, on = false, mode = 0, raf = 0, last = 0, q = 1, slow = 0, cnt = 0, M = .5, goal = .5, open = 0, clock = 12, busy = 0, P = [0, 0], G = [0, 0], Mo = [-999, -999], mapKey = '', big = 0, K = 1, fixed = 0, tiny = 0;
+  let gl = null, PR = {}, FB = {}, mkp = null, PL = { n: 0, key: '' }, low = 0, hdr = false, on = false, mode = 0, raf = 0, last = 0, q = 1, slow = 0, cnt = 0, M = .5, goal = .5, open = 0, clock = 12, busy = 0, P = [0, 0], G = [0, 0], Mo = [-999, -999], mapKey = '', WM = null, SPOT = [], TR = 0, big = 0, K = 1, fixed = 0, tiny = 0;
   const cam = { x: 900, y: 150, z: 1, h: 200 }, to = { x: 900, y: 150, z: 1, h: 200 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const base = () => (innerWidth < 760 ? Math.min(1.5, devicePixelRatio) * .72 : Math.min(1.35, devicePixelRatio || 1));
   let PANES = () => [];
@@ -156,17 +156,20 @@ void main(){
   }
   function draw(o) {
     o = o || {};
-    const Zx = o.w || innerWidth, Zy = o.h || innerHeight, mv = Math.abs(cam.x - to.x) + Math.abs(cam.y - to.y) > .4 || Math.abs(cam.z - to.z) > .002, s = o.q || (mv && mode === 1 ? q * .82 : q), w = Math.max(8, Math.round(Zx * s)), hh = Math.max(8, Math.round(Zy * s));
+    const Zx = o.w || innerWidth, Zy = o.h || innerHeight, mv = Math.abs(cam.z - to.z) > .002, s = o.q || (mv && mode === 1 ? q * .82 : q), w = Math.max(8, Math.round(Zx * s)), hh = Math.max(8, Math.round(Zy * s));
     const cq = o.w ? 1 : Math.min(2, devicePixelRatio || 1) * (tiny ? .6 : 1), cw = Math.round(Zx * cq), ch = Math.round(Zy * cq);
     if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; }
     const c = o.cam || cam;
     if (mode === 1) {
-      const key = [w, hh, c.x.toFixed(1), c.y.toFixed(1), c.z.toFixed(3), Zx, Zy].join();
-      if (key !== mapKey) { mapKey = key; const f = fb('map', w, hh, 3, true); bind(f, w, hh); const u = PR.map.u; gl.useProgram(PR.map.p); gl.uniform2f(u.R, w, hh); gl.uniform2f(u.Z, Zx, Zy); gl.uniform2f(u.C, c.x, c.y); gl.uniform1f(u.G, c.z); gl.uniform1i(u.Q, mv && !o.w ? 120 : 210); tri(); }
+      const kx = w / Zx, ky = hh / Zy, key = [w, hh, c.z.toFixed(3), Zx, Zy, mv && !o.w ? 1 : 0].join(), L0 = -c.x, T0 = -c.y;   // the screen, seen from the hole
+      if (key !== mapKey || !WM || L0 < WM.x - .01 || T0 < WM.y - .01 || L0 + Zx > WM.x + WM.w + .01 || T0 + Zy > WM.y + WM.h + .01) {
+        let x0 = L0, y0 = T0, x1 = L0 + Zx, y1 = T0 + Zy; if (!o.w && !mv) SPOT.concat([to]).forEach(p => { if (Math.abs((p.z == null ? c.z : p.z) - c.z) > .002 || Math.abs(p.x - c.x) > Zx * .5 || Math.abs(p.y - c.y) > Zy * .5) return; x0 = Math.min(x0, -p.x); y0 = Math.min(y0, -p.y); x1 = Math.max(x1, Zx - p.x); y1 = Math.max(y1, Zy - p.y); });
+        const mw = Math.ceil((x1 - x0) * kx - .01) + 2, mh = Math.ceil((y1 - y0) * ky - .01) + 2; WM = { x: x0, y: y0, w: mw / kx, h: mh / ky, mw, mh }; mapKey = key; TR++;
+        const f = fb('map', mw, mh, 3, true); bind(f, mw, mh); const u = PR.map.u; gl.useProgram(PR.map.p); gl.uniform2f(u.R, mw, mh); gl.uniform2f(u.Z, WM.w, WM.h); gl.uniform2f(u.C, -WM.x, -WM.y); gl.uniform1f(u.G, c.z); gl.uniform1f(u.Hh, Zy); gl.uniform1i(u.Q, mv && !o.w ? 120 : 210); tri(); }
     }
     const nm = mode > 1 ? Object.keys(KEYS)[mode] : 'sky', pg = nm === 'sky' ? PR.sky : prog(nm) || PR.sky, wide = Math.max(1, Zx / Zy / 1.9), WN = [-1.32 * wide, -1.0, 2.45 * wide, 1.62];
     if (nm === 'neb') plate(Zx, Zy, WN, !!o.w);
-    const a = fb('sky', w, hh, 1), u = pg.u; bind(a, w, hh); gl.useProgram(pg.p); gl.uniform2f(u.R, w, hh); gl.uniform2f(u.Z, Zx, Zy); if (u.P) gl.uniform2f(u.P, P[0], P[1]); gl.uniform2f(u.C, c.x, c.y); gl.uniform1f(u.T, clock); gl.uniform1f(u.M, M); if (u.G) gl.uniform1f(u.G, c.z); if (u.Y) gl.uniform1f(u.Y, c.h); if (u.S) gl.uniform1i(u.S, mode > 1 ? 0 : mode);
+    const a = fb('sky', w, hh, 1), u = pg.u; bind(a, w, hh); gl.useProgram(pg.p); gl.uniform2f(u.R, w, hh); gl.uniform2f(u.Z, Zx, Zy); if (u.P) gl.uniform2f(u.P, P[0], P[1]); gl.uniform2f(u.C, c.x, c.y); gl.uniform1f(u.T, clock); gl.uniform1f(u.M, M); if (u.G) gl.uniform1f(u.G, c.z); if (u.Y) gl.uniform1f(u.Y, c.h); if (u.S) gl.uniform1i(u.S, mode > 1 ? 0 : mode); if (u.Wn && WM && mode === 1) gl.uniform4f(u.Wn, Math.round((-c.x - WM.x) * w / Zx), WM.mh - hh - Math.round((-c.y - WM.y) * hh / Zy), WM.mw, WM.mh);
     const m = FB.map; if (nm === 'neb') { tex(u.U0, 0, FB.plate.t[0]); gl.uniform4f(u.W, WN[0], WN[1], WN[2], WN[3]); } else if (nm === 'sky') { if (m) { tex(u.U0, 0, m.t[0]); tex(u.U1, 1, m.t[1]); tex(u.U2, 2, m.t[2]); } else [u.U0, u.U1, u.U2].forEach((x, i) => gl.uniform1i(x, i + 4)); } tri();
     const bw = Math.max(8, Math.round(Zx / 6)), bh = Math.max(8, Math.round(Zy / 6)); let src = a.t[0]; gl.useProgram(PR.soft.p); const v = PR.soft.u;
     [['s1', 1, 0, .8], ['s2', 0, 1, .8], ['s1b', 1, 0, 1.7], ['s2b', 0, 1, 1.7]].forEach(k => { const f = fb(k[0], bw, bh, 1); bind(f, bw, bh); gl.uniform2f(v.R, bw, bh); gl.uniform2f(v.D, k[1] * k[3] / bw, k[2] * k[3] / bh); tex(v.I, 0, src); tri(); src = f.t[0]; });
@@ -193,7 +196,8 @@ void main(){
     look(o, now) { Object.assign(to, o); if (now || calm) Object.assign(cam, to); if (typeof now === 'object' && now) Object.assign(cam, now); if (on && !raf && !document.hidden) { if (calm) draw(); else run(); } },
     stir(ms) { busy = performance.now() + (ms || 900); if (on && !raf && calm) requestAnimationFrame(() => draw()); },
     panes(f) { PANES = f; },
+    spots(a) { SPOT = a || []; },   // where the camera will also stand: the window is made large enough at once
     still(k, m, t, W, Hh, c, qq) { stop(); if (!init()) return null; const s = [mode, M, clock]; mode = KEYS[k]; M = m; clock = t || 20; mapKey = ''; draw({ w: W, h: Hh, q: qq || 1, cam: c }); const u = el.toDataURL('image/jpeg', .86); [mode, M, clock] = s; mapKey = ''; if (on) run(); return u; },
-    get info() { return { on, mode, q, tiny, M, K, cam: Object.assign({}, cam), panes: PANES() }; }, fix(v) { q = v; fixed = 1; }
+    get info() { return { traced: TR, on, mode, q, tiny, M, K, cam: Object.assign({}, cam), panes: PANES() }; }, fix(v) { q = v; fixed = 1; }
   };
 })();

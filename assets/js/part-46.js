@@ -1870,9 +1870,10 @@
          it takes to read -- it used to give up after 30 s, so a first-time visitor who read it properly never
          saw the sign-in at all. Also wait for the loading screen to finish. */
       var booting = document.documentElement.classList.contains('spz-pre') || !!document.querySelector('.boot3:not(.off)');
-      if(disclaimerOpen) clearAt = 0; else if(!clearAt) clearAt = Date.now();
+      var firstPage = /\bnl-(wait|intro)\b/.test(document.documentElement.className); /* 2027-01-01: the new look's first page is seen first */
+      if(disclaimerOpen || firstPage) clearAt = 0; else if(!clearAt) clearAt = Date.now();
       /* the loading screen starts a moment after the disclaimer closes, so wait 1.2 s of "clear" before trusting it */
-      if((disclaimerOpen || booting || Date.now() - clearAt < 1200) && tries < 36000) return; // keep waiting (up to an hour)
+      if((disclaimerOpen || firstPage || booting || Date.now() - clearAt < 1200) && tries < 36000) return; // keep waiting (up to an hour)
       clearInterval(iv);
       try { sessionStorage.setItem('spz_auth_gate_auto_shown', '1'); } catch(e){}
       if(disclaimerOpen) return; // gave up waiting -- don't stack on top of it
