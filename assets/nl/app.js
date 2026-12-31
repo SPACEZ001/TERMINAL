@@ -512,7 +512,7 @@ function live(k, px, quiet) {   // a newer price for one market
   if (!quiet && k === S.isl) isPut(was ? Math.sign(px - was) : 0);
   if (!OLD && S.page === 'overview' && a && !document.hidden) {   // the overview says the same price as the island
     const t = $('.tiles [data-v="' + k + '"]'), w = (e, x) => { if (e && e.textContent !== x) e.textContent = x; };
-    if (t) { w($('.pr', t), num(a.last, a.last > 9999 ? 0 : a.dp)); const u = $('.hd u', t); w(u, pct(a.d1)); if (u) u.className = cls(a.d1); } if (k === S.asset) w($('#page .main .big'), num(a.last, a.dp));
+    if (t) { w($('.pr', t), num(a.last, a.last > 9999 ? 0 : a.dp)); const u = $('.hd u', t); w(u, pct(a.d1)); if (u) u.className = cls(a.d1); } if (k === S.asset) { w($('#page .main .big'), num(a.last, a.dp)); const n = Date.now(); if (READY && D.ok && !S.sheet && (!o.dr || (Math.abs(px / o.dr - 1) > .0003 && n - o.dt > 1e4))) { o.dr = px; o.dt = n; setTimeout(() => paint(1), 0); } }   // the end of the line follows too
   }
 }
 const isQ = () => { const k = AS[S.isl] || !Object.keys(AS).length ? S.isl : 'gold', a = AS[k], o = LV[k]; return { k, a, on: !!(o && Date.now() - o.t < 9e4), px: a ? a.last : null, ch: a ? a.d1 : null, dp: a ? a.dp : 2 }; };
