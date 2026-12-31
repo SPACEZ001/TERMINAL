@@ -1388,3 +1388,12 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
 - ผู้ใช้ในระบบ starts with **สร้างผู้ใช้ให้เลย** (username + password) and **สร้างรหัสสิทธิ์ (โค้ด)** (they sign in themselves and type it). Both ask three things: for whom, which rank (starts on ผู้ประเมิน), how long; everything else is under "ตัวเลือกเพิ่ม" (`U.mo`). Then: print the letter,
   or copy a ready message. The signature can be added inside the letter window. พิมพ์รายงาน › เอกสารทางการ has "หนังสือแจ้งสิทธิ์เข้าใช้" as its first chip (part-99 `CAT`, leads to `#/people`).
 - The owner says "โค้ด" for the rank code and "ผู้ใช้" for an account: keep these words on the buttons.
+
+## Added 2027-01-01 (b) — SPACEZ Chart 4.21.0: nothing drawn gets lost or doubled (owner's note 00:13 Thai)
+
+- Owner: going between the two sites the labels looked doubled / like old data. Her export of 00:11 showed: all 27 drawings on her gold chart there, but 10 old copies of the PAXG gold counts next to the originals (made 15 Dec by a member sign-in on another browser, sent up when that old copy was opened as admin).
+- New piece `v4/p9zz_v4210.js` ("KP"). **`layoutPut()` (p3_util.js) is the only way to write the layout**; never write `LS_KEY` directly. It first takes in what another window wrote (`<LS_KEY>.w` = who wrote last), drawing by drawing. Before, any old window saved its whole copy over the newer one, and the account sync read "missing" as "deleted".
+- **A drawing counts as deleted only when it was really removed** (`KP.gone`, `<LS_KEY>.gone`); missing for any other reason = it comes back from the account. Windows only tell each other "I have written" (BroadcastChannel type `kp` with the account key); the old message with the drawings themselves is gone (it mixed drawing sets).
+- Dated copies in IndexedDB `spz-chart-keep` (newest 40 + first of each day for 60 days). Profile › **เส้นของฉัน** = which market holds how many, bring back missing ones, take doubles out (same set + market + kind + `created`), for the admin also charts of other accounts in this browser. Doubles from 3 on: the island asks once.
+- A device not used for a while opens on the market drawn on last (`sl._v` in the sync copy; no new Worker).
+- Tests: chart source `tests/v4210/keep.js` (1 old window, 2 sets, 3 doubles, 4 full storage, 5 other device, 6 undo + replay, 9 a real export). Debug `SPZ_CHART.kp`.
