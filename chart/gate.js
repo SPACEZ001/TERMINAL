@@ -4,9 +4,11 @@
    it (POST /api/chart/key), decrypts app.bin in the browser and runs it.
      Admin (50-field code or the Connected Users key) → signs in again every 3 days
      Editor / Reviewer                                → signs in again every 3 days, no end date
-     Member account                                   → until the date the admin set (none: until the trial ends)
-     LINE / Telegram                                  → until the trial ends (15 Dec 2026)
-   Only the chart token is kept (localStorage spz.chart.gate) — never a password, a code or the key. */
+     Member (Google · LINE · Telegram · username)     → 30 days at a time, until the date the admin set (none: no end)
+   v3 (2026-12-31, owner: "tabs and ranks together are confusing"): three doors only — Member, Reviewer, Team. Anyone can sign up by Google / LINE /
+   Telegram; the Worker makes the account (ID SPZ-123456, rank Free) and the admin changes the rank. One account for both sites: the member's token is
+   shared with SPACEZ TERMINAL (localStorage spz.acc.token, same address), so signing in on one side is enough. ../assets/js/spz-login.js = Google button + rights table.
+   Only tokens are kept — never a password, a code or the key. */
 (function () {
   'use strict';
   var W = 'https://spacez-line-link.spacezblack.workers.dev';
@@ -17,7 +19,9 @@
     th: {
       priv: 'นโยบายความเป็นส่วนตัว', srcs: 'แหล่งข้อมูลและการอ้างอิง',
       brand: 'SPACEZ CHART', gateT: 'ACCESS GATE', status: 'ตรวจสอบสิทธิ์การเข้าถึง', sub: 'ใช้บัญชีเดียวกับ SPACEZ TERMINAL',
-      line: 'LINE', tg: 'Telegram', mem: 'สมาชิก', rev: 'ผู้ประเมิน', ed: 'EDITOR', ad: 'แอดมิน',
+      mem: 'สมาชิก', rev: 'ผู้ประเมิน', team: 'ทีมงาน', memD: 'ทุกคนที่อยากใช้', revD: 'อาจารย์ ผู้ตรวจ', teamD: 'Editor แอดมิน', ed: 'Editor', ad: 'แอดมิน', line: 'LINE', tg: 'Telegram',
+      quick: 'เข้าใช้ครั้งแรก กดได้เลย ระบบสร้างบัญชีให้เอง เริ่มที่ยศ {r}', orU: 'หรือใช้ชื่อผู้ใช้ที่แอดมินให้มา', back: 'กลับ', ranks: 'แต่ละยศทำอะไรได้บ้าง', gNo: 'เปิดลิงก์นี้ใน Safari หรือ Chrome ถึงจะเข้าด้วย Google ได้', gNet: 'โหลดปุ่ม Google ไม่ได้ ลองใหม่หรือใช้ LINE แทนนะคะ',
+      closed: 'ตอนนี้ยังไม่เปิดรับสมาชิกใหม่ ติดต่อแอดมินนะคะ', full: 'วันนี้มีคนสมัครเต็มแล้ว ลองใหม่พรุ่งนี้นะคะ', gBad: 'Google ยืนยันตัวตนไม่สำเร็จ ลองใหม่อีกครั้งนะคะ', soon: 'ปุ่ม Google จะมาเร็ว ๆ นี้', as: 'กำลังเข้าในชื่อ {n}…',
       adT: 'ADMIN LOGIN', adS: 'รหัสผ่าน 50 ช่อง · นำเข้าไฟล์ .txt หรือพิมพ์เอง', edT: 'EDITOR LOGIN', edS: 'รหัส Editor', revT: 'REVIEWER LOGIN', revS: 'ชื่อผู้ใช้ + รหัสผ่านผู้ประเมินที่ได้รับจากแอดมิน', notRev: 'บัญชีนี้ไม่ใช่บัญชีผู้ประเมิน ให้เข้าที่แท็บสมาชิกแทนนะคะ',
       memT: 'MEMBER LOGIN', memS: 'ชื่อผู้ใช้ + รหัสผ่านที่ได้รับจากแอดมิน', lineT: 'LINE LOGIN', tgT: 'TELEGRAM LOGIN', qrS: 'สแกน QR ด้วยมือถือ หรือกดปุ่มด้านล่าง',
       user: 'ชื่อผู้ใช้', userPh: 'เช่น SPZ-AB2CD', pass: 'รหัสผ่าน', code: 'รหัส', go: 'เข้าสู่ระบบ',
@@ -26,17 +30,18 @@
       useKey: 'ใช้รหัสหน้า Connected Users แทน', use50: 'กลับไปใช้รหัส 50 ช่อง', keyL: 'รหัสหน้า Connected Users',
       open: 'เปิด {p} เพื่อเข้าสู่ระบบ', wait: 'รอการยืนยันจาก {p}…', bad: 'รหัสไม่ถูกต้อง ลองอีกครั้งนะคะ', empty: 'กรอกรหัสก่อนนะคะ',
       locked: 'ลองผิดหลายครั้ง พักสัก 15 นาทีแล้วลองใหม่นะคะ', net: 'ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้งนะคะ',
-      over: 'หมดช่วงทดลองใช้แล้วค่ะ', overSub: 'ช่วงทดลองใช้สำหรับ LINE, Telegram และสมาชิกที่ไม่ได้ตั้งวันไว้ สิ้นสุดวันที่ 15 ธ.ค. 2569 · แอดมิน Editor และผู้ประเมินยังเข้าได้ตามปกติ',
+      over: 'บัญชีสมาชิกยังเข้าไม่ได้ในตอนนี้', overSub: 'แอดมินกำลังอัปเดตระบบบัญชี ลองใหม่ภายหลังนะคะ',
       expT: 'บัญชีนี้หมดอายุแล้วค่ะ', expS: 'บัญชีถึงวันที่แอดมินตั้งไว้แล้ว จึงถูกปิดและลบออก ติดต่อแอดมินถ้าต้องการใช้ต่อ',
       noSite: 'บัญชีนี้ไม่ได้รับสิทธิ์เข้า SPACEZ Chart ติดต่อแอดมินนะคะ', off: 'บัญชีนี้ถูกปิดใช้งาน',
-      hAd: 'ระบบจะให้เข้าสู่ระบบใหม่ทุก 3 วัน', hEd: 'เข้าสู่ระบบใหม่ทุก 3 วัน · ไม่มีวันหมดอายุ', hMem: 'ใช้ได้ถึงวันที่แอดมินตั้งไว้ · ถ้าไม่ได้ตั้ง ทดลองใช้ได้ถึง 15 ธ.ค. 2569',
-      hTrial: 'ทดลองใช้ได้ถึง 15 ธ.ค. 2569',
+      hAd: 'ระบบจะให้เข้าสู่ระบบใหม่ทุก 3 วัน', hEd: 'เข้าสู่ระบบใหม่ทุก 3 วัน · ไม่มีวันหมดอายุ', hMem: 'บัญชีเดียวใช้ได้ทั้ง SPACEZ Chart และ SPACEZ TERMINAL',
       loading: 'กำลังเปิด SPACEZ Chart…', fail: 'เปิดแอปไม่สำเร็จ', old: 'เบราว์เซอร์นี้เก่าเกินไป · อัปเดต Safari / Chrome เป็นรุ่นล่าสุดแล้วลองใหม่นะคะ', retry: 'ลองใหม่', other: 'ใช้บัญชีอื่น', note: 'เพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน'
     },
     en: {
       priv: 'Privacy notice', srcs: 'Data sources & credits',
       brand: 'SPACEZ CHART', gateT: 'ACCESS GATE', status: 'Checking access', sub: 'Same accounts as SPACEZ TERMINAL',
-      line: 'LINE', tg: 'Telegram', mem: 'MEMBER', rev: 'REVIEWER', ed: 'EDITOR', ad: 'ADMIN',
+      mem: 'Member', rev: 'Reviewer', team: 'Team', memD: 'Everyone', revD: 'Lecturers', teamD: 'Editor, admin', ed: 'Editor', ad: 'Admin', line: 'LINE', tg: 'Telegram',
+      quick: 'First time here? Just press one: your account is made for you and starts as {r}', orU: 'or use the username the admin gave you', back: 'Back', ranks: 'What each rank may do', gNo: 'Open this link in Safari or Chrome to sign in with Google', gNet: "Couldn't load the Google button. Try again, or use LINE",
+      closed: 'New members are not open right now. Please ask the admin.', full: 'Sign-ups are full for today. Please try again tomorrow.', gBad: "Google couldn't confirm it is you. Please try again.", soon: 'The Google button is coming soon', as: 'Signing in as {n}…',
       adT: 'ADMIN LOGIN', adS: '50 fields · import the .txt file or type them in', edT: 'EDITOR LOGIN', edS: 'Editor code', revT: 'REVIEWER LOGIN', revS: 'The reviewer username + password the admin gave you', notRev: 'This is not a reviewer account. Use the Member tab for it.',
       memT: 'MEMBER LOGIN', memS: 'The username + password the admin gave you', lineT: 'LINE LOGIN', tgT: 'TELEGRAM LOGIN', qrS: 'Scan the QR with your phone, or use the button below',
       user: 'Username', userPh: 'e.g. SPZ-AB2CD', pass: 'Password', code: 'Code', go: 'Sign in',
@@ -45,11 +50,10 @@
       useKey: 'Use the Connected Users key instead', use50: 'Back to the 50-field code', keyL: 'Connected Users key',
       open: 'Open {p} to sign in', wait: 'Waiting for {p}…', bad: 'That is not right. Please try again.', empty: 'Please fill in the code first.',
       locked: 'Too many tries. Please wait 15 minutes.', net: "Can't reach the internet. Please try again.",
-      over: 'The trial has ended', overSub: 'The trial for LINE, Telegram and members without an end date ended on 15 Dec 2026 · Admin, Editor and Reviewer can still sign in',
+      over: "Member accounts can't come in right now", overSub: 'The admin is updating the account system. Please try again later.',
       expT: 'This account has ended', expS: 'It reached the date the admin set, so it was closed and deleted. Ask the admin if you need it again.',
       noSite: 'This account is not allowed on SPACEZ Chart. Please ask the admin.', off: 'This account is turned off.',
-      hAd: 'You will sign in again every 3 days', hEd: 'Sign in again every 3 days · no end date', hMem: 'Usable until the date the admin set · without one, a trial until 15 Dec 2026',
-      hTrial: 'Trial until 15 Dec 2026',
+      hAd: 'You will sign in again every 3 days', hEd: 'Sign in again every 3 days · no end date', hMem: 'One account for SPACEZ Chart and SPACEZ TERMINAL',
       loading: 'Opening SPACEZ Chart…', fail: "Couldn't open the app", old: 'This browser is too old · please update Safari / Chrome and try again', retry: 'Try again', other: 'Use another account', note: 'Educational use only, not financial advice.'
     }
   };
@@ -72,6 +76,8 @@
     tg: '<path d="M21.5 4.5L2.8 11.6c-.8.3-.7 1.4.1 1.6l4.6 1.3 1.7 5.3c.2.7 1.1.9 1.6.3l2.5-2.6 4.6 3.4c.6.4 1.4.1 1.6-.6l3-14.4c.2-.9-.6-1.6-1.4-1.2z"/><path d="M7.5 14.5L18 7.5l-8.2 8.4"/>',
     mem: '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.9-4 3.9-6.2 7.5-6.2s6.6 2.2 7.5 6.2"/>',
     rev: '<path d="M22 9.5L12 4.5 2 9.5l10 5 10-5z"/><path d="M6 11.5v5c3.5 2.4 8.5 2.4 12 0v-5"/><path d="M22 9.5v5"/>',
+    team: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.2 6-5.2s5.4 1.8 6 5.2"/><path d="M15.5 5.7a3 3 0 0 1 0 5.7M17.5 14.7c2 .7 3.2 2.3 3.5 4.8"/>',
+    back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
     ed: '<path d="M4 20l1.2-4.6L15.6 5a2.1 2.1 0 0 1 3 0l.4.4a2.1 2.1 0 0 1 0 3L8.6 18.8 4 20z"/><path d="M13.5 7l3.5 3.5M4 20h16"/>',
     ad: '<path d="M12 2.8l7.5 3v5.6c0 4.7-3.2 8.3-7.5 9.8-4.3-1.5-7.5-5.1-7.5-9.8V5.8l7.5-3z"/><path d="M8.8 12l2.2 2.2 4.4-4.6"/>',
     imp: '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M12 10.5v6M9.5 14l2.5 2.5 2.5-2.5"/>',
@@ -111,18 +117,20 @@
     '#spzGate .g-stat{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 12px;font-size:12px;color:#a7b0c0}' +
     '#spzGate .g-stat i{width:7px;height:7px;border-radius:50%;background:#facc15;box-shadow:0 0 10px #facc15;animation:gPulse 1.8s ease-in-out infinite}' +
     '@keyframes gPulse{50%{opacity:.35}}' +
-    /* one row of six tiles */
-    '#spzGate .g-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:0 0 16px}' +
-    '#spzGate .g-tab{--c:#cbd5e1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;height:62px;padding:6px 2px;border-radius:14px;cursor:pointer;' +
-    'border:1px solid rgba(255,255,255,.07);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));color:var(--c);font:800 10.5px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Thai",sans-serif;letter-spacing:.04em;' +
-    'transition:transform .15s,border-color .2s,background .2s,box-shadow .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '#spzGate .g-tab .g-ic{width:20px;height:20px;flex:none}' +
-    '#spzGate .g-tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis}' +
-    '#spzGate .g-tab:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--c) 45%,transparent)}' +
-    '#spzGate .g-tab.on{border-color:var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,transparent),color-mix(in srgb,var(--c) 6%,transparent));' +
-    'box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent) inset,0 10px 26px -14px var(--c)}' +
-    '#spzGate .g-tab[data-tab=line]{--c:#4ade80}#spzGate .g-tab[data-tab=tg]{--c:#38bdf8}#spzGate .g-tab[data-tab=mem]{--c:#93c5fd}' +
-    '#spzGate .g-tab[data-tab=rev]{--c:#f5c56a}#spzGate .g-tab[data-tab=ed]{--c:#c084fc}#spzGate .g-tab[data-tab=ad]{--c:#f1f5f9}' +
+    /* three doors */
+    '#spzGate .g-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 18px}' +
+    '#spzGate .g-tab{--c:#cbd5e1;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px;min-width:0;min-height:62px;padding:9px 12px;border-radius:15px;cursor:pointer;text-align:left;' +
+    'border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025);color:#dbe3ee;font-family:inherit;transition:border-color .2s,background .2s}' +
+    '#spzGate .g-tab .g-ic{grid-row:1/3;width:22px;height:22px;color:var(--c)}#spzGate .g-tab b{font-size:14.5px;line-height:1.25;font-weight:800;align-self:end}#spzGate .g-tab small{font-size:11.5px;line-height:1.3;color:#8b95a7;align-self:start}' +
+    '#spzGate .g-tab:hover{border-color:color-mix(in srgb,var(--c) 45%,transparent)}#spzGate .g-tab.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);color:#fff}#spzGate .g-tab.on small{color:#c3cddc}' +
+    '#spzGate .g-tab[data-tab=mem]{--c:#7db8ff}#spzGate .g-tab[data-tab=rev]{--c:#f5c56a}#spzGate .g-tab[data-tab=team]{--c:#c9a2ff}' +
+    '#spzGate .g-sub{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 14px;border-radius:13px;background:rgba(0,0,0,.34)}#spzGate .g-sub button{height:38px;border:0;border-radius:10px;background:none;color:#a7b0c0;font:700 13.5px/1 inherit;font-family:inherit;cursor:pointer}#spzGate .g-sub button.on{background:rgba(255,255,255,.1);color:#fff}' +
+    /* sign up / sign in with one press */
+    '#spzGate .g-lead{margin:0 0 12px;text-align:center;font-size:13.5px;line-height:1.55;color:#c3cddc;text-wrap:balance}#spzGate .g-goo{min-height:44px;display:grid;place-items:center;color-scheme:light}#spzGate .g-goo:empty{min-height:0}#spzGate .g-goo p{margin:0;font-size:12.5px;color:#a7b0c0;text-align:center}' +
+    '#spzGate .g-soc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#spzGate .g-soc button{display:flex;align-items:center;justify-content:center;gap:9px;height:44px;border-radius:22px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 11%,transparent);color:#fff;font:700 14px/1 inherit;font-family:inherit;cursor:pointer}#spzGate .g-soc .g-ic{width:19px;height:19px;color:var(--c)}#spzGate .g-soc button:hover{background:color-mix(in srgb,var(--c) 20%,transparent)}' +
+    '#spzGate .g-or{display:flex;align-items:center;gap:12px;margin:18px 0 2px;font-size:12.5px;color:#8b95a7}#spzGate .g-or::before,#spzGate .g-or::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.09)}' +
+    '#spzGate .g-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#spzGate .g-bk{display:inline-flex;align-items:center;gap:4px;margin:0 0 8px;padding:6px 10px 6px 4px;border:0;background:none;color:#a7b0c0;font:700 13px/1 inherit;font-family:inherit;cursor:pointer}#spzGate .g-bk .g-ic{width:18px;height:18px}' +
+    '#spzGate .g-rk{display:block;width:100%;height:42px;margin-top:12px;border-radius:13px;border:1px solid rgba(255,255,255,.1);background:none;color:#a9c8f5;font:700 13px/1 inherit;font-family:inherit;cursor:pointer}#spzGate .g-rk:hover{background:rgba(255,255,255,.05)}' +
     /* pane head */
     '#spzGate .g-ph{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:8px}' +
     '#spzGate .g-ph b{display:block;font:800 15px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em}' +
@@ -165,8 +173,8 @@
     '#spzGate .g-spin{width:46px;height:46px;margin:8px auto 12px;border-radius:50%;border:3px solid rgba(147,197,253,.16);border-top-color:#93c5fd;animation:gSpin .9s linear infinite}' +
     '#spzGate .g-over{text-align:center;padding:6px 0}#spzGate .g-over .g-ic{width:34px;height:34px;color:#fcd34d}#spzGate .g-over h2{margin:6px 0;font-size:18px;color:#fcd34d}#spzGate .g-over p{color:#b7c4d8;font-size:13px}' +
     '@keyframes gSpin{to{transform:rotate(360deg)}}' +
-    '@media (max-width:520px){#spzGate .g-card{padding:18px 14px 14px;border-radius:22px}#spzGate .g-tabs{gap:5px}#spzGate .g-tab{height:56px;font-size:9.5px;letter-spacing:0;border-radius:12px}' +
-    '#spzGate .g-tab .g-ic{width:18px;height:18px}#spzGate .g-tab[data-tab=tg] span{font-size:8.6px;letter-spacing:-.02em}#spzGate .g-grid{grid-template-columns:1fr}#spzGate .g-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
+    '@media (max-width:520px){#spzGate .g-card{padding:18px 14px 14px;border-radius:22px}#spzGate .g-tabs{gap:6px}#spzGate .g-tab{grid-template-columns:1fr;justify-items:center;text-align:center;row-gap:2px;min-height:78px;padding:9px 4px}#spzGate .g-tab .g-ic{grid-row:auto;width:21px;height:21px}#spzGate .g-tab b{font-size:13.5px}#spzGate .g-tab small{font-size:10.5px}' +
+    '#spzGate .g-grid{grid-template-columns:1fr}#spzGate .g-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
     '@media (prefers-reduced-motion:reduce){#spzGate .g-bg i,#spzGate .g-card::before,#spzGate .g-stat i{animation:none}#spzGate .g-spin{animation-duration:3s}}';
   var root = null, bgRaf = 0;
   function mount() {
@@ -212,56 +220,93 @@
   function busy(text) { card('<div class="g-spin"></div><p style="text-align:center;color:#b7c4d8">' + esc(text || t('loading')) + '</p>'); }
 
   // ---------- the sign-in card ----------
-  var TABS = ['line', 'tg', 'mem', 'rev', 'ed', 'ad'];
-  var tab = 'ad', useKey = false, poll = null;
-  try { tab = localStorage.getItem('spz.chart.gate.tab') || 'ad'; if (TABS.indexOf(tab) < 0) tab = 'ad'; } catch (e) { /* default */ }
+  var TABS = ['mem', 'rev', 'team'];
+  var tab = 'mem', sub = 'ad', way = '', useKey = false, poll = null;   // sub = Editor or admin · way = 'line' / 'tg' while its QR is open
+  try {
+    var sv = localStorage.getItem('spz.chart.gate.tab') || '';
+    if (sv === 'ed' || sv === 'ad') { tab = 'team'; sub = sv; } else if (sv === 'rev') tab = 'rev';
+  } catch (e) { /* default */ }
+  function keepTab() { try { localStorage.setItem('spz.chart.gate.tab', tab === 'team' ? sub : tab); } catch (e) { /* ignore */ } }
+  function helper() {   // Google button + rights table, shared with SPACEZ TERMINAL
+    if (window.__SPZ_LOGIN) return Promise.resolve(window.__SPZ_LOGIN);
+    return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = '../assets/js/spz-login.js'; s.onload = function () { ok(window.__SPZ_LOGIN); }; s.onerror = no; document.head.appendChild(s); });
+  }
   function head(k1, k2, right) { return '<div class="g-ph"><div><b>' + esc(t(k1)) + '</b><small>' + esc(t(k2)) + '</small></div>' + (right || '') + '</div>'; }
   function hint(k) { return '<div class="g-hint">' + ic('lock') + '<span>' + esc(t(k)) + '</span></div>'; }
+  function accForm(rev) {
+    return '<form data-f="acc"><div class="g-two"><div><label for="gUser">' + esc(t('user')) + '</label><input id="gUser" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="' + esc(t('userPh')) + '"></div>' +
+      '<div><label for="gPass">' + esc(t('pass')) + '</label><input id="gPass" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false"></div></div>' +
+      '<button class="g-go" type="submit">' + esc(t('go')) + '</button></form>' + hint(rev ? 'hEd' : 'hMem');
+  }
   function form(msg) {
     clearInterval(poll);
-    var tabs = '<div class="g-stat"><i></i>' + esc(t('status')) + '</div><div class="g-tabs" role="tablist">' + TABS.map(function (k) {
-      return '<button type="button" role="tab" class="g-tab' + (k === tab ? ' on' : '') + '" data-tab="' + k + '" aria-selected="' + (k === tab) + '">' + ic(k) + '<span>' + esc(t(k)) + '</span></button>';
+    var tabs = '<div class="g-tabs" role="tablist">' + TABS.map(function (k) {
+      return '<button type="button" role="tab" class="g-tab' + (k === tab ? ' on' : '') + '" data-tab="' + k + '" aria-selected="' + (k === tab) + '">' + ic(k) + '<b>' + esc(t(k)) + '</b><small>' + esc(t(k + 'D')) + '</small></button>';
     }).join('') + '</div>';
     var body = '';
-    if (tab === 'ad' && !useKey) {
-      var rows = '';
-      for (var i = 1; i <= 50; i++) { var nn = (i < 10 ? '0' : '') + i; rows += '<div class="g5-row"><em>' + nn + '</em><input type="password" data-i="' + (i - 1) + '" placeholder="' + nn + '" autocomplete="off" spellcheck="false"></div>'; }
-      body = '<form data-f="a50">' + head('adT', 'adS', '<div class="g-cnt"><span id="g50n">0</span><small> / 50</small></div>') + '<div class="g-prog"><i id="g50b"></i></div>' +
-        '<div class="g-grid" id="g50">' + rows + '</div>' +
-        '<div class="g-tools"><button type="button" class="g-tool" data-tool="imp">' + ic('imp') + '<span>' + esc(t('imp')) + '</span></button>' +
-        '<button type="button" class="g-tool" data-tool="bulk">' + ic('bulk') + '<span>' + esc(t('bulk')) + '</span></button>' +
-        '<button type="button" class="g-tool" data-tool="mask">' + ic('mask') + '<span>' + esc(t('mask')) + '</span></button>' +
-        '<button type="button" class="g-tool" data-tool="clear">' + ic('clear') + '<span>' + esc(t('clear')) + '</span></button></div>' +
-        '<input type="file" id="g50f" accept=".txt,text/plain" hidden>' +
-        '<div class="g-bulk" id="g50k"><textarea id="g50t" spellcheck="false"></textarea><button type="button" class="g-tool" data-tool="spread">' + ic('bulk') + '<span>' + esc(t('spread')) + '</span></button><small>' + esc(t('bulkHint')) + '</small></div>' +
-        '<button class="g-go" type="submit">' + esc(t('go')) + '</button></form>' + hint('hAd') + '<button type="button" class="g-link" data-act="usekey">' + esc(t('useKey')) + '</button>';
-    } else if (tab === 'ad' || tab === 'ed') {
-      var k1 = tab === 'ad' ? 'adT' : 'edT', k2 = tab === 'ad' ? 'keyL' : 'edS';
-      body = '<form data-f="code">' + head(k1, k2) + '<input id="gCode" type="password" autocomplete="current-password" spellcheck="false" placeholder="' + esc(t('code')) + '">' +
-        '<button class="g-go" type="submit">' + esc(t('go')) + '</button></form>' + hint(tab === 'ad' ? 'hAd' : 'hEd') +
-        (tab === 'ad' ? '<button type="button" class="g-link" data-act="use50">' + esc(t('use50')) + '</button>' : '');
-    } else if (tab === 'mem' || tab === 'rev') {
-      body = '<form data-f="acc">' + head(tab === 'rev' ? 'revT' : 'memT', tab === 'rev' ? 'revS' : 'memS') + '<label for="gUser">' + esc(t('user')) + '</label><input id="gUser" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="' + esc(t('userPh')) + '">' +
-        '<label for="gPass">' + esc(t('pass')) + '</label><input id="gPass" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false">' +
-        '<button class="g-go" type="submit">' + esc(t('go')) + '</button></form>' + hint(tab === 'rev' ? 'hEd' : 'hMem');
+    if (tab === 'mem' && way) {
+      body = '<button type="button" class="g-bk" data-act="back">' + ic('back') + esc(t('back')) + '</button>' + head(way === 'tg' ? 'tgT' : 'lineT', 'qrS') + '<div class="g-qr" id="gQr" style="--qc:' + (way === 'tg' ? '#38bdf8' : '#4ade80') + '"><div class="g-spin"></div></div>';
+    } else if (tab === 'mem') {
+      body = '<p class="g-lead" id="gLead">' + esc(t('quick', { r: 'Free' })) + '</p><div class="g-goo" id="gGoo"></div>' +
+        '<div class="g-soc"><button type="button" data-way="line" style="--c:#4ade80">' + ic('line') + 'LINE</button><button type="button" data-way="tg" style="--c:#38bdf8">' + ic('tg') + 'Telegram</button></div>' +
+        '<div class="g-or">' + esc(t('orU')) + '</div>' + accForm(false);
+    } else if (tab === 'rev') {
+      body = head('revT', 'revS') + accForm(true);
     } else {
-      body = head(tab === 'tg' ? 'tgT' : 'lineT', 'qrS') + '<div class="g-qr" id="gQr" style="--qc:' + (tab === 'tg' ? '#38bdf8' : '#4ade80') + '"><div class="g-spin"></div></div>' + hint('hTrial');
+      body = '<div class="g-sub" role="tablist">' + ['ed', 'ad'].map(function (k) { return '<button type="button" role="tab" data-sub="' + k + '" aria-selected="' + (k === sub) + '" class="' + (k === sub ? 'on' : '') + '">' + esc(t(k)) + '</button>'; }).join('') + '</div>';
+      if (sub === 'ad' && !useKey) {
+        var rows = '';
+        for (var i = 1; i <= 50; i++) { var nn = (i < 10 ? '0' : '') + i; rows += '<div class="g5-row"><em>' + nn + '</em><input type="password" data-i="' + (i - 1) + '" placeholder="' + nn + '" autocomplete="off" spellcheck="false"></div>'; }
+        body += '<form data-f="a50">' + head('adT', 'adS', '<div class="g-cnt"><span id="g50n">0</span><small> / 50</small></div>') + '<div class="g-prog"><i id="g50b"></i></div>' +
+          '<div class="g-grid" id="g50">' + rows + '</div>' +
+          '<div class="g-tools"><button type="button" class="g-tool" data-tool="imp">' + ic('imp') + '<span>' + esc(t('imp')) + '</span></button>' +
+          '<button type="button" class="g-tool" data-tool="bulk">' + ic('bulk') + '<span>' + esc(t('bulk')) + '</span></button>' +
+          '<button type="button" class="g-tool" data-tool="mask">' + ic('mask') + '<span>' + esc(t('mask')) + '</span></button>' +
+          '<button type="button" class="g-tool" data-tool="clear">' + ic('clear') + '<span>' + esc(t('clear')) + '</span></button></div>' +
+          '<input type="file" id="g50f" accept=".txt,text/plain" hidden>' +
+          '<div class="g-bulk" id="g50k"><textarea id="g50t" spellcheck="false"></textarea><button type="button" class="g-tool" data-tool="spread">' + ic('bulk') + '<span>' + esc(t('spread')) + '</span></button><small>' + esc(t('bulkHint')) + '</small></div>' +
+          '<button class="g-go" type="submit">' + esc(t('go')) + '</button></form>' + hint('hAd') + '<button type="button" class="g-link" data-act="usekey">' + esc(t('useKey')) + '</button>';
+      } else {
+        body += '<form data-f="code">' + head(sub === 'ad' ? 'adT' : 'edT', sub === 'ad' ? 'keyL' : 'edS') + '<input id="gCode" type="password" autocomplete="current-password" spellcheck="false" placeholder="' + esc(t('code')) + '">' +
+          '<button class="g-go" type="submit">' + esc(t('go')) + '</button></form>' + hint(sub === 'ad' ? 'hAd' : 'hEd') +
+          (sub === 'ad' ? '<button type="button" class="g-link" data-act="use50">' + esc(t('use50')) + '</button>' : '');
+      }
     }
-    card(tabs + body + '<div class="g-msg" id="gMsg">' + esc(msg || '') + '</div>');
-    if (tab === 'line' || tab === 'tg') startQr(tab === 'tg' ? 'telegram' : 'line');
-    var first = root.querySelector('.g-host input:not([type=file])'); if (first && window.innerWidth > 700) setTimeout(function () { first.focus(); }, 30);
+    card(tabs + body + '<div class="g-msg" id="gMsg">' + esc(msg || '') + '</div><button type="button" class="g-rk" data-act="ranks">' + esc(t('ranks')) + '</button>');
+    if (tab === 'mem' && way) startQr(way === 'tg' ? 'telegram' : 'line');
+    else if (tab === 'mem') googleBtn();
+    var first = tab === 'mem' ? null : root.querySelector('.g-host input:not([type=file])'); if (first && window.innerWidth > 700) setTimeout(function () { first.focus(); }, 30);
+  }
+  function googleBtn() {
+    helper().then(function (H) {
+      var box = document.getElementById('gGoo'); if (!H || !box) return;
+      H.options().then(function (o) { var l = document.getElementById('gLead'); if (l && o && !o.old) l.textContent = o.open === false ? t('closed') : t('quick', { r: { free: 'Free', pro: 'Pro', ultra: 'Ultra', elite: 'Elite', hole: 'Singularity' }[o.rank] || 'Free' }); });
+      return H.google(box, { lang: lang, site: 'chart', width: Math.min(400, box.clientWidth), wait: function (on) { setMsg(on ? t('loading') : '', true); }, ok: accIn, bad: function (e) { setMsg(errText({ error: e })); } }).then(function (r) {
+        if (r === 'inapp') box.innerHTML = '<p>' + esc(t('gNo')) + '</p>'; else if (r === 'net') box.innerHTML = '<p>' + esc(t('gNet')) + '</p>';
+      });
+    }).catch(function () { /* the other ways still work */ });
+  }
+  // a member account answered: keep its token for SPACEZ TERMINAL too, then open the chart with it
+  function accIn(j) {
+    var a = j.account || {}, s = a.sites || {};
+    if (a.role !== 'editor' && a.role !== 'reviewer' && s.terminal !== false) { try { localStorage.setItem('spz.acc.token', j.token); } catch (e) { /* ignore */ } }
+    return signIn({ key: 'acc.' + j.token });
   }
   function setMsg(m, ok) { var e = document.getElementById('gMsg'); if (e) { e.textContent = m || ''; e.classList.toggle('ok', !!ok); } }
   function errText(j) {
     if (j && j.error === 'no_site') return t('noSite');
     if (j && j.error === 'disabled') return t('off');
+    if (j && j.error === 'signup_closed') return t('closed');
+    if (j && j.error === 'signup_full') return t('full');
+    if (j && j.error === 'net') return t('net');
+    if (j && (j.error === 'google_down' || j.error === 'not_configured')) return t('gBad');
     return j && (j._s === 429 || j.error === 'locked' || j.error === 'too_many') ? t('locked') : t('bad');
   }
   var fresh = false;
   function signIn(body) {
     var btn = root && root.querySelector('.g-go'); if (btn) btn.disabled = true;
     return post('/api/chart/login', body).then(function (j) {
-      if (j.ok && j.token) { fresh = true; store.set({ token: j.token, role: j.role, exp: j.exp, until: j.until || 0, name: j.name || '', as: j.as || '' }); return open(); }
+      if (j.ok && j.token) { fresh = true; store.set({ token: j.token, role: j.role, exp: j.exp, until: j.until || 0, name: j.name || '', as: j.as || '', id: j.id || (body.key && body.key.indexOf('acc.') === 0 ? 1 : '') }); return open(); }
       if (j.error === 'trial_over') { over('trial'); return; }
       if (j.error === 'expired') { over('exp'); return; }
       if (btn) btn.disabled = false;
@@ -278,7 +323,12 @@
       poll = setInterval(function () {
         if (++tries > 150) { clearInterval(poll); return; }
         fetch(W + '/api/session/status?code=' + encodeURIComponent(j.code), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
-          if (s && s.status === 'linked') { clearInterval(poll); signIn({ sess: j.code }); }
+          if (s && s.status === 'linked') { clearInterval(poll); post('/api/acc/app', { sess: j.code, site: 'chart' }).catch(function () { return {}; }).then(function (a) {
+            if (a && a.ok && a.token) return accIn(a);   // the person's own account: one ID and one rank on both sites
+            if (a && a.error === 'expired') { over('exp'); return; }
+            if (a && /^(disabled|no_site|signup_closed|signup_full)$/.test(a.error || '')) { setMsg(errText(a)); return; }
+            signIn({ sess: j.code });   // an older server
+          }); }
         }, function () { /* keep polling */ });
       }, 2000);
     }, function () { setMsg(t('net')); });
@@ -324,7 +374,9 @@
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('#spzGate')) return;
     var b = e.target.closest('[data-tab]');
-    if (b) { tab = b.dataset.tab; try { localStorage.setItem('spz.chart.gate.tab', tab); } catch (x) { /* ignore */ } form(); return; }
+    if (b) { tab = b.dataset.tab; way = ''; keepTab(); form(); return; }
+    b = e.target.closest('[data-sub]'); if (b) { sub = b.dataset.sub; keepTab(); form(); return; }
+    b = e.target.closest('[data-way]'); if (b) { way = b.dataset.way; form(); return; }
     var tl = e.target.closest('[data-tool]');
     if (tl) {
       var k = tl.dataset.tool;
@@ -339,6 +391,8 @@
     var w = act.dataset.act;
     if (w === 'retry') boot();
     else if (w === 'other') { store.clear(); form(); }
+    else if (w === 'back') { way = ''; form(); }
+    else if (w === 'ranks') helper().then(function (H) { H.ranks(lang); }, function () { setMsg(t('net')); });
     else if (w === 'usekey') { useKey = true; form(); }
     else if (w === 'use50') { useKey = false; form(); }
   });
@@ -361,7 +415,7 @@
         post('/api/acc/logout', { token: j.token }).catch(function () { /* ignore */ });
         if (btn) btn.disabled = false; setMsg(t('notRev')); return;
       }
-      if (j.ok && j.token) return signIn({ key: 'acc.' + j.token });
+      if (j.ok && j.token) return accIn(j);
       if (j.error === 'expired') { over('exp'); return; }
       if (btn) btn.disabled = false;
       setMsg(errText(j));
@@ -399,7 +453,7 @@
           return new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
         })
         .then(function (plain) {
-          window.__SPZ_GATE = { role: j.role, as: j.as || s.as || '', exp: s.exp, until: j.until || 0, name: j.name || s.name || '', trialEnd: j.trialEnd, fresh: fresh, logout: logout };
+          window.__SPZ_GATE = { role: j.role, as: j.as || s.as || '', exp: s.exp, until: j.until || 0, name: j.name || s.name || '', id: typeof s.id === 'string' ? s.id : '', trialEnd: j.until ? j.trialEnd : 0, fresh: fresh, logout: logout };
           var url = URL.createObjectURL(new Blob([plain], { type: 'text/javascript' }));
           var sc = document.createElement('script');
           sc.src = url;
@@ -417,8 +471,24 @@
     var s = store.get();
     store.clear();
     if (s) post('/api/chart/logout', { token: s.token }).catch(function () { /* gone anyway */ });
+    if (s && s.role === 'basic') { var k = null; try { k = localStorage.getItem('spz.acc.token'); localStorage.removeItem('spz.acc.token'); } catch (e) { /* ignore */ } if (k) post('/api/acc/logout', { token: k }).catch(function () { /* gone anyway */ }); }
     location.reload();
   }
-  function boot() { if (store.get()) open(); else form(); }
+  // signed in on SPACEZ TERMINAL already? A member goes straight in; the team always signs in here itself
+  function boot() {
+    if (store.get()) { open(); return; }
+    var k = null; try { k = localStorage.getItem('spz.acc.token'); } catch (e) { /* ignore */ }
+    if (!k) { form(); return; }
+    busy();
+    post('/api/acc/me', { token: k }).then(function (j) {
+      var a = j && j.ok && j.account;
+      if (!a || a.role === 'editor' || a.role === 'reviewer' || (a.sites && a.sites.chart === false)) { form(); return; }
+      busy(t('as', { n: a.displayName || a.username }));
+      return post('/api/chart/login', { key: 'acc.' + k }).then(function (q) {
+        if (!q.ok || !q.token) { form(q.error === 'trial_over' ? '' : errText(q)); return; }
+        fresh = true; store.set({ token: q.token, role: q.role, exp: q.exp, until: q.until || 0, name: q.name || '', as: q.as || '', id: q.id || a.username }); return open();
+      });
+    }).catch(function () { form(); });
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

@@ -402,7 +402,13 @@
     errBad:{en:'Incorrect password',th:'รหัสผ่านไม่ถูกต้อง'},
     errEmpty:{en:'Enter a password first',th:'กรุณากรอกรหัสผ่าน'},
     errLock:{en:'Too many attempts — try again in ',th:'พยายามผิดหลายครั้งเกินไป ลองใหม่ในอีก '},
-    tabMember:{en:'MEMBER',th:'MEMBER'},
+    tabMember:{en:'Member',th:'สมาชิก'}, tabMemberD:{en:'Everyone',th:'ทุกคนที่อยากใช้'}, tabReviewerD:{en:'Lecturers',th:'อาจารย์ ผู้ตรวจ'}, tabTeam:{en:'Team',th:'ทีมงาน'}, tabTeamD:{en:'Editor, admin',th:'Editor แอดมิน'}, teamAdmin:{en:'Admin',th:'แอดมิน'},
+    lead:{en:'First time here? Just press one: your account is made for you and starts as {r}',th:'เข้าใช้ครั้งแรก กดได้เลย ระบบสร้างบัญชีให้เอง เริ่มที่ยศ {r}'},
+    leadClosed:{en:'New members are not open right now. Please ask the admin.',th:'ตอนนี้ยังไม่เปิดรับสมาชิกใหม่ ติดต่อแอดมินนะคะ'},
+    gFull:{en:'Sign-ups are full for today. Please try again tomorrow.',th:'วันนี้มีคนสมัครเต็มแล้ว ลองใหม่พรุ่งนี้นะคะ'}, gBad:{en:"Google couldn't confirm it is you. Please try again.",th:'Google ยืนยันตัวตนไม่สำเร็จ ลองใหม่อีกครั้งนะคะ'},
+    gInapp:{en:'Open this page in Safari or Chrome to sign in with Google',th:'เปิดหน้านี้ใน Safari หรือ Chrome ถึงจะเข้าด้วย Google ได้'}, gNet:{en:"Couldn't load the Google button. Try again, or use LINE",th:'โหลดปุ่ม Google ไม่ได้ ลองใหม่หรือใช้ LINE แทนนะคะ'},
+    myId:{en:'Your ID',th:'ไอดีของคุณ'}, myIdCopy:{en:'Copy',th:'คัดลอก'}, myIdDone:{en:'Copied',th:'คัดลอกแล้ว'},
+    ranksBtn:{en:'What each rank may do',th:'แต่ละยศทำอะไรได้บ้าง'},
     tabFull:{en:'ADMIN',th:'ADMIN'},
     tabLine:{en:'LINE',th:'LINE'},
     lineRowConnect:{en:'Connect LINE',th:'เชื่อมต่อ LINE'},
@@ -459,7 +465,7 @@
     accOff:{en:'This account is turned off.',th:'บัญชีนี้ถูกปิดใช้งาน'},
     accExp:{en:'This account has reached its end date and was closed.',th:'บัญชีนี้หมดอายุแล้ว และถูกปิดไปแล้ว'},
     accNoSite:{en:'This account is not allowed on SPACEZ TERMINAL.',th:'บัญชีนี้ไม่ได้รับสิทธิ์เข้า SPACEZ TERMINAL'},
-    accOr:{en:'or connect an app',th:'หรือเชื่อมต่อผ่านแอป'},
+    accOr:{en:'or use the username the admin gave you',th:'หรือใช้ชื่อผู้ใช้ที่แอดมินให้มา'},
     memberLoggedS:{en:'You have member access.',th:'คุณเข้าสู่ระบบระดับ MEMBER แล้ว'},
     lineLoggedT:{en:'LINE',th:'LINE'},
     lineLoggedS:{en:'Signed in via LINE — you have the same access as a member.',th:'เข้าสู่ระบบผ่าน LINE — คุณมีสิทธิ์เข้าถึงเทียบเท่าเมมเบอร์'},
@@ -656,7 +662,8 @@
   var gate, paneAdv, errAdv, btnAdv, advFilled, advBar;
   var paneOut, paneMember, paneEditor, tabsEl, memberLineBtn, memberTgBtn, upgradeBtn;
   var errEditor, editorInput, btnEditor;
-  var activeTab = 'member';
+  var activeTab = 'member', lastTeam = 'full';
+  try { if(localStorage.getItem('spz.gate.team') === 'editor') lastTeam = 'editor'; } catch(e){}
   var advInputs = [];
   var attempts = 0, lockUntil = 0;
   var adminTrigger = null;
@@ -676,28 +683,23 @@
           '<div class="cag-status"><i></i><span data-x="status"></span></div>' +
 
           '<div class="cag-tiers" id="cagTabs">' +
-            '<button class="cag-tier line" type="button" id="cagLineTab">' +
-              '<svg class="cag-tier-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 20l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>' +
-              '<b data-x="tabLine"></b></button>' +
-            '<button class="cag-tier tg" type="button" id="cagTgTab">' +
-              '<svg class="cag-tier-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>' +
-              '<b data-x="tabTg"></b></button>' +
             '<button class="cag-tier m" type="button" data-tab="member">' +
               '<svg class="cag-tier-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>' +
-              '<b data-x="tabMember"></b></button>' +
+              '<b data-x="tabMember"></b><small data-x="tabMemberD"></small></button>' +
             '<button class="cag-tier r" type="button" data-tab="reviewer">' +
               '<svg class="cag-tier-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>' +
-              '<b data-x="tabReviewer"></b></button>' +
-            '<button class="cag-tier e" type="button" data-tab="editor">' +
-              '<svg class="cag-tier-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>' +
-              '<b data-x="tabEditor"></b></button>' +
-            '<button class="cag-tier f" type="button" data-tab="full">' +
-              '<svg class="cag-tier-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-3z"/><path d="M9.3 12.3l1.9 1.9 3.5-3.5"/></svg>' +
-              '<b data-x="tabFull"></b></button>' +
+              '<b data-x="tabReviewer"></b><small data-x="tabReviewerD"></small></button>' +
+            /* 2026-12-31 (owner: six tabs plus ranks were confusing): Member · Reviewer · Team, the same three doors as SPACEZ Chart */
+            '<button class="cag-tier t" type="button" data-tab="team">' +
+              '<svg class="cag-tier-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.2 6-5.2s5.4 1.8 6 5.2"/><path d="M15.5 5.7a3 3 0 0 1 0 5.7M17.5 14.7c2 .7 3.2 2.3 3.5 4.8"/></svg>' +
+              '<b data-x="tabTeam"></b><small data-x="tabTeamD"></small></button>' +
           '</div>' +
+
+          '<div class="cag-team" id="cagTeam" hidden><button type="button" data-team="editor">Editor</button><button type="button" data-team="full" data-x="teamAdmin"></button></div>' +
 
           '<div class="cag-pane" id="cagPaneOut">' +
             '<div class="cag-head"><div><b data-x="loggedT"></b><span data-x="loggedS"></span></div></div>' +
+            '<button class="cag-myid" type="button" id="cagMyId" hidden></button>' +
             '<div class="cag-admin-bio hidden" id="cagAdminBio"></div>' +
             '<div class="cag-admin-links hidden" id="cagAdminLinks">' +
             '<button class="cag-admin-link cag-brain-hero" type="button" id="cagBtnBrain">' +
@@ -838,29 +840,19 @@
           '</div>' +
 
           '<div class="cag-pane" id="cagPaneMember">' +
-            '<div class="cag-head"><div><b data-x="memberT"></b><span data-x="memberS"></span></div></div>' +
+            '<p class="cag-lead" id="cagLead"></p>' +
+            '<div class="cag-goo" id="cagGoo"></div>' +
+            '<div class="cag-soc">' +
+              '<button class="cag-socb l" type="button" id="cagMemberLineBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c-5 0-9 3.2-9 7.2 0 3.6 3.2 6.6 7.5 7.1l-.4 2.7c-.1.5.4.8.8.6 2.9-1.6 6.5-4.2 8.2-6.6 1.2-1.4 1.9-2.6 1.9-3.8 0-4-4-7.2-9-7.2z"/></svg>LINE</button>' +
+              '<button class="cag-socb t" type="button" id="cagMemberTgBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 4.5L2.8 11.6c-.8.3-.7 1.4.1 1.6l4.6 1.3 1.7 5.3c.2.7 1.1.9 1.6.3l2.5-2.6 4.6 3.4c.6.4 1.4.1 1.6-.6l3-14.4c.2-.9-.6-1.6-1.4-1.2z"/><path d="M7.5 14.5L18 7.5l-8.2 8.4"/></svg>Telegram</button>' +
+            '</div>' +
             '<div class="cag-acc">' +
-              '<div class="cag-acc-h" data-x="accH"></div>' +
+              '<div class="cag-acc-or" data-x="accOr"></div>' +
               '<input class="cag-pw cag-acc-in" type="text" id="cagAccUser" autocomplete="username" spellcheck="false" autocapitalize="characters">' +
               '<input class="cag-pw cag-acc-in" type="password" id="cagAccPass" autocomplete="current-password" spellcheck="false">' +
               '<div class="cag-err hidden" id="cagErrAcc"></div>' +
               '<button class="cag-btn" type="button" id="cagAccGo" data-x="accGo"></button>' +
-              '<div class="cag-acc-or" data-x="accOr"></div>' +
             '</div>' +
-            '<div class="cag-member-linenote" data-x="memberLineNote"></div>' +
-            '<button class="cag-btn" type="button" id="cagMemberLineBtn">' +
-              '<svg class="cag-btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 20l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>' +
-              '<span data-x="memberLineCta"></span></button>' +
-            '<button class="cag-btn" type="button" id="cagMemberTgBtn">' +
-              '<svg class="cag-btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>' +
-              '<span data-x="memberTgCta"></span></button>' +
-            '<button class="cag-ghost" type="button" id="cagMemberFbBtn">' +
-              '<svg class="cag-ghost-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M15.5 12.5h-2v7h-3v-7H9v-2.5h1.5V8.5c0-1.6.9-2.9 3-2.9h2v2.5h-1.3c-.5 0-.7.3-.7.8v1.1h2l-.3 2.5z"/></svg>' +
-              '<span data-x="memberFbCta"></span></button>' +
-            '<button class="cag-ghost" type="button" id="cagMemberGoogleBtn">' +
-              '<svg class="cag-ghost-ico" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/></svg>' +
-              '<span data-x="memberGoogleCta"></span></button>' +
-            '<button class="cag-ghost" type="button" id="cagToFull" data-x="toFullLink"></button>' +
             '<div class="cag-member-bio" id="cagMemberBio"></div>' +
           '</div>' +
 
@@ -897,8 +889,8 @@
             '</div>' +
             '<div class="cag-err hidden" id="cagErrAdv"></div>' +
             '<button class="cag-btn" type="button" id="cagBtnAdv"><span data-x="enterAdv"></span></button>' +
-            '<button class="cag-ghost" type="button" id="cagToMember" data-x="toMemberLink"></button>' +
           '</div>' +
+          '<button class="cag-ranks" type="button" id="cagRanks" data-x="ranksBtn"></button>' +
         '</div>' +
       '</div>' +
       '<div class="cag-boot" id="cagBoot">' +
@@ -1116,6 +1108,7 @@
     tabsEl.querySelectorAll('[data-tab]').forEach(function(btn){
       btn.addEventListener('click', function(){
         activeTab = btn.getAttribute('data-tab');
+        if(activeTab === 'team') activeTab = lastTeam;
         clearErr(errAdv);
         clearErr(errEditor);
         paint();
@@ -1127,8 +1120,15 @@
     memberTgBtn.addEventListener('click', function(){
       if(window.__SPZ_TG) window.__SPZ_TG.open();
     });
-    gate.querySelector('#cagToFull').addEventListener('click', function(){ activeTab = 'full'; paint(); });
-    gate.querySelector('#cagToMember').addEventListener('click', function(){ activeTab = 'member'; clearErr(errAdv); paint(); });
+    gate.querySelector('#cagTeam').addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-team]'); if(!b) return;
+      activeTab = lastTeam = b.getAttribute('data-team'); try { localStorage.setItem('spz.gate.team', lastTeam); } catch(e){}
+      clearErr(errAdv); clearErr(errEditor); paint();
+    });
+    gate.querySelector('#cagMyId').addEventListener('click', function(){
+      var b = this, c = b.querySelector('code'); try { navigator.clipboard.writeText(c.textContent).then(function(){ b.querySelector('i').textContent = Tt(TXT.myIdDone); }, function(){}); } catch(e){}
+    });
+    gate.querySelector('#cagRanks').addEventListener('click', function(){ loginHelper(function(H){ var st = window.__SPZ_ACC ? window.__SPZ_ACC.state() : {}; H.ranks(Lg(), st.status === 'linked' ? st.rank : ''); }); });
     upgradeBtn.addEventListener('click', function(){ activeTab = 'full'; logout(); paint(); });
 
     // LINE identity is a separate, personal login layered on top of this
@@ -1139,9 +1139,6 @@
     // shared session/modal that the Watchlist page owns via
     // window.__SPZ_LINE, so there is only ever one LINE popup/session
     // no matter which entry point opened it.
-    gate.querySelector('#cagLineTab').addEventListener('click', function(){
-      if(window.__SPZ_LINE) window.__SPZ_LINE.open();
-    });
     gate.querySelector('#cagLineRowBtn').addEventListener('click', function(){
       if(!window.__SPZ_LINE) return;
       var st = window.__SPZ_LINE.state();
@@ -1165,9 +1162,6 @@
 
     // Telegram tab/row -- same wiring as the LINE block just above, one
     // provider swapped for the other (see part-61.js's window.__SPZ_TG).
-    gate.querySelector('#cagTgTab').addEventListener('click', function(){
-      if(window.__SPZ_TG) window.__SPZ_TG.open();
-    });
     gate.querySelector('#cagTgRowBtn').addEventListener('click', function(){
       if(!window.__SPZ_TG) return;
       var st = window.__SPZ_TG.state();
@@ -1193,12 +1187,6 @@
       if(st.status === 'linked') window.__SPZ_GOOGLE.logout();
       else window.__SPZ_GOOGLE.open();
     });
-    gate.querySelector('#cagMemberFbBtn').addEventListener('click', function(){
-      if(window.__SPZ_FB) window.__SPZ_FB.open();
-    });
-    gate.querySelector('#cagMemberGoogleBtn').addEventListener('click', function(){
-      if(window.__SPZ_GOOGLE) window.__SPZ_GOOGLE.open();
-    });
     document.addEventListener('spz:fb', function(){ paint(); });
     document.addEventListener('spz:google', function(){ paint(); });
 
@@ -1220,6 +1208,31 @@
     document.addEventListener('spz:acc', function(){ paint(); });
 
     paint();
+  }
+
+  /* 2026-12-31: the Google button and the table of rights are shared with SPACEZ Chart (assets/js/spz-login.js, loaded when the card is opened) */
+  var helperWait = null;
+  function loginHelper(cb){
+    if(window.__SPZ_LOGIN){ cb(window.__SPZ_LOGIN); return; }
+    if(helperWait){ helperWait.push(cb); return; }
+    helperWait = [cb];
+    var s = document.createElement('script'); s.src = 'assets/js/spz-login.js';
+    s.onload = function(){ var q = helperWait; helperWait = null; if(window.__SPZ_LOGIN) q.forEach(function(f){ f(window.__SPZ_LOGIN); }); };
+    s.onerror = function(){ helperWait = null; };
+    document.head.appendChild(s);
+  }
+  var gooKey = '';
+  function paintGoogle(){
+    var box = gate && gate.querySelector('#cagGoo'); if(!box || gate.hidden || !box.offsetParent) return;
+    var err = gate.querySelector('#cagErrAcc'), RK = { free:'Free', pro:'Pro', ultra:'Ultra', elite:'Elite', hole:'Singularity' };
+    loginHelper(function(H){
+      H.options().then(function(o){ var l = gate.querySelector('#cagLead'); if(l && o && !o.old) l.textContent = o.open === false ? Tt(TXT.leadClosed) : Tt(TXT.lead).replace('{r}', RK[o.rank] || 'Free'); });
+      var key = Lg() + '|' + Math.min(400, box.clientWidth); if(key === gooKey && box.firstChild) return; gooKey = key;
+      H.google(box, { lang:Lg(), site:'terminal', width:Math.min(400, box.clientWidth), wait:function(on){ box.classList.toggle('busy', on); if(on) clearErr(err); },
+        ok:function(j){ if(window.__SPZ_ACC) window.__SPZ_ACC.accept(j); gate.hidden = true; },
+        bad:function(e){ showErr(err, Tt(e === 'signup_closed' ? TXT.leadClosed : e === 'signup_full' ? TXT.gFull : e === 'disabled' ? TXT.accOff : e === 'expired' ? TXT.accExp : e === 'no_site' ? TXT.accNoSite : e === 'locked' ? TXT.accLocked : TXT.gBad)); } })
+        .then(function(r){ if(r === 'inapp') box.innerHTML = '<p>' + Tt(TXT.gInapp) + '</p>'; else if(r === 'net') box.innerHTML = '<p>' + Tt(TXT.gNet) + '</p>'; });
+    });
   }
 
   function paint(){
@@ -1265,14 +1278,17 @@
         if(['cagBtnBrain','cagBtnArena','cagBtnPrintReport','cagBtnElliott'].indexOf(b.id) === -1) b.classList.add('hidden');
       });
       var elb = adminLinks.querySelector('#cagBtnElliott'); if(elb && memberOnly) elb.classList.remove('hidden');
+      ['#cagBtnBrain','#cagBtnArena'].forEach(function(q){ var b = adminLinks.querySelector(q); if(b && !memberOnly) b.classList.remove('hidden'); });
       [['#cagBtnBrain','brain'],['#cagBtnArena','exams'],['#cagBtnPrintReport','print'],['#cagBtnElliott','elliott']].forEach(function(x){
-        var b = adminLinks.querySelector(x[0]); if(b) b.classList.toggle('cag-perm-off', !canPerm(x[1]));
+        var b = adminLinks.querySelector(x[0]); if(b){ b.classList.toggle('cag-perm-off', !canPerm(x[1])); if(memberOnly) b.classList.toggle('hidden', !canPerm(x[1])); }   /* a member sees only what the rank opens; the table of ranks is one press away */
       });
       /* 2026-11-16: an Editor / Reviewer saw empty "publish" and "reports" headings -- hide a group with nothing in it */
       adminLinks.querySelectorAll('.cag-admin-group').forEach(function(g){
         g.style.display = g.querySelector('.cag-admin-link:not(.hidden)') ? '' : 'none';
       });
     }
+    var idEl = gate.querySelector('#cagMyId'), ast = window.__SPZ_ACC ? window.__SPZ_ACC.state() : {};
+    if(idEl){ idEl.hidden = !(accLinked && ast.username); idEl.innerHTML = idEl.hidden ? '' : '<span>' + Tt(TXT.myId) + '</span><code></code><i>' + Tt(TXT.myIdCopy) + '</i>'; if(!idEl.hidden) idEl.querySelector('code').textContent = ast.username; }
     var adminBioEl = gate.querySelector('#cagAdminBio');
     if(adminBioEl) adminBioEl.classList.toggle('hidden', currentTier !== 'full');
     if(paneMember) paneMember.classList.toggle('active', !loggedIn && activeTab === 'member');
@@ -1280,9 +1296,19 @@
     if(paneAdv) paneAdv.classList.toggle('active', !loggedIn && activeTab === 'full');
     if(tabsEl){
       tabsEl.querySelectorAll('[data-tab]').forEach(function(btn){
-        btn.classList.toggle('on', btn.getAttribute('data-tab') === activeTab);
+        var dt = btn.getAttribute('data-tab');
+        btn.classList.toggle('on', dt === activeTab || (dt === 'team' && (activeTab === 'editor' || activeTab === 'full')));
       });
     }
+    var teamEl = gate.querySelector('#cagTeam');
+    if(teamEl){
+      teamEl.hidden = loggedIn || (activeTab !== 'editor' && activeTab !== 'full');
+      teamEl.querySelectorAll('[data-team]').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-team') === activeTab); });
+    }
+    var leadEl = gate.querySelector('#cagLead'); if(leadEl && !leadEl.textContent) leadEl.textContent = Tt(TXT.lead).replace('{r}', 'Free');
+    if(!loggedIn && activeTab === 'member') setTimeout(paintGoogle, 0);
+    /* Facebook and the old identity-only Google were never set up: Google is a real account now */
+    ['#cagFbRow', '#cagGoogleRow'].forEach(function(q){ var r = gate.querySelector(q); if(r) r.style.display = 'none'; });
     if(upgradeBtn) upgradeBtn.classList.toggle('hidden', currentTier !== 'member');
     // The generic site "Log out" only makes sense once a member/admin code
     // was actually entered -- for a visitor who is only here via LINE
@@ -1365,7 +1391,7 @@
         // linked both LINE and Telegram): real tier first, then LINE (it
         // alone also carries a personal watchlist), then Telegram.
         loggedT: currentTier === 'full' ? TXT.loggedT : currentTier === 'editor' ? (isReviewer() ? TXT.reviewerLoggedT : TXT.editorLoggedT) : currentTier === 'member' ? TXT.memberLoggedT : accLinked ? TXT.accLoggedT : lineLinked ? TXT.lineLoggedT : TXT.tgLoggedT,
-        loggedS: currentTier === 'full' ? TXT.loggedS : currentTier === 'editor' ? (isReviewer() ? TXT.reviewerLoggedS : TXT.editorLoggedS) : currentTier === 'member' ? TXT.memberLoggedS : accLinked ? TXT.accLoggedS : lineLinked ? TXT.lineLoggedS : TXT.tgLoggedS,
+        loggedS: currentTier === 'full' ? TXT.loggedS : currentTier === 'editor' ? (isReviewer() ? TXT.reviewerLoggedS : TXT.editorLoggedS) : currentTier === 'member' ? TXT.memberLoggedS : accLinked ? accLine() : lineLinked ? TXT.lineLoggedS : TXT.tgLoggedS,
         accH: TXT.accH, accGo: TXT.accGo, accOr: TXT.accOr,
         logoutBtn: TXT.logoutBtn, upgradeBtn: TXT.upgradeBtn,
         adminAddAnalysis: TXT.adminAddAnalysis, adminPrintReport: TXT.adminPrintReport, adminPrintAll: TXT.adminPrintAll, adminBoard: TXT.adminBoard,
@@ -1374,7 +1400,7 @@
         adminPro: TXT.adminPro, adminBriefing: TXT.adminBriefing, adminQuietValue: TXT.adminQuietValue,
         adminQrCode: TXT.adminQrCode, adminElliott: TXT.adminElliott, adminArena: TXT.adminArena, adminArenaSub: TXT.adminArenaSub, adminArenaGo: TXT.adminArenaGo, adminNotes: TXT.adminNotes, adminGradebook: TXT.adminGradebook, adminEbook: TXT.adminEbook, adminBrain: TXT.adminBrain, adminBrainSub: TXT.adminBrainSub, adminBrainTag: TXT.adminBrainTag, adminBrainGo: TXT.adminBrainGo, adminBrainC1: TXT.adminBrainC1, adminBrainC2: TXT.adminBrainC2, adminBrainC3: TXT.adminBrainC3, adminBrainC4: TXT.adminBrainC4, adminBrainC5: TXT.adminBrainC5, adminSecMap: TXT.adminSecMap,
         adminGroupPublish: TXT.adminGroupPublish, adminGroupReports: TXT.adminGroupReports, adminGroupTools: TXT.adminGroupTools,
-        tabMember: TXT.tabMember, tabFull: TXT.tabFull, tabLine: TXT.tabLine, tabTg: TXT.tabTg, tabEditor: TXT.tabEditor,
+        tabMember: TXT.tabMember, tabFull: TXT.tabFull, tabLine: TXT.tabLine, tabTg: TXT.tabTg, tabEditor: TXT.tabEditor, tabTeam: TXT.tabTeam, tabTeamD: TXT.tabTeamD, tabMemberD: TXT.tabMemberD, tabReviewerD: TXT.tabReviewerD, teamAdmin: TXT.teamAdmin, ranksBtn: TXT.ranksBtn,
         editorT: activeTab === 'reviewer' ? TXT.reviewerT : TXT.editorT, editorS: activeTab === 'reviewer' ? TXT.reviewerS : TXT.editorS, editorNote: activeTab === 'reviewer' ? TXT.reviewerNote : TXT.editorNote, editorSubmit: TXT.editorSubmit, tabReviewer: TXT.tabReviewer,
         lineName: lineNameTxt, lineStatus: lineStatusTxt, lineBtn: lineBtnTxt,
         tgName: tgNameTxt, tgStatus: tgStatusTxt, tgBtn: tgBtnTxt,
@@ -1399,6 +1425,12 @@
     var rev = activeTab === 'reviewer', ra = gate.querySelector('#cagRevAcc'), cw = editorInput && editorInput.closest('.cag-pw-wrap');
     if(ra) ra.hidden = !rev;
     if(cw) cw.style.display = rev ? 'none' : '';
+  }
+
+  function accLine(){
+    var st = window.__SPZ_ACC ? window.__SPZ_ACC.state() : {}, RK = { free:'Free', pro:'Pro', ultra:'Ultra', elite:'Elite', hole:'Singularity' };
+    if(!st.username) return TXT.accLoggedS;
+    return { en:[st.displayName, RK[st.rank] ? 'rank ' + RK[st.rank] : ''].filter(Boolean).join(' · ') || TXT.accLoggedS.en, th:[st.displayName, RK[st.rank] ? 'ยศ ' + RK[st.rank] : ''].filter(Boolean).join(' · ') || TXT.accLoggedS.th };
   }
 
   function lockedNow(){ return Date.now() < lockUntil; }
@@ -1773,7 +1805,8 @@
   function openGate(){
     if(!gate) return;
     gate.hidden = false;
-    if(advInputs[0]) advInputs[0].focus();
+    paint();
+    if(activeTab === 'full' && currentTier !== 'full' && advInputs[0]) advInputs[0].focus();
   }
 
   /* Auto-open this login gate once per browser tab session, the first time

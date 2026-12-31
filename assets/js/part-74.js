@@ -44,7 +44,7 @@
   var st = { status:'idle', username:'', displayName:'', role:'', needName:false };
   function emit(){ try { document.dispatchEvent(new CustomEvent('spz:acc', { detail:st })); } catch(e){} }
   function apply(acc, token){
-    st = { status:'linked', username:acc.username, displayName:acc.displayName || '', role:acc.role, needName:!!acc.needName, perms:permOf(acc), plan:acc.plan || '' };
+    st = { status:'linked', username:acc.username, displayName:acc.displayName || '', role:acc.role, needName:!!acc.needName, perms:permOf(acc), plan:acc.plan || '', rank:acc.rank || '', via:acc.via || '' };
     if((acc.role === 'editor' || acc.role === 'reviewer') && token){
       try { sessionStorage.setItem('spz_editor_code', 'acc.' + token); } catch(e){}
       try { if(acc.role === 'reviewer') sessionStorage.setItem('spz.role', 'reviewer'); } catch(e){}
@@ -63,10 +63,34 @@
       return { ok:false, error:(j && j.error) || 'bad_login' };
     });
   }
+  /* 2026-12-31: a Google sign-in (assets/js/spz-login.js) hands over the same kind of token */
+  function accept(j){ lsSet(TOK_KEY, j.token); apply(j.account, j.token); }
+  /* LINE / Telegram: once linked, the person gets the same kind of account (own ID, rank Free to start). The admin's and the Editor's own links are left alone. */
+  var appBusy = false;
+  function fromApp(way){
+    var X = way === 'line' ? window.__SPZ_LINE : window.__SPZ_TG, on = X && X.state && X.state().status === 'linked', code = on && X.code ? X.code() : '';
+    if(!on){ if(st.status === 'linked' && st.via === way && was[way]) logout(); was[way] = false; return; }
+    was[way] = true;
+    if(appBusy || !code || st.status === 'linked' || lsGet(TOK_KEY)) return;
+    var tier = ''; try { tier = window.__SPZ_TIER ? window.__SPZ_TIER() : ''; } catch(e){}
+    if(tier === 'full' || tier === 'editor') return;
+    appBusy = true;
+    fetch(WORKER_BASE + '/api/acc/app', { method:'POST', headers:{ 'Content-Type':'text/plain' }, body:JSON.stringify({ sess:code, site:'terminal' }) }).then(function(r){ return r.json(); }).catch(function(){ return {}; }).then(function(j){
+      appBusy = false;
+      if(j && j.ok && j.token && st.status !== 'linked') accept(j);
+      else if(j && (j.error === 'disabled' || j.error === 'expired') && X.logout) X.logout();
+    });
+  }
+  var was = { line:false, tg:false };
+  document.addEventListener('spz:line', function(){ fromApp('line'); });
+  document.addEventListener('spz:tg', function(){ fromApp('tg'); });
   function logout(){
-    var t = lsGet(TOK_KEY);
+    var t = lsGet(TOK_KEY), way = st.status === 'linked' ? st.via : '';
+    if(way === 'line' || way === 'tg'){ was[way] = false; var X = way === 'line' ? window.__SPZ_LINE : window.__SPZ_TG; if(X && X.logout) setTimeout(function(){ X.logout(); }, 0); }
     lsSet(TOK_KEY, null);
     if(t) post('/api/acc/logout', { token:t });
+    /* one account for both sites: a member who signs out here is signed out of SPACEZ Chart too (the team keeps its own sign-in there) */
+    try { var g = JSON.parse(lsGet('spz.chart.gate') || 'null'); if(t && g && g.token && g.role === 'basic'){ lsSet('spz.chart.gate', null); fetch(WORKER_BASE + '/api/chart/logout', { method:'POST', headers:{ 'Content-Type':'text/plain' }, body:JSON.stringify({ token:g.token }) }).catch(function(){}); } } catch(e){}
     if(st.status === 'linked') clear();
   }
   function check(){
@@ -106,7 +130,7 @@
     setTimeout(function(){ inp.focus(); }, 50);
   }
 
-  window.__SPZ_ACC = { state:function(){ return st; }, login:login, logout:logout, check:check, token:function(){ return st.status === 'linked' ? (lsGet(TOK_KEY) || '') : ''; } };
+  window.__SPZ_ACC = { state:function(){ return st; }, login:login, accept:accept, logout:logout, check:check, token:function(){ return st.status === 'linked' ? (lsGet(TOK_KEY) || '') : ''; } };
 
   /* ------------------------------------------------------------- admin side */
   var A = {
@@ -135,7 +159,7 @@
     siteTD:{ en:'Member pages of the main site', th:'หน้าสมาชิกของเว็บหลัก' }, siteCD:{ en:'The chart app', th:'แอปกราฟ' },
     exp:{ en:'Usable until (then deleted automatically)', th:'ใช้ได้ถึงวันที่ (เลยแล้วลบบัญชีอัตโนมัติ)' },
     expNone:{ en:'No end', th:'ไม่กำหนด' }, d7:{ en:'7 days', th:'7 วัน' }, d15:{ en:'15 days', th:'15 วัน' }, d30:{ en:'30 days', th:'30 วัน' }, d90:{ en:'90 days', th:'90 วัน' },
-    expHint:{ en:'No end date: TERMINAL stays open; the Chart is a trial until 15 Dec 2026. After the end date the account cannot sign in to either site and is deleted.', th:'ไม่กำหนด = เข้า TERMINAL ได้ตลอด ส่วน Chart ใช้ได้ถึง 15 ธ.ค. 2569 (ช่วงทดลอง) · ถ้ากำหนดวัน เลยวันนั้นแล้วจะเข้าไม่ได้ทั้งสองเว็บ และบัญชีจะถูกลบ' },
+    expHint:{ en:'No end date: both sites stay open. After the end date the account cannot sign in to either site and is deleted.', th:'ไม่กำหนด = ใช้ได้ตลอดทั้งสองเว็บ · ถ้าตั้งวันไว้ พอเลยวันนั้นจะเข้าไม่ได้และบัญชีถูกลบ' },
     until:{ en:'Usable until', th:'ใช้ได้ถึง' }, left:{ en:'{n} days left · then deleted', th:'เหลือ {n} วัน · เลยแล้วลบอัตโนมัติ' }, today:{ en:'ends today', th:'หมดวันนี้' },
     noEnd:{ en:'no end date', th:'ไม่มีวันหมดอายุ' }, setExp:{ en:'Save date', th:'บันทึกวัน' },
     how:{ en:'Hand the person the username + password. They sign in at the Member tab (SPACEZ TERMINAL or SPACEZ Chart).', th:'ส่งชื่อผู้ใช้ + รหัสผ่านให้ผู้ใช้ แล้วให้เข้าที่แท็บ "สมาชิก" ของ SPACEZ TERMINAL หรือ SPACEZ Chart' },
@@ -171,7 +195,7 @@
     tMemberD:{ en:'Member pages. A plan (Class student, Elliott Wave, Pro, Ultra, Academy) switches its pages on; single switches can be changed by hand.', th:'หน้าสมาชิก · เลือกแผน (นักเรียนในคลาส · Elliott Wave · Pro · Ultra · Academy) แล้วสิทธิ์จะเปิดให้เอง · กดเปิด/ปิดทีละอันเพิ่มได้' },
     tRevD:{ en:'Reviewer tab. Reads like an Editor; documents print as drafts.', th:'แท็บผู้ประเมิน · อ่านได้แบบ Editor · เอกสารพิมพ์เป็นฉบับร่าง' },
     tEdD:{ en:'Editor tab (code) or Member tab (account). Read-only tools; drafts only.', th:'แท็บ Editor (รหัส) หรือแท็บสมาชิก (บัญชี) · อ่านอย่างเดียว · พิมพ์เป็นฉบับร่าง' },
-    tLineD:{ en:'LINE / Telegram visitors: member pages; the Chart is a trial until 15 Dec 2026. Listed below.', th:'LINE / Telegram: หน้าสมาชิก · Chart ทดลองถึง 15 ธ.ค. 2569 · รายชื่ออยู่ด้านล่าง' },
+    tLineD:{ en:'Google, LINE and Telegram: the account is made by itself (rank Free to start) and shows up in this list with its ID.', th:'Google · LINE · Telegram: ระบบสร้างบัญชีให้เอง เริ่มที่ยศ Free แล้วขึ้นในรายชื่อนี้พร้อมไอดี' },
     /* 2026-12-03: plans for member accounts */
     plan:{ en:'Plan · opens its pages by itself', th:'แผนสมาชิก · เลือกแล้วเปิดสิทธิ์ให้เอง' },
     planHint:{ en:'Pick a plan and its switches below are set for you. You can still flip any single switch afterwards.', th:'เลือกแผนแล้วสิทธิ์ด้านล่างจะตั้งให้อัตโนมัติ · ยังกดเปิด/ปิดทีละอันเพิ่มเองได้' },
@@ -184,7 +208,7 @@
       student:{ en:'Elliott classroom + classroom exam', th:'ห้องเรียนคลื่นเอลเลียต + ข้อสอบห้องเรียน' },
       elliott:{ en:'Elliott classroom + auto wave count', th:'ห้องเรียนคลื่นเอลเลียต + นับคลื่นอัตโนมัติ' },
       pro:{ en:'Elliott + auto count + exam room + print', th:'เอลเลียต + นับคลื่น + ห้องสอบ + พิมพ์รายงาน' },
-      ultra:{ en:'Everything, Market Brain included', th:'ครบทุกอย่าง รวม Market Brain' },
+      ultra:{ en:'Every member page (Market Brain is never for members)', th:'ครบทุกหน้าของสมาชิก (ไม่รวม Market Brain)' },
       academy:{ en:'Study track: Elliott + auto count + exam room + classroom exam', th:'สายเรียน: เอลเลียต + นับคลื่น + ห้องสอบ + ข้อสอบห้องเรียน' }
     },
     cPlan:{ en:'Move {u} to the "{p}" plan? Its switches go back to that plan\'s set.', th:'เปลี่ยน {u} เป็นแผน "{p}" ใช่ไหมคะ สิทธิ์จะกลับเป็นชุดของแผนนั้น' },
@@ -215,7 +239,7 @@
   var PKEYS = ['brain', 'exams', 'elliott', 'autowave', 'print', 'classexam'];
   /* 2026-12-03: member plans — the same table as ACC_PLANS in the Worker */
   var PLANS = { member:[], student:['elliott', 'classexam'], elliott:['elliott', 'autowave'], pro:['elliott', 'autowave', 'exams', 'print'],
-    ultra:['brain', 'exams', 'elliott', 'autowave', 'print', 'classexam'], academy:['elliott', 'autowave', 'exams', 'classexam'] };
+    ultra:['exams', 'elliott', 'autowave', 'print', 'classexam'], academy:['elliott', 'autowave', 'exams', 'classexam'] };
   var PLAN_KEYS = ['member', 'student', 'elliott', 'pro', 'ultra', 'academy'];
   function planOf(a){ var p = a && a.plan; if(p && PLANS[p]) return p; return a && a.role === 'student' ? 'student' : 'member'; }
   function pdef(r, plan){   /* staff: all on (but the classroom exam) · member: what the plan opens */
@@ -230,6 +254,18 @@
     }).join('') + '</div><div class="acc-hint acc-exphint">' + esc(T(A.planHint)) + '</div>';
   }
   function planTag(a){ return roleKey(a && a.role) === 'member' ? '<em class="acc-tag pl pl-' + planOf(a) + '">' + esc(T(A.plans[planOf(a)])) + '</em>' : ''; }
+  /* 2026-12-31: ONE rank per account, for both sites (the same table as ACC_RANKS in the Worker). Plans and single switches stay, folded, for special cases. */
+  var RANKS = [['free', 'Free'], ['pro', 'Pro'], ['ultra', 'Ultra'], ['elite', 'Elite'], ['hole', 'Singularity'], ['reviewer', ''], ['editor', '']], RPLAN = { free:'member', pro:'elliott', ultra:'pro', elite:'pro', hole:'pro' };
+  var RT = {
+    h:{ en:'Rank · for SPACEZ TERMINAL and SPACEZ Chart', th:'ยศ · ใช้ทั้ง SPACEZ TERMINAL และ SPACEZ Chart' }, more:{ en:'Set things one by one', th:'ตั้งละเอียดทีละอย่าง' },
+    tb:{ en:'What each rank may do', th:'ดูว่าแต่ละยศทำอะไรได้บ้าง' }, sure:{ en:'Make {u} "{r}" on both sites?', th:'เปลี่ยน {u} เป็นยศ "{r}" ทั้งสองเว็บ ใช่ไหมคะ' },
+    via:{ google:'Google', line:'LINE', tg:'Telegram' }, self:{ en:'Signed up by themselves', th:'สมัครเอง' }
+  };
+  function rankName(r){ var x = RANKS.filter(function(q){ return q[0] === r; })[0]; return x ? (x[1] || T(A.roles[r])) : r; }
+  function rankChips(cur, attr){ return '<div class="acc-ranks">' + RANKS.map(function(r){ return '<button type="button" class="acc-rank k-' + r[0] + (cur === r[0] ? ' on' : '') + '" ' + attr + '="' + r[0] + '">' + esc(rankName(r[0])) + '</button>'; }).join('') + '</div><button type="button" class="acc-link" data-acc-act="ranktable">' + esc(T(RT.tb)) + '</button>'; }
+  function viaTag(a){ return a && a.via && RT.via[a.via] ? '<em class="acc-tag via">' + RT.via[a.via] + '</em>' : ''; }
+  function newWorker(){ return !!(adm.list && adm.list.some(function(a){ return 'rank' in a; })); }
+  function table(){ if(window.__SPZ_LOGIN){ window.__SPZ_LOGIN.ranks(L()); return; } var s = document.createElement('script'); s.src = 'assets/js/spz-login.js'; s.onload = function(){ if(window.__SPZ_LOGIN) window.__SPZ_LOGIN.ranks(L()); }; document.head.appendChild(s); }
   var DAY = 86400000;
   function endOfDay(str){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str || ''); if(!m) return 0; return new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59).getTime(); }
   function ymd(ms){ var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -275,7 +311,7 @@
   }
   function siteTag(a){ var s = siteOf(a); return (s.terminal ? '<em class="acc-tag t">TERMINAL</em>' : '') + (s.chart ? '<em class="acc-tag c">Chart</em>' : ''); }
   var adm = { list:null, busy:false, err:'', sel:'', q:'', made:null, role:'member', count:1, note:'', pw:null, delArm:'', copied:false,
-    name:'', exp:'', sites:{ terminal:true, chart:true }, eexp:null, perms:pdef('member', 'member'), plan:'member', grp:'all', reveal:{} };
+    name:'', exp:'', sites:{ terminal:true, chart:true }, eexp:null, perms:pdef('member', 'member'), plan:'member', rank:'free', fold:false, efold:false, grp:'all', reveal:{} };
   function akey(){ try { return sessionStorage.getItem(ADMIN_KEY_STORAGE) || ''; } catch(e){ return ''; } }
   function fmt(ms){ if(!ms) return T(A.never); try { return new Date(ms).toLocaleString(L() === 'th' ? 'th-TH' : 'en-GB', { year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }); } catch(e){ return ''; } }
 
@@ -302,12 +338,14 @@
   }
   function leftHTML(){
     var h = '<div class="acc-box"><div class="acc-bh">' + esc(T(A.create)) + '</div>' +
+      (newWorker() ? '<div class="acc-bh">' + esc(T(RT.h)) + '</div>' + rankChips(adm.rank, 'data-acc-nrank') + '<details class="acc-more"' + (adm.fold ? ' open' : '') + '><summary>' + esc(T(RT.more)) + '</summary>' : '') +
       '<div class="acc-roles">' + ROLES.map(function(r){ return '<button type="button" class="acc-chip r-' + r + (adm.role === r ? ' on' : '') + '" data-acc-role="' + r + '"><b>' + esc(T(A.roles[r])) + '</b><span>' + esc(T(A.roleD[r])) + '</span></button>'; }).join('') + '</div>' +
       (adm.role === 'member' ? '<div class="acc-bh">' + esc(T(A.plan)) + '</div>' + planChips(adm.plan, 'data-acc-nplan') : '') +
+      (newWorker() ? '<div class="acc-bh">' + esc(T(A.perms)) + '</div>' + permChips(adm.perms, 'data-acc-nperm') + '</details>' : '') +
       '<div class="acc-row"><label><span>' + esc(T(A.count)) + '</span><input type="number" min="1" max="30" value="' + adm.count + '" data-acc-in="count"></label>' +
       '<label class="grow"><span>' + esc(T(A.note)) + '</span><input type="text" maxlength="60" value="' + esc(adm.note) + '" data-acc-in="note"></label></div>' +
       '<div class="acc-row"><label class="grow"><span>' + esc(T(A.nameNew)) + '</span><input type="text" maxlength="60" placeholder="' + esc(T(A.namePh)) + '" value="' + esc(adm.name) + '" data-acc-in="name"' + (adm.count > 1 ? ' disabled' : '') + '></label></div>' +
-      '<div class="acc-bh">' + esc(T(A.perms)) + '</div>' + permChips(adm.perms, 'data-acc-nperm') +
+      (newWorker() ? '' : '<div class="acc-bh">' + esc(T(A.perms)) + '</div>' + permChips(adm.perms, 'data-acc-nperm')) +
       '<div class="acc-bh">' + esc(T(A.sites)) + '</div>' + siteChips(adm.sites, 'data-acc-nsite') +
       '<div class="acc-bh">' + esc(T(A.exp)) + '</div>' + expChips(adm.exp, 'data-acc-nexp') +
       '<div class="acc-row acc-daterow"><i class="acc-ci">' + IC.cal + '</i><input type="date" min="' + plusDays(0) + '" value="' + esc(adm.exp) + '" data-acc-in="exp"></div>' +
@@ -324,12 +362,13 @@
       '<div class="acc-grps">' + ['all'].concat(ROLES).map(function(g){ return '<button type="button" class="acc-grp g-' + g + (adm.grp === g ? ' on' : '') + '" data-acc-grp="' + g + '">' + esc(T(g === 'all' ? A.gAll : A.roles[g])) + '<b>' + cnt[g] + '</b></button>'; }).join('') + '</div>' +
       '<input type="text" class="acc-search" placeholder="' + esc(T(A.search)) + '" value="' + esc(adm.q) + '" data-acc-in="q"><div class="acc-list">';
     var q = adm.q.trim().toLowerCase();
-    var list = all.filter(function(a){ return (adm.grp === 'all' || roleKey(a.role) === adm.grp) && (!q || (a.username + ' ' + a.displayName + ' ' + a.note + ' ' + a.role + ' ' + planOf(a) + ' ' + T(A.plans[planOf(a)])).toLowerCase().indexOf(q) !== -1); });
+    var list = all.filter(function(a){ return (adm.grp === 'all' || roleKey(a.role) === adm.grp) && (!q || (a.username + ' ' + a.displayName + ' ' + a.note + ' ' + (a.email || '') + ' ' + a.role + ' ' + planOf(a) + ' ' + T(A.plans[planOf(a)])).toLowerCase().indexOf(q) !== -1); });
     function li(a){
       return '<button type="button" class="acc-li r-' + roleKey(a.role) + (a.username === adm.sel ? ' on' : '') + (a.disabled ? ' off' : '') + '" data-acc-sel="' + esc(a.username) + '"><b>' + esc(a.displayName || T(A.noName)) + '</b>' +
         '<span><code>' + esc(a.username) + '</code> · ' + esc(T(A.roles[a.role] || A.roles.member)) + (a.disabled ? ' · ' + esc(T(A.off)) : '') + '</span>' +
         (a.note ? '<span class="acc-note">' + esc(T(A.myNote)) + ': ' + esc(a.note) + '</span>' : '') +
-        '<span class="acc-tags">' + planTag(a) + siteTag(a) + permTag(a) + expTag(a) + '</span></button>';
+        (a.email ? '<span class="acc-note">' + esc(a.email) + '</span>' : '') +
+        '<span class="acc-tags">' + ('rank' in a && roleKey(a.role) === 'member' ? '<em class="acc-tag rank k-' + a.rank + '">' + esc(rankName(a.rank)) + '</em>' : '') + viaTag(a) + (RPLAN[a.rank] === planOf(a) ? '' : planTag(a)) + siteTag(a) + permTag(a) + expTag(a) + '</span></button>';
     }
     if(!list.length) h += '<div class="acc-empty">' + esc(T(adm.list && adm.list.length ? A.gNone : A.none)) + '</div>';
     else if(adm.grp === 'all' && !q) ROLES.forEach(function(g){
@@ -379,16 +418,17 @@
       credHTML(a) +
       '<div class="acc-life' + (a.expiresAt && daysLeft(a.expiresAt) <= 3 ? ' warn' : '') + '"><i>' + IC.cal + '</i><div><b>' + esc(a.expiresAt ? T(A.until) + ' ' + fmtD(a.expiresAt) : T(A.noEnd)) + '</b><span>' +
         esc(a.expiresAt ? (daysLeft(a.expiresAt) <= 0 ? T(A.today) : T(A.left).replace('{n}', daysLeft(a.expiresAt))) : T(A.expHint)) + '</span></div></div>' +
+      ('rank' in a ? '<div class="acc-bh">' + esc(T(RT.h)) + '</div>' + rankChips(a.rank, 'data-acc-erank') + '<details class="acc-more"' + (adm.efold || (RPLAN[a.rank] && RPLAN[a.rank] !== planOf(a)) ? ' open' : '') + ' data-acc-fold="e"><summary>' + esc(T(RT.more)) + '</summary>' : '') +
       (roleKey(a.role) === 'member' ? '<div class="acc-bh">' + esc(T(A.plan)) + '</div>' + planChips(planOf(a), 'data-acc-eplan') : '') +
-      '<div class="acc-bh">' + esc(T(A.perms)) + '</div>' + permChips(permOf(a), 'data-acc-eperm') +
+      '<div class="acc-bh">' + esc(T(A.perms)) + '</div>' + permChips(permOf(a), 'data-acc-eperm') + ('rank' in a ? '</details>' : '') +
       '<div class="acc-bh">' + esc(T(A.sites)) + '</div>' + siteChips(siteOf(a), 'data-acc-esite') +
       '<div class="acc-bh">' + esc(T(A.exp)) + '</div>' + expChips(adm.eexp !== null ? adm.eexp : (a.expiresAt ? ymd(a.expiresAt) : ''), 'data-acc-eexp') +
       '<div class="acc-row acc-daterow"><i class="acc-ci">' + IC.cal + '</i><input type="date" min="' + plusDays(0) + '" value="' + esc(adm.eexp !== null ? adm.eexp : (a.expiresAt ? ymd(a.expiresAt) : '')) + '" data-acc-in="eexp"><button type="button" class="acc-mini" data-acc-act="saveexp">' + esc(T(A.setExp)) + '</button></div>' +
-      '<div class="acc-bh">' + esc(T(A.role)) + '</div><div class="acc-roles">' + ROLES.map(function(r){ return '<button type="button" class="acc-chip r-' + r + (roleKey(a.role) === r ? ' on' : '') + '" data-acc-setrole="' + r + '"><b>' + esc(T(A.roles[r])) + '</b><span>' + esc(T(A.roleD[r])) + '</span></button>'; }).join('') + '</div>' +
+      ('rank' in a ? '' : '<div class="acc-bh">' + esc(T(A.role)) + '</div><div class="acc-roles">' + ROLES.map(function(r){ return '<button type="button" class="acc-chip r-' + r + (roleKey(a.role) === r ? ' on' : '') + '" data-acc-setrole="' + r + '"><b>' + esc(T(A.roles[r])) + '</b><span>' + esc(T(A.roleD[r])) + '</span></button>'; }).join('') + '</div>') +
       '<div class="acc-bh">' + esc(T(A.dname)) + '</div><div class="acc-row"><input type="text" class="grow" maxlength="60" value="' + esc(a.displayName) + '" data-acc-dname="1"><button type="button" class="acc-mini" data-acc-act="savename">' + esc(T(A.save)) + '</button></div>' +
       '<button type="button" class="acc-link" data-acc-act="clearname">' + esc(T(A.clearName)) + '</button>' +
       '<div class="acc-bh">' + esc(T(A.note)) + '</div><div class="acc-row"><input type="text" class="grow" maxlength="60" value="' + esc(a.note) + '" data-acc-note="1"><button type="button" class="acc-mini" data-acc-act="savenote">' + esc(T(A.save)) + '</button></div>' +
-      '<div class="acc-bh">' + esc(T(A.links)) + '</div><div class="acc-hint">' + esc(T(A.linksSoon)) + '</div>' +
+      (a.via && RT.via[a.via] ? '<div class="acc-bh">' + esc(T(RT.self)) + '</div><div class="acc-hint">' + RT.via[a.via] + (a.email ? ' · ' + esc(a.email) : '') + '</div>' : '') +
       '<div class="acc-actions"><button type="button" class="acc-btn ghost" data-acc-act="reset">' + esc(T(A.reset)) + '</button>' +
       '<button type="button" class="acc-btn ghost" data-acc-act="toggle">' + esc(T(a.disabled ? A.enable : A.disable)) + '</button>' +
       '<button type="button" class="acc-btn danger" data-acc-act="delete">' + esc(T(A.del)) + '</button></div>';
@@ -432,6 +472,9 @@
   function onClick(ev){
     var t = ev.target;
     var r = t.closest('[data-acc-role]'); if(r){ adm.role = r.getAttribute('data-acc-role'); adm.perms = pdef(adm.role, adm.plan); admPaint(1); return; }
+    var nr2 = t.closest('[data-acc-nrank]'); if(nr2){ adm.rank = nr2.getAttribute('data-acc-nrank'); adm.role = RPLAN[adm.rank] ? 'member' : adm.rank; adm.plan = RPLAN[adm.rank] || 'member'; adm.perms = pdef(adm.role, adm.plan); admPaint(1); return; }
+    var er2 = t.closest('[data-acc-erank]'); if(er2){ var rk = er2.getAttribute('data-acc-erank'), ac = admSel(); if(!ac || ac.rank === rk) return; ask(RT.sure, { u:uname(ac), r:rankName(rk) }).then(function(ok){ if(ok) upd({ username:adm.sel, rank:rk }); }); return; }
+    var sm = t.closest('.acc-more > summary'); if(sm){ var fo = !sm.parentNode.open; if(sm.parentNode.getAttribute('data-acc-fold') === 'e') adm.efold = fo; else adm.fold = fo; return; }
     var npl = t.closest('[data-acc-nplan]'); if(npl){ adm.plan = npl.getAttribute('data-acc-nplan'); adm.perms = pdef('member', adm.plan); admPaint(1); return; }
     var epl = t.closest('[data-acc-eplan]'); if(epl){ var pv = epl.getAttribute('data-acc-eplan');
       ask(A.cPlan, { u:uname(admSel()), p:T(A.plans[pv]) }).then(function(ok){ if(ok) upd({ username:adm.sel, plan:pv }); }); return; }
@@ -447,13 +490,21 @@
     var sr = t.closest('[data-acc-setrole]'); if(sr){ var nr = sr.getAttribute('data-acc-setrole'); if(roleKey((admSel() || {}).role) === nr) return; ask(A.cRole, { u:uname(admSel()), r:T(A.roles[nr]) }).then(function(ok){ if(ok) upd(nr === 'member' ? { username:adm.sel, role:nr, plan:planOf(admSel()) } : { username:adm.sel, role:nr, perms:pdef(nr) }); }); return; }
     var b = t.closest('[data-acc-act]'); if(!b) return;
     var act = b.getAttribute('data-acc-act'), a = admSel();
+    if(act === 'ranktable'){ table(); return; }
     if(act === 'create' && !b.__ok){
-      ask(A.cCreate, { n:adm.count, r:T(A.roles[adm.role]) + (adm.role === 'member' ? ' · ' + T(A.plans[adm.plan]) : '') }).then(function(ok){ if(ok){ b.__ok = 1; b.click(); b.__ok = 0; } });
+      ask(A.cCreate, { n:adm.count, r:newWorker() ? rankName(adm.rank) + (RPLAN[adm.rank] && RPLAN[adm.rank] !== adm.plan ? ' · ' + T(A.plans[adm.plan]) : '') : T(A.roles[adm.role]) + (adm.role === 'member' ? ' · ' + T(A.plans[adm.plan]) : '') }).then(function(ok){ if(ok){ b.__ok = 1; b.click(); b.__ok = 0; } });
       return;
     }
     if(act === 'create'){
       adm.busy = true; adm.made = null; adm.copied = false; admPaint(1);
-      post('/api/admin/accounts/create', { count:adm.count, role:adm.role, plan: adm.role === 'member' ? adm.plan : '', note:adm.note, name: adm.count === 1 ? adm.name : '', sites:adm.sites, perms:adm.perms, expiresAt: adm.exp ? endOfDay(adm.exp) : 0 }, akey()).then(function(j){
+      var nb = { count:adm.count, role:adm.role, plan: adm.role === 'member' ? adm.plan : '', note:adm.note, name: adm.count === 1 ? adm.name : '', sites:adm.sites, perms:adm.perms, expiresAt: adm.exp ? endOfDay(adm.exp) : 0 };
+      var byRank = newWorker(), spec = byRank && RPLAN[adm.rank] && RPLAN[adm.rank] !== adm.plan ? adm.plan : '', dp = pdef(adm.role, adm.plan), hand = PKEYS.some(function(k){ return !!dp[k] !== !!adm.perms[k]; });
+      if(byRank){ nb.rank = adm.rank; delete nb.role; delete nb.plan; if(!hand) delete nb.perms; }
+      post('/api/admin/accounts/create', nb, akey()).then(function(j){
+        /* a class student: Free on both sites, plus the class plan here */
+        if(j && j.ok && spec) return Promise.all((j.created || []).map(function(m){ return post('/api/admin/accounts/update', hand ? { username:m.username, plan:spec, perms:adm.perms } : { username:m.username, plan:spec }, akey()); })).then(function(){ return j; });
+        return j;
+      }).then(function(j){
         adm.busy = false;
         if(j && j.ok){ adm.made = j.created; adm.list = null; adm.name = ''; admLoad(); }
         else { adm.err = (j && j.__status === 404) ? T(A.oldWorker) : 'Error'; admPaint(1); }
@@ -463,7 +514,7 @@
       var txt = adm.made.map(function(m){
         var s0 = siteOf(m), w = [];
         if(s0.terminal) w.push('SPACEZ TERMINAL  https://terminal.spacezblack.workers.dev');
-        if(s0.chart) w.push('SPACEZ Chart  https://spacez001.github.io/TERMINAL/chart/');
+        if(s0.chart) w.push('SPACEZ Chart  https://terminal.spacezblack.workers.dev/chart/');
         return (m.displayName ? m.displayName + '\n' : '') + T(A.user) + ': ' + m.username + '\n' + T(A.pass) + ': ' + m.password + '\n' + T(m.role === 'reviewer' ? A.copyHeadRev : A.copyHead) + '\n' + w.join('\n') +
           (m.expiresAt ? '\n' + T(A.until) + ' ' + fmtD(m.expiresAt) : '');
       }).join('\n\n');
@@ -582,6 +633,9 @@
     '.cag-acc .cag-btn{width:100% !important;max-width:none !important;}' +
     '.cag-acc .cag-acc-in{background:#191a1d !important;color:#eef2f7 !important;border:1px solid #2a2d33 !important;}' +
     '.cag-acc-h{text-align:left;}' +
+    '.acc-ranks{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:7px;margin:2px 0 6px}.acc-rank{--c:#9aa7ba;height:42px;padding:0 10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 34%,transparent);background:color-mix(in srgb,var(--c) 6%,transparent);color:inherit;font:700 13px/1.2 inherit;font-family:inherit;cursor:pointer}.acc-rank:hover{background:color-mix(in srgb,var(--c) 13%,transparent)}.acc-rank.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:inset 0 0 0 1px var(--c)}' +
+    '.k-pro{--c:#38bfe3}.k-ultra{--c:#7d92ff}.k-elite{--c:#c57bff}.k-hole{--c:#ff9e3d}.k-reviewer{--c:#eeb54d}.k-editor{--c:#b06bff}.acc-tag.rank{--c:#9aa7ba;font-weight:800}.acc-tag.rank.k-pro{--c:#38bfe3}.acc-tag.rank.k-ultra{--c:#7d92ff}.acc-tag.rank.k-elite{--c:#c57bff}.acc-tag.rank.k-hole{--c:#ff9e3d}.acc-tag.rank{border-color:var(--c) !important}' +
+    '.acc-more{margin:4px 0 10px}.acc-more > summary{cursor:pointer;font-weight:700;font-size:13px;padding:7px 0;color:inherit;opacity:.85}' +
     '.cag-acc-or{text-align:center;font-size:11.5px;color:var(--grey-dim,#6b6f66);margin-top:4px;}' +
     '.acc-modal{position:fixed;inset:0;z-index:100000;background:rgba(3,6,14,.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;}' +
     '.acc-card{width:min(420px,100%);background:linear-gradient(180deg,#0d1730,#070c19);border:1px solid rgba(25,211,255,.35);border-radius:18px;padding:24px;color:#e9f2ff;box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 40px rgba(25,211,255,.12);}' +
