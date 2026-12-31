@@ -1365,3 +1365,20 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
 - **Island:** size, edge and movement of the chart's; the edge colour is the one chosen in the chart (localStorage `spz.chart.isl`). Lines take turns (market breadth, next big release, account ending within 3 days, the admin's announcement of the strip kind); opened = 7 markets, announcement, door to SPACEZ Chart, on a phone also the control tiles.
 - **Old look:** Settings › "ใช้หน้าตาเดิม" or `?look=old` (localStorage `spz.look`); there a small button "ใช้หน้าตาใหม่" leads back (`?look=new`). The new look is dark only (part-14 keeps the light choice for the old look). Browsers without color-mix / shadow DOM keep the old look.
 - part-16: the first-visit notice names no outdated sources any more; part-74: account state has `expiresAt` / `lastLoginAt`.
+
+## Added 2026-12-31 (k) — new look 1.1.0 + SPACEZ Chart 4.20.0 (owner's note 22:54 + 23:16 Thai)
+
+- **New look, sources:** `assets/nl/app.js` is built from parts that live on the Mac (`~/Documents/🔒 SPACEZ PRIVATE (ห้ามอัปขึ้น GitHub)/new-look-src/`: `p/*.js`, `build.sh`, `mkshow.py`; the parts are not secret, they are just the
+  easier form). Without them edit `assets/nl/app.js` itself. `show.js` is made by `mkshow.py` from the chart's island show: never edit it by hand. After any change raise `SPZ_NLV` in `first.js`.
+- **Pages:** `home` = the new first page (before `overview`, which was the first page until now); `people` = users + rank codes (admin; the old Connected Users page is behind "ตั้งสิทธิ์ทีละข้อ"); `menu`, `me`, `settings` are new. At the end of a page the wheel /
+  a swipe goes on to the next one (`FLOW`, switch in Settings).
+- **Left menu:** scrolls, pinned pages, team area; shape straight or curved = Settings › รูปแบบเมนูซ้าย (`S.nav` 'line' | 'arc'). **Skies:** `hole` and `dawn` stay as they are (owner), `neb`, `ring`, `gala` are new; the camera stays in one place on every page so nothing gets blurred. Pages with
+  many boxes are ONE glass pane; panes never melt into each other any more (owner's order).
+- **Dynamic Island:** the 16 edge colours of the chart (same localStorage `spz.chart.isl`), the site voice speaks inside it (part-100's pill is hidden), the chart's announcement and festival show plays on TERMINAL too. `POST /api/isle` every 3 minutes. An announcement or festival has a place `si`: chart · term · both
+  (console of the chart › "แสดงที่ไหน"); nothing chosen = chart, as before.
+- **Rank codes** (`KEY-XXXXX-XXXXX`): made in ผู้ใช้ในระบบ › รหัสสิทธิ์ (one person / everybody / a code of your own · how many people · until when it can be typed · which rank · for how many days). Typed in Settings, in "บัญชีของฉัน" or in the chart's profile; the rank changes on both sites at once. When the days are over the account
+  goes back to the rank it had. Printing a code or an account = an A4 letter with name, sign-in, QR and the owner's signature.
+- **Pictures:** everyone can put a profile picture, it follows the account on both sites (Worker `/api/acc/pic`). **Signature:** Settings › ลายเซ็นของฉัน (admin only; `__SPZ_SIGN`, kept by the Worker for the admin). The signature files must never be in this repo.
+- **Worker** (Mac copy only, backup `line-qr-worker.before-2026-12-31f.js`; must be pasted into Cloudflare): `/api/acc/redeem`, `/api/acc/pic`, `/api/isle`, `/api/admin/codes`, `/api/admin/sign`, field `si`, `back` in `/api/chart/me`. With the older Worker the site works; the code box, pictures on both sites and the
+  island show on TERMINAL say that the server is an older version or stay quiet.
+- Chart 4.20.0: new piece `v4/p9zz_v4200.js` (code box in the profile, reopens itself when the role changes, `chart/?adm=ann|fest|users`), chooser in `p9zz_v4160e.js`. Debug `SPZ_NL.show`, `.AN`, `.voice`, `.U`.
