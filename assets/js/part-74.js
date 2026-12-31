@@ -44,7 +44,7 @@
   var st = { status:'idle', username:'', displayName:'', role:'', needName:false };
   function emit(){ try { document.dispatchEvent(new CustomEvent('spz:acc', { detail:st })); } catch(e){} }
   function apply(acc, token){
-    st = { status:'linked', username:acc.username, displayName:acc.displayName || '', role:acc.role, needName:!!acc.needName, perms:permOf(acc), plan:acc.plan || '', rank:acc.rank || '', via:acc.via || '' };
+    st = { status:'linked', username:acc.username, displayName:acc.displayName || '', role:acc.role, needName:!!acc.needName, perms:permOf(acc), plan:acc.plan || '', rank:acc.rank || '', via:acc.via || '', expiresAt:acc.expiresAt || 0, lastLoginAt:acc.lastLoginAt || 0 };
     if((acc.role === 'editor' || acc.role === 'reviewer') && token){
       try { sessionStorage.setItem('spz_editor_code', 'acc.' + token); } catch(e){}
       try { if(acc.role === 'reviewer') sessionStorage.setItem('spz.role', 'reviewer'); } catch(e){}

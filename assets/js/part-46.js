@@ -1740,6 +1740,8 @@
     if(MEMBER_ROUTES.indexOf(id) !== -1 && (lineIsLinkedNow() || tgIsLinkedNow() || fbIsLinkedNow() || googleIsLinkedNow() || accIsLinkedNow())) return false;
     return true;
   }
+  /* true when this visitor cannot open the page yet: the new look (assets/nl) shows a small lock on it */
+  window.__SPZ_LOCKED = isLockedRoute;
   var LOCK_SEL = '[data-route-to], [data-hvgo], [data-hub-go], a[href^="#/"]';
 
   /* which tier opens this route: the member code covers MEMBER_ROUTES, and

@@ -18,19 +18,19 @@
       'This is an educational terminal. Nothing in it is investment advice, a recommendation, or a solicitation to buy or sell any security.',
       'Price charts in the Chart Lab are simulated data for practising chart reading. They are not real quotes and must never be used to value anything or to place a trade.',
       'Company examples, metric figures and market-cycle readings are illustrations. Verify every number at the primary source before you act on it.',
-      'Live prices and fundamentals are pulled straight from free third-party APIs (Finnhub, Yahoo Finance via public proxies, open.er-api.com for FX). They can be delayed, rate-limited, partially wrong, or unavailable — treat every live number as indicative and confirm it at the primary source before acting.',
+      'Prices and company numbers come from outside sources, listed on the data sources page. They can be late, partly wrong or missing. Treat every number as a guide and check it at the source before acting.',
       'Investing carries risk of permanent loss. Past performance tells you nothing reliable about the future.',
       'The author is not a licensed financial advisor and knows nothing about your finances, tax position or goals. Speak to a licensed professional before committing money.'
     ],th:[
       'นี่คือเทอร์มินัลเพื่อการศึกษา ไม่มีส่วนใดเป็นคำแนะนำการลงทุน การชี้ชวน หรือการเสนอให้ซื้อขายหลักทรัพย์ใดๆ',
       'กราฟราคาในห้องทดลองกราฟเป็นข้อมูลจำลองสำหรับฝึกอ่านกราฟ ไม่ใช่ราคาจริง และห้ามใช้ประเมินมูลค่าหรือใช้ตัดสินใจเทรดเด็ดขาด',
       'ชื่อบริษัท ตัวเลขเมตริก และการอ่านวัฏจักรตลาด เป็นเพียงตัวอย่างประกอบ ให้ตรวจสอบทุกตัวเลขจากแหล่งต้นทางก่อนนำไปใช้',
-      'ราคาสดและตัวเลขพื้นฐานดึงตรงจาก API ฟรีของบุคคลที่สาม (Finnhub, Yahoo Finance ผ่าน public proxy และ open.er-api.com สำหรับอัตราแลกเปลี่ยน) ข้อมูลอาจหน่วง ถูกจำกัดจำนวนครั้ง คลาดเคลื่อน หรือใช้ไม่ได้ชั่วคราว ให้ถือเป็นตัวเลขอ้างอิงและตรวจสอบกับแหล่งต้นทางก่อนใช้ตัดสินใจเสมอ',
+      'ราคาและตัวเลขบริษัทมาจากแหล่งข้อมูลภายนอก ดูรายชื่อได้ที่หน้าแหล่งข้อมูล ตัวเลขอาจช้า คลาดเคลื่อน หรือขาดหายได้ ให้ใช้เป็นแนวทาง และตรวจสอบกับต้นทางก่อนตัดสินใจเสมอ',
       'การลงทุนมีความเสี่ยงที่จะสูญเงินต้นอย่างถาวร ผลตอบแทนในอดีตไม่ได้บอกอะไรที่เชื่อถือได้เกี่ยวกับอนาคต',
       'ผู้จัดทำไม่ใช่ผู้แนะนำการลงทุนที่มีใบอนุญาต และไม่รู้อะไรเลยเกี่ยวกับการเงิน ภาษี หรือเป้าหมายของคุณ ควรปรึกษาผู้เชี่ยวชาญที่มีใบอนุญาตก่อนลงเงินจริง'
     ]},
     chk:{en:'I understand this is educational content only, that the chart data is simulated, and that I am responsible for my own decisions.',
-         th:'ผมเข้าใจว่านี่เป็นเนื้อหาเพื่อการศึกษาเท่านั้น ข้อมูลกราฟเป็นข้อมูลจำลอง และผมรับผิดชอบการตัดสินใจของตัวเอง'},
+         th:'ฉันเข้าใจว่านี่เป็นเนื้อหาเพื่อการศึกษาเท่านั้น ข้อมูลกราฟเป็นข้อมูลจำลอง และฉันรับผิดชอบการตัดสินใจของตัวเอง'},
     go:{en:'Enter terminal',th:'เข้าสู่เทอร์มินัล'},
     fine:{en:'Not affiliated with any broker, exchange or issuer. No personal data is collected — your browser calls the free market-data APIs directly, and any API key you enter stays in this browser only.',
           th:'ไม่มีความเกี่ยวข้องกับโบรกเกอร์ ตลาดหลักทรัพย์ หรือผู้ออกหลักทรัพย์ใดๆ ไม่มีการเก็บข้อมูลส่วนตัว เบราว์เซอร์ของคุณเรียก API ข้อมูลตลาดฟรีโดยตรง และคีย์ API ที่ใส่ไว้จะถูกเก็บในเบราว์เซอร์นี้เท่านั้น'}

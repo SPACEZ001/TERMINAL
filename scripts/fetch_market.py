@@ -1074,6 +1074,12 @@ def main():
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=1, sort_keys=True)
     write_lite(payload)
+    try:   # 2026-12-31: data/home.json, the small packed file the new look opens with
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import build_home
+        build_home.main()
+    except Exception as e:  # the last good file stays
+        print("home.json not rebuilt:", e, file=sys.stderr)
     print("wrote %s — %d stocks, %d fx rates, %d flow rows, %d currencies, "
           "%d macro, %d divergences"
           % (OUT, len(stocks), len(fx),

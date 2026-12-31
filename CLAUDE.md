@@ -1352,3 +1352,16 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
 - **Worker** (Mac copy only, backup `line-qr-worker.before-2026-12-31e.js`; must be pasted into Cloudflare): `/api/chart/pass`, `isChartStaffKey`, `accDue`, dates in `/api/chart/me`, new reviewer defaults (KV table v 3; an untouched old reviewer
   row heals by itself), `GOOGLE_CID`. With the older Worker the app works as before, only the second sign-in for the team and the Google button need the new one.
 - Tests: chart source `tests/v4190/` (fest, fcon, mid, life, pass = both sites with the real Worker code).
+
+## Added 2026-12-31 (j) — SPACEZ TERMINAL, the new look (owner's order 16:01 Thai: "put the real data into the new one", same Dynamic Island as the chart)
+
+- **`assets/nl/`** = a frame around the old site, not a second site. The old pages, router (part-15), sign-in, print, voice and admin tools are untouched. `first.js` (head) puts `html.nl` on before the first paint; `app.js` builds the frame inside
+  a shadow root (`#spzNL`: side menu on an orbit, page, right-hand dial, Dynamic Island, phone tabs); `scene.js` = the moving sky (black hole · dawn · aurora, WebGL2) in `#sky`; `skin.css` = what the frame does to the document
+  (an old page becomes a glass slab, `html.nl-old`); `tint.css` = made by a script: the old lime written out in `assets/css` takes the frame's light. **Ship the `.min` files**: `npx esbuild@0.25.12 assets/nl/app.js --minify --legal-comments=none
+  --outfile=assets/nl/app.min.js`, same for scene.js, app.css, tint.css, and skin.css with `--bundle "--external:*.woff2"`. After a change raise `SPZ_NLV` in `first.js`.
+- **Own pages** (map `OWN` in app.js; the document only has an empty `<section class="nl-stub">` for them): home · markets · stocks · economy · news · learn · waves · reports · tools · menu · settings · me. Every other route is the old page in the slab, with its neighbours as chips on top (`GRP`).
+  Locks: `window.__SPZ_LOCKED(id)` (part-46). State localStorage `spz.nl.v1`. Debug `window.SPZ_NL`.
+- **Data:** `data/home.json` (packed closes of 7 assets, weekly lines of every stock, official US series, radar scores) by `scripts/build_home.py`, run at the end of `fetch_market.py`; `market_lite.json`, `econ.json`; live gold + bitcoin from Binance in the browser (same line-up with spot as the chart).
+- **Island:** size, edge and movement of the chart's; the edge colour is the one chosen in the chart (localStorage `spz.chart.isl`). Lines take turns (market breadth, next big release, account ending within 3 days, the admin's announcement of the strip kind); opened = 7 markets, announcement, door to SPACEZ Chart, on a phone also the control tiles.
+- **Old look:** Settings › "ใช้หน้าตาเดิม" or `?look=old` (localStorage `spz.look`); there a small button "ใช้หน้าตาใหม่" leads back (`?look=new`). The new look is dark only (part-14 keeps the light choice for the old look). Browsers without color-mix / shadow DOM keep the old look.
+- part-16: the first-visit notice names no outdated sources any more; part-74: account state has `expiresAt` / `lastLoginAt`.

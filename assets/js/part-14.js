@@ -1089,6 +1089,7 @@
     if(!nav) return;
     var saved = 'void';
     try { saved = localStorage.getItem('ma.theme') || 'void'; } catch(e){}
+    if(window.SPZ_NLV) saved = 'void';   /* the new look (assets/nl) is dark only; the choice is kept for the old look */
     if(THEMES.indexOf(saved) === -1) saved = 'void';
     document.documentElement.dataset.theme = saved;
     var b = document.createElement('button');
