@@ -1382,3 +1382,9 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
 - **Worker** (Mac copy only, backup `line-qr-worker.before-2026-12-31f.js`; must be pasted into Cloudflare): `/api/acc/redeem`, `/api/acc/pic`, `/api/isle`, `/api/admin/codes`, `/api/admin/sign`, field `si`, `back` in `/api/chart/me`. With the older Worker the site works; the code box, pictures on both sites and the
   island show on TERMINAL say that the server is an older version or stay quiet.
 - Chart 4.20.0: new piece `v4/p9zz_v4200.js` (code box in the profile, reopens itself when the role changes, `chart/?adm=ann|fest|users`), chooser in `p9zz_v4160e.js`. Debug `SPZ_NL.show`, `.AN`, `.voice`, `.U`.
+
+## Added 2027-01-01 — new look 1.1.1: giving somebody access is two big buttons (owner's note 00:05 Thai: "make it easier, where do I make the code?")
+
+- ผู้ใช้ในระบบ starts with **สร้างผู้ใช้ให้เลย** (username + password) and **สร้างรหัสสิทธิ์ (โค้ด)** (they sign in themselves and type it). Both ask three things: for whom, which rank (starts on ผู้ประเมิน), how long; everything else is under "ตัวเลือกเพิ่ม" (`U.mo`). Then: print the letter,
+  or copy a ready message. The signature can be added inside the letter window. พิมพ์รายงาน › เอกสารทางการ has "หนังสือแจ้งสิทธิ์เข้าใช้" as its first chip (part-99 `CAT`, leads to `#/people`).
+- The owner says "โค้ด" for the rank code and "ผู้ใช้" for an account: keep these words on the buttons.

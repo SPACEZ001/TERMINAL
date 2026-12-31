@@ -68,6 +68,7 @@
     { g:'mkt', id:'cycle', ext:1, nw:1, ic:'cycle', t:I('Economic cycle & rotation', 'วัฏจักรเศรษฐกิจ & การหมุนกลุ่ม'), d:I('phase, indicators, scenarios, sectors', 'ช่วงวัฏจักร ตัวชี้วัด ฉากทัศน์ กลุ่มอุตฯ') },
     { g:'mkt', id:'compare', ext:1, nw:1, ic:'compare', t:I('Stock comparison', 'เปรียบเทียบหุ้น'), d:I('2–5 stocks side by side, 20 numbers', 'เทียบหุ้น 2–5 ตัว 20 ตัวเลข') },
     { g:'mkt', id:'stock', ext:1, nw:1, ic:'sheet', t:I('Stock fact sheet', 'สรุปหุ้นรายตัว (Fact sheet)'), d:I('one stock: chart, numbers, plain words', 'หุ้นตัวเดียว: กราฟ ตัวเลข สรุปภาษาง่าย') },
+    { g:'doc', go:(document.documentElement.classList.contains('nl') ? '#/people' : '#/connectedusers'), admin:1, nw:1, ic:'check', t:I('Access letter', 'หนังสือแจ้งสิทธิ์เข้าใช้'), d:I('a username or a code for somebody', 'สร้างผู้ใช้ หรือโค้ดให้อาจารย์') },
     { g:'doc', id:'letter', sub:'ask', grps:['ask', 'invite', 'work', 'notice'], ic:'mail', t:I('Official letter', 'หนังสือภายนอก (จดหมายทางการ)'), d:I('requests, invitations, replies, thanks', 'ขอความอนุเคราะห์ เชิญ ตอบกลับ ขอบคุณ') },
     { g:'doc', id:'letter', sub:'memo', grps:['memo'], nw:1, ic:'memo', t:I('Internal memo', 'บันทึกข้อความ'), d:I('reports, approvals, tasks, meetings', 'รายงาน ขออนุมัติ มอบหมายงาน นัดประชุม') },
     { g:'doc', id:'letter', sub:'cert', grps:['cert'], nw:1, ic:'seal', t:I('Certificate letter', 'หนังสือรับรอง'), d:I('work, expert reviewer, course, speaker', 'การปฏิบัติงาน ผู้ทรงคุณวุฒิ ผ่านการเรียน วิทยากร') },
