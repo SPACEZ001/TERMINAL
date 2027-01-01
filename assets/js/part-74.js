@@ -179,7 +179,7 @@
     pExams:{ en:'Exam room', th:'ห้องสอบ' }, pExamsD:{ en:'CEWA-style + IC Plain practice exams', th:'แนวข้อสอบสไตล์ CEWA + IC Plain' },
     pEw:{ en:'Elliott Wave classroom', th:'ห้องเรียนคลื่นเอลเลียต' }, pEwD:{ en:'Advanced · the Elliott lessons', th:'ขั้นสูง · บทเรียน Elliott Wave' },
     pAw:{ en:'Auto wave count', th:'นับคลื่นอัตโนมัติ' }, pAwD:{ en:'Advanced · counts real charts', th:'ขั้นสูง · นับคลื่นบนกราฟจริง' },
-    pPrint:{ en:'Print reports', th:'พิมพ์รายงาน · เอกสาร' }, pPrintD:{ en:'Every report kind · printed as a draft', th:'ทุกแบบ · พิมพ์ออกเป็นฉบับร่าง' },
+    pPrint:{ en:'Print reports', th:'พิมพ์รายงาน · เอกสาร' }, pPrintD:{ en:'Editor and reviewer only · printed as a draft', th:'เฉพาะ Editor และผู้ประเมิน · เป็นฉบับร่าง' },
     permHint:{ en:'Switched off = the button is still shown, with a lock.', th:'ปิดไว้ = ยังเห็นปุ่ม แต่มีกุญแจล็อก เข้าไม่ได้' },
     gAll:{ en:'All', th:'ทั้งหมด' }, gNone:{ en:'No accounts in this group yet.', th:'ยังไม่มีบัญชีในกลุ่มนี้' },
     myNote:{ en:'My note', th:'โน้ตของฉัน' },
@@ -215,7 +215,7 @@
       member:{ en:'Member pages only', th:'หน้าสมาชิกเท่านั้น' },
       student:{ en:'Elliott classroom + classroom exam', th:'ห้องเรียนคลื่นเอลเลียต + ข้อสอบห้องเรียน' },
       elliott:{ en:'Elliott classroom + auto wave count', th:'ห้องเรียนคลื่นเอลเลียต + นับคลื่นอัตโนมัติ' },
-      pro:{ en:'Elliott + auto count + exam room + print', th:'เอลเลียต + นับคลื่น + ห้องสอบ + พิมพ์รายงาน' },
+      pro:{ en:'Elliott + auto count (printing is for the team)', th:'เอลเลียต + นับคลื่น (พิมพ์รายงานเฉพาะทีมงาน)' },
       ultra:{ en:'Every member page (Market Brain is never for members)', th:'ครบทุกหน้าของสมาชิก (ไม่รวม Market Brain)' },
       academy:{ en:'Study track: Elliott + auto count + exam room + classroom exam', th:'สายเรียน: เอลเลียต + นับคลื่น + ห้องสอบ + ข้อสอบห้องเรียน' }
     },
@@ -246,8 +246,8 @@
   function roleKey(r){ return r === 'student' ? 'member' : (ROLES.indexOf(r) === -1 ? 'member' : r); }
   var PKEYS = ['brain', 'exams', 'elliott', 'autowave', 'print', 'classexam'];
   /* 2026-12-03: member plans — the same table as ACC_PLANS in the Worker */
-  var PLANS = { member:[], student:['elliott', 'classexam'], elliott:['elliott', 'autowave'], pro:['elliott', 'autowave', 'exams', 'print'],
-    ultra:['exams', 'elliott', 'autowave', 'print', 'classexam'], academy:['elliott', 'autowave', 'exams', 'classexam'] };
+  var PLANS = { member:[], student:['elliott', 'classexam'], elliott:['elliott', 'autowave'], pro:['elliott', 'autowave', 'exams'],
+    ultra:['exams', 'elliott', 'autowave', 'classexam'], academy:['elliott', 'autowave', 'exams', 'classexam'] };
   var PLAN_KEYS = ['member', 'student', 'elliott', 'pro', 'ultra', 'academy'];
   function planOf(a){ var p = a && a.plan; if(p && PLANS[p]) return p; return a && a.role === 'student' ? 'student' : 'member'; }
   function pdef(r, plan){   /* staff: all on (but the classroom exam) · member: what the plan opens */

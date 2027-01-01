@@ -1706,6 +1706,7 @@
     }
     if(a && (a.role === 'editor' || a.role === 'reviewer')) return pm[p] !== false;
     if(currentTier === 'editor') return true;
+    if(p === 'print') return false;   /* 2027-01-01 (owner's order): Print Report is for the team (admin; Editor / reviewer = drafts). No member rank prints, Singularity included */
     if(a) return pm[p] === true;
     return false;
   }
