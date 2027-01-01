@@ -905,6 +905,7 @@ function navPress(b, run) {
 function look(now) {
   if (!window.SPZ_SCENE) return; const W = innerWidth, H = innerHeight, k = S.wall, q = H / 900, big = { hole: Math.min(1, W / H * .74), dawn: 1, neb: 1, ring: Math.min(1, W / H * .62), gala: Math.min(.9, W / H * .5) }[k] || 1;
   if (ZEN) { SPZ_SCENE.look({ x: W * .5, y: H * (k === 'neb' ? .4 : .47), z: big, h: H * .52 }); return; }
+  if (READY && DE.classList.contains('nl-gate')) { SPZ_SCENE.look(PHONE() ? { x: W * .6, y: 138, z: .32, h: 190 } : { x: W * .735, y: H * .42, z: Math.min({ hole: .6, ring: .6, gala: .6, neb: .8 }[k] || .7, W / H * .4), h: H * .48 }, now); return; }   // the sign-in page: the same picture as on SPACEZ Chart (chart/gate.js)
   if (!READY) { SPZ_SCENE.look({ x: W * .5, y: H * (PHONE() ? .46 : .5), z: PHONE() ? .62 : Math.min(1, H / 900), h: H * .6 }, 1); return; }   // the opening: right in front of it
   const hm = S.page === 'home' && !OLD, ph = PHONE(), par = hm ? Math.min(H * .72, (ph ? scrollY : ($('#page') || {}).scrollTop || 0) * .55) : 0;   // scrolling the first page carries the sky up with it, half as fast, so the words below stand on the dark
   if (INTRO === 1) { SPZ_SCENE.look(ph ? { x: W * .56, y: H * .32, z: { gala: .46, hole: .38 }[k] || .4, h: H * .4 } : { x: W * .745, y: H * .385, z: Math.min({ hole: .58, ring: .6, gala: .6, neb: .8 }[k] || .7, W / H * .4), h: H * .46 }, now); return; }
@@ -913,7 +914,7 @@ function look(now) {
   const l = NAR() ? 92 : 252, z = { hole: .42, ring: .46, gala: .5, neb: .6 }[k] / Math.max(.8, q) || .42, A = { x: l + (W - l) * .6, y: 122 * Math.min(1.1, Math.max(.9, q)), z, h: $('#stage').classList.contains('lg') && !tight ? 232 : 104 }, C = { x: l + (W - l) * .75, y: clamp(H * .285, 184, 320), z, h: clamp(H * .33, 200, 340) };
   if (SPZ_SCENE.spots) SPZ_SCENE.spots([A, C, { x: C.x, y: C.y - H * .45, z }]); if (par) { C.y -= par; C.h -= par; } SPZ_SCENE.look(hm ? C : A, now);
 }
-const panes = () => { if (PHONE() || OLD || $('#stage').classList.contains('open')) return []; const f = (e, r) => { const b = e.getBoundingClientRect(), a = +getComputedStyle(e).opacity; return a > .02 ? { x: b.left, y: b.top, w: b.width, h: b.height, r, a } : null; }; const m = f($('#mid'), 30), r = NAR() ? null : f($('#rail'), 30), one = $('#stage').classList.contains('one'); if (one && m && r) { const y = Math.min(m.y, r.y); return [{ x: m.x, y: m.y, w: r.x + r.w - m.x, h: m.h, r: 30, a: m.a }]; } return [m, r].filter(Boolean); };
+const panes = () => { if (PHONE() || OLD || DE.classList.contains('nl-gate') || $('#stage').classList.contains('open')) return []; const f = (e, r) => { const b = e.getBoundingClientRect(), a = +getComputedStyle(e).opacity; return a > .02 ? { x: b.left, y: b.top, w: b.width, h: b.height, r, a } : null; }; const m = f($('#mid'), 30), r = NAR() ? null : f($('#rail'), 30), one = $('#stage').classList.contains('one'); if (one && m && r) { const y = Math.min(m.y, r.y); return [{ x: m.x, y: m.y, w: r.x + r.w - m.x, h: m.h, r: 30, a: m.a }]; } return [m, r].filter(Boolean); };
 /* nothing in front: the sky alone, with its light to play with */
 function zen(on) {
   ZEN = on; B.classList.toggle('zen', on); DE.classList.toggle('nl-zen', on); stir(1400);
@@ -1178,6 +1179,7 @@ let READY = 0;
 function ready() {
   if (READY) return; INTRO = introWant() ? 1 : 0; try { sessionStorage.setItem('spz.nl.in', '1'); } catch (e) { /* private window */ } DE.classList.remove('nl-wait'); READY = 1; DE.classList.add('nl-ready'); S.lang = DE.lang === 'en' ? 'en' : 'th'; onRoute(true); if (INTRO) introOn(); $('#mid').addEventListener('scroll', () => { if (S.page === 'home' && !OLD) look(); }, { passive: true, capture: true }); $('#mid').addEventListener('scroll', fold, { passive: true, capture: true }); look(); stir(2600);
   setTimeout(() => { B.classList.remove('boot'); if (INTRO) { introFit(); B.classList.add('go'); } stir(1600); isShine(); }, S.fx ? 260 : 0);
+  { let g = 0; new MutationObserver(() => { const n = DE.classList.contains('nl-gate') ? 1 : 0; if (n !== g) { g = n; look(); stir(1500); } }).observe(DE, { attributes: true, attributeFilter: ['class'] }); }
   setInterval(() => onRoute(), 300); addEventListener('hashchange', () => setTimeout(onRoute, 0)); addEventListener('popstate', () => setTimeout(onRoute, 0));
   new MutationObserver(() => { const l = DE.lang === 'en' ? 'en' : 'th'; if (l !== S.lang) { S.lang = l; $('.island-full', ISE).dataset.k = ''; paint(1); } }).observe(DE, { attributes: true, attributeFilter: ['lang'] });
   let q = 0; const again = () => { clearTimeout(q); q = setTimeout(() => { if (!SH.activeElement || !/INPUT|SELECT/.test(SH.activeElement.tagName)) paint(1); }, 350); }; ['spz:tier', 'spz:acc', 'spz:line', 'spz:tg', 'spz:snapshot'].forEach(n => document.addEventListener(n, again));

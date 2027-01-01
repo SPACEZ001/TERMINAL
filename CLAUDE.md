@@ -1432,9 +1432,14 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
   account's owner any more. With the older Worker codes work as before, without "one person, one time".
 - Tests: private folder `new-look-src/tests` i22 (codes), i24 (letter, post, signature), i25 (one page for every rank, full storage), i26 (code typed in the chart); Worker `t7.mjs`.
 
-## Added 2027-01-01 (f) — printing is for the team only; one set of packages for both sites is a DESIGN, not built yet
+## Added 2027-01-01 (f) — documents, one set of packages, one sign-in page (new look 1.4.0, SPACEZ Chart 4.21.4)
 
-- **Print Report belongs to the team** (owner's order 12:46): the admin prints, Editor / reviewer get drafts as before, **no member rank prints, Singularity included**. Before, the plan "pro" (which Ultra / Elite / Singularity map to) had `print` on. Site: part-46 `canPerm('print')` = false for
-  every member, part-74 `PLANS` without `print`. Worker (Mac copy, 287,838 bytes): `ACC_PLANS` without `print`, `accPerms` always off for members. The site blocks it even with the older Worker.
-- **Packages:** the owner wants ONE set of plans for TERMINAL + Chart in the chart's card style, each card saying what it opens on which site, and a visible "อัปเกรด" button under "เมนูทั้งหมด". She asked to see a design first; it is the artifact "SPACEZ แพ็กเกจรวมสองเว็บ" in her account.
-  **Do not build it into the site until she says yes.** Singularity = every member page on both sites, but nothing that belongs to the admin. The chart's own packages page stays as it is.
+- **Only the admin prints documents** (owner's order 13:03, it replaces "Editor / reviewer print drafts"): `canPerm('print')` = admin; part-92 stops every other way (button, Ctrl+P, picture, PDF). Who may **look** at the documents menu is a switch per account (`docs`, Worker `accPerms`: Editor on, everybody else off), the same switch in
+  ผู้ใช้ในระบบ (TERMINAL) and in the chart's Admin Console (`v4/p9zz_v4213.js`). A viewer sees the sheets with "ดูอย่างเดียว" over them (part-99 `viewOnly`). Reviewers' Market Brain has no print tab.
+- **Packages** (owner approved 13:20): `#/membership` in the new look = `P.plans` (app.js, `PLK` prices, `PLCD` words, `plRows` table): Free 0 · Pro 299 · Ultra 990 · Elite 1,990 · Singularity 5,990 a month, yearly = 10 months; courses Crypto Lab 10,990 · Stock Lab 20,000 · Wave Academy 34,999 (Ultra included). The old TERMINAL prices
+  (300 / 699 / 899) are gone; part-52 draws the same for the old look (**change both together**; `__SPZ_MEMBERSHIP_TIERS` there only feeds the old rights picker). Display only, nothing is paid: "สนใจแพ็กนี้" leads to Instagram. Door: `upBtn` under เมนูทั้งหมด, `upCard` on the phone's menu page. The chart's own packages page stays as it is.
+  Rights behind it: Pro = Elliott classroom (Worker plan `wave`), the automatic wave count starts at Ultra; accounts that were Pro before keep it until a rank is set again.
+- **Sign-in:** both sites have the same full page over the moving black hole. TERMINAL: part-46 markup, styles at the end of `assets/nl/skin.css` (`#spzAuthGate.out` = signed out; signed in it is still the old panel), `html.nl-gate` lifts the sky in front of the page. Chart: `chart/gate.js`. **Both styles come from one sheet** (Mac private
+  folder `new-look-src/signin.css` + `signin.py` + `ed17.py`): change it there, not in one of the two. The old look keeps the old card.
+- **The chart's sign-in page updates itself** (`selfUpdate()` in gate.js, `chart/sw.js`, part-88 `freshChart()`): a browser that had stopped at an early-December sign-in page kept it for weeks (six tiles, no Google). Somebody signed in on TERMINAL opens the chart without signing in again.
+- On phones `#page table tr>:nth-child(n+4)` hides table columns: a table that needs all of them has to say so (see `.plt`).

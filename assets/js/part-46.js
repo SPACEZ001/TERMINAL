@@ -393,7 +393,7 @@
   function Tt(o){ if(o == null) return ''; return typeof o === 'string' ? o : (o[Lg()] || o.en || ''); }
 
   var TXT = {
-    brand:'ACCESS GATE',
+    brand:'ACCESS GATE', hiT:{en:'Sign in to',th:'เข้าสู่ระบบ'}, hiS:{en:'One account for both sites',th:'บัญชีเดียว ใช้ได้ทั้งสองเว็บ'}, skip:{en:'Look around first',th:'ดูเว็บก่อน'},
     enter:{en:'Enter',th:'เข้าสู่ระบบ'},
     adminTriggerTitle:{en:'Sign in',th:'เข้าสู่ระบบ'},
     lockMember:{en:'Member access',th:'เฉพาะสมาชิก'},
@@ -457,7 +457,7 @@
     accLoggedT:{en:'ACCOUNT',th:'บัญชีผู้ใช้'},
     accLoggedS:{en:'Signed in with your SPACEZ account.',th:'เข้าสู่ระบบด้วยบัญชี SPACEZ แล้ว'},
     accH:{en:'Sign in with a username',th:'เข้าสู่ระบบด้วยชื่อผู้ใช้'},
-    accUser:{en:'Username (e.g. SPZ-AB12C)',th:'ชื่อผู้ใช้ (เช่น SPZ-AB12C)'},
+    accUser:{en:'Username',th:'ชื่อผู้ใช้'},
     accPass:{en:'Password',th:'รหัสผ่าน'},
     accGo:{en:'Sign in',th:'เข้าสู่ระบบ'},
     accBad:{en:'Wrong username or password.',th:'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'},
@@ -486,20 +486,19 @@
     editorLoggedS:{en:'You have read-only Editor access.',th:'คุณมีสิทธิ์ EDITOR แบบอ่านอย่างเดียว'},
     /* 2026-11-16 (user request): Reviewer tier for deans, lecturers, teachers and school directors who evaluate the site.
        Same rights as Editor (internally tier 'editor' + sessionStorage 'spz.role' = 'reviewer'), same access code. */
-    tabReviewer:{en:'REVIEWER',th:'ผู้ประเมิน'},
+    tabReviewer:{en:'Reviewer',th:'ผู้ประเมิน'},
     reviewerT:{en:'REVIEWER ACCESS',th:'สิทธิ์ผู้ประเมิน'},
     reviewerS:{en:'For lecturers, deans, teachers and school directors evaluating this work',th:'สำหรับอาจารย์ คณบดี คณะครู และผู้อำนวยการที่มาประเมินผลงาน'},
     /* 2026-12-02 (user request): reviewers sign in with a username + password the admin makes in Connected Users;
        the shared reviewer code (= the Editor code) no longer works in this tab. */
-    reviewerNote:{en:'Enter the reviewer username and password the owner gave you. It opens the analysis pages the owner switched on for you (read-only) so you can see the whole site. Thank you for taking the time to review it.',
-                  th:'กรอกชื่อผู้ใช้และรหัสผ่านผู้ประเมินที่ได้รับจากเจ้าของเว็บ ระบบจะเปิดหน้าวิเคราะห์ที่เปิดสิทธิ์ให้ (อ่านอย่างเดียว) เพื่อให้ดูผลงานได้ครบ ขอบคุณที่สละเวลามาประเมินค่ะ'},
-    revUser:{en:'Reviewer username (e.g. SPZ-AB2CD)',th:'ชื่อผู้ใช้ผู้ประเมิน (เช่น SPZ-AB2CD)'},
+    reviewerNote:{en:'For lecturers and reviewers. Use the username and password the admin gave you.',th:'สำหรับอาจารย์และผู้ประเมิน ใช้ชื่อผู้ใช้และรหัสผ่านที่แอดมินให้มา'},
+    revUser:{en:'Username',th:'ชื่อผู้ใช้'},
     revPass:{en:'Password',th:'รหัสผ่าน'},
     revNotRev:{en:'This is not a reviewer account. Use the Member tab for it.',th:'บัญชีนี้ไม่ใช่บัญชีผู้ประเมิน ให้เข้าที่แท็บสมาชิกแทนนะคะ'},
     reviewerLoggedT:{en:'REVIEWER',th:'ผู้ประเมิน'},
     reviewerLoggedS:{en:'Reviewer mode — every analysis page is open to you (read-only).',th:'โหมดผู้ประเมิน — เปิดดูหน้าวิเคราะห์ได้ทุกหน้า (อ่านอย่างเดียว)'},
     reviewerBadge:{en:'Reviewer mode',th:'โหมดผู้ประเมิน'},
-    fullT:{en:'ADMIN LOGIN',th:'ADMIN LOGIN'},
+    fullT:{en:'Admin codes',th:'รหัสแอดมิน'},
     fullS:{en:'50 fields · import the .txt file or type them in',th:'รหัสผ่าน 50 ช่อง · นำเข้าไฟล์ .txt หรือพิมพ์เอง'},
     loggedT:{en:'ADMIN',th:'ADMIN'},
     loggedS:{en:'You are signed in.',th:'คุณเข้าสู่ระบบแล้ว'},
@@ -676,9 +675,11 @@
     gate.innerHTML =
       '<div class="cag-wrap">' +
         '<div class="cag-card">' +
-          '<button class="cag-close" type="button" id="cagClose" aria-label="close">✕</button>' +
+          '<button class="cag-close" type="button" id="cagClose" aria-label="close"><span class="cag-skip" data-x="skip"></span>✕</button>' +
           '<div class="cag-logo"><div class="cag-badge">' + (window.__spzMark ? window.__spzMark('cag-mark', { stroke:true, w:3 }) : 'S') + '</div>' +
             '<div class="cag-logo-t"><b>SPACEZ TERMINAL</b><span data-x="brand"></span></div></div>' +
+          /* 2027-01-01 (owner: both sites should look the same when signing in): signed out, this is a full page over the sky, the same one as chart/gate.js. The styles are in assets/nl/skin.css (.out) */
+          '<div class="cag-hi"><h1><b data-x="hiT"></b><span>SPACEZ TERMINAL</span></h1><p data-x="hiS"></p></div>' +
           '<div class="cag-div"></div>' +
           '<div class="cag-status"><i></i><span data-x="status"></span></div>' +
 
@@ -848,8 +849,10 @@
             '</div>' +
             '<div class="cag-acc">' +
               '<div class="cag-acc-or" data-x="accOr"></div>' +
+              '<div class="cag-two">' +
               '<input class="cag-pw cag-acc-in" type="text" id="cagAccUser" autocomplete="username" spellcheck="false" autocapitalize="characters">' +
               '<input class="cag-pw cag-acc-in" type="password" id="cagAccPass" autocomplete="current-password" spellcheck="false">' +
+              '</div>' +
               '<div class="cag-err hidden" id="cagErrAcc"></div>' +
               '<button class="cag-btn" type="button" id="cagAccGo" data-x="accGo"></button>' +
             '</div>' +
@@ -862,7 +865,7 @@
             '<div class="cag-pw-wrap">' +
               '<input class="cag-pw" type="password" id="cagEditorInput" autocomplete="off" spellcheck="false">' +
             '</div>' +
-            '<div class="cag-rev-acc" id="cagRevAcc" hidden>' +
+            '<div class="cag-rev-acc cag-two" id="cagRevAcc" hidden>' +
               '<input class="cag-pw cag-acc-in" type="text" id="cagRevUser" autocomplete="username" spellcheck="false" autocapitalize="characters">' +
               '<input class="cag-pw cag-acc-in" type="password" id="cagRevPass" autocomplete="current-password" spellcheck="false">' +
             '</div>' +
@@ -1261,6 +1264,7 @@
     var accLinked = accIsLinkedNow();
     var loggedIn = currentTier === 'full' || currentTier === 'member' || currentTier === 'editor' || lineLinked || tgLinked || fbLinked || googleLinked || accLinked;
     var accUi = gate.querySelector('#cagAccUser'); if(accUi){ accUi.placeholder = Tt(TXT.accUser); gate.querySelector('#cagAccPass').placeholder = Tt(TXT.accPass); }
+    gate.classList.toggle('out', !loggedIn); gateCls();
     if(paneOut) paneOut.classList.toggle('active', loggedIn);
     if(tabsEl) tabsEl.style.display = loggedIn ? 'none' : 'flex';
     var adminLinks = gate.querySelector('#cagAdminLinks');
@@ -1383,7 +1387,7 @@
     gate.querySelectorAll('[data-x]').forEach(function(el){
       var k = el.getAttribute('data-x');
       var map = {
-        brand: TXT.brand,
+        brand: TXT.brand, hiT: TXT.hiT, hiS: TXT.hiS, skip: TXT.skip,
         status: loggedIn
           ? (Lg() === 'th' ? 'เข้าสู่ระบบแล้ว' : 'Signed in')
           : (Lg() === 'th' ? 'ตรวจสอบสิทธิ์การเข้าถึง' : 'Verifying access'),
@@ -1861,8 +1865,11 @@
     document.addEventListener(ev, function(){ setTimeout(goPending, 0); });
   });
 
+  /* html.nl-gate = the sign-in page is open: the new look lifts its sky in front of the page (skin.css) and moves the camera (app.js look) */
+  function gateCls(){ document.documentElement.classList.toggle('nl-gate', !!gate && !gate.hidden && gate.classList.contains('out')); }
   function openGate(){
     if(!gate) return;
+    if(!gate.__w){ gate.__w = 1; new MutationObserver(gateCls).observe(gate, { attributes:true, attributeFilter:['hidden'] }); }
     gate.hidden = false;
     paint();
     if(activeTab === 'full' && currentTier !== 'full' && advInputs[0]) advInputs[0].focus();
