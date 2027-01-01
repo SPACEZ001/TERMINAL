@@ -1273,13 +1273,13 @@
         var b = adminLinks.querySelector(sel); if(b) b.classList.toggle('hidden', currentTier !== 'full');
       });
       var prb = adminLinks.querySelector('#cagBtnPrintReport');
-      if(prb && currentTier !== 'full') prb.classList.remove('hidden');
+      if(prb && currentTier !== 'full') prb.classList.toggle('hidden', !canPerm('docs'));   /* not opened for this account = not shown */
       if(memberOnly) adminLinks.querySelectorAll('.cag-admin-link').forEach(function(b){
         if(['cagBtnBrain','cagBtnArena','cagBtnPrintReport','cagBtnElliott'].indexOf(b.id) === -1) b.classList.add('hidden');
       });
       var elb = adminLinks.querySelector('#cagBtnElliott'); if(elb && memberOnly) elb.classList.remove('hidden');
       ['#cagBtnBrain','#cagBtnArena'].forEach(function(q){ var b = adminLinks.querySelector(q); if(b && !memberOnly) b.classList.remove('hidden'); });
-      [['#cagBtnBrain','brain'],['#cagBtnArena','exams'],['#cagBtnPrintReport','print'],['#cagBtnElliott','elliott']].forEach(function(x){
+      [['#cagBtnBrain','brain'],['#cagBtnArena','exams'],['#cagBtnPrintReport','docs'],['#cagBtnElliott','elliott']].forEach(function(x){
         var b = adminLinks.querySelector(x[0]); if(b){ b.classList.toggle('cag-perm-off', !canPerm(x[1])); if(memberOnly) b.classList.toggle('hidden', !canPerm(x[1])); }   /* a member sees only what the rank opens; the table of ranks is one press away */
       });
       /* 2026-11-16: an Editor / Reviewer saw empty "publish" and "reports" headings -- hide a group with nothing in it */
@@ -1495,6 +1495,14 @@
   function passPost(path, body){
     return fetch(PASS_BASE + path, { method:'POST', headers:{ 'Content-Type':'text/plain' }, body:JSON.stringify(body), cache:'no-store' }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ j = j || {}; j.__s = r.status; return j; }); });
   }
+  function chartFromEditor(code){   /* 2027-01-01: the Editor code opens the chart as well, in any tab */
+    try { var g = JSON.parse(localStorage.getItem('spz.chart.gate') || 'null'); if(g && g.token && g.exp > Date.now() && g.role !== 'basic') return; } catch(e){}
+    passPost('/api/chart/login', { key:code }).then(function(j){
+      if(!j.ok || !j.token || j.role !== 'editor') return;
+      localStorage.setItem('spz.chart.gate', JSON.stringify({ token:j.token, role:j.role, exp:j.exp, at:Date.now(), until:j.until || 0, name:j.name || '', as:j.as || '', id:j.id || '' }));
+      try { sessionStorage.setItem('spz.pass', String(j.token).slice(0, 12)); } catch(e){}
+    }).catch(function(){});
+  }
   function chartFrom50(codes){
     try { var g = JSON.parse(localStorage.getItem('spz.chart.gate') || 'null'); if(g && g.role === 'admin' && g.exp > Date.now()){ passIn(); return; } } catch(e){}
     passPost('/api/chart/login', { key50:codes }).then(function(j){
@@ -1584,6 +1592,7 @@
       clearErr(errEditor);
       editorInput.value = '';
       try { sessionStorage.setItem(EDITOR_CODE_KEY, pw); } catch(e){}
+      chartFromEditor(pw);
       var asRev = false;   /* 2026-12-02: the code only opens Editor; reviewers use their own account */
       try { if(asRev) sessionStorage.setItem('spz.role', 'reviewer'); else sessionStorage.removeItem('spz.role'); } catch(e){}
       finishUnlock('editor');
@@ -1677,7 +1686,7 @@
   /* 2026-12-02 (user request): three things are switched on per account in Connected Users —
      Market Brain, the exam room + Elliott classroom, and Print Report. Admin: always. Editor code: always.
      Editor / reviewer accounts: on unless switched off. Member accounts: off unless switched on. */
-  var PERM_OF = { brain:'brain', exams:'exams', arena:'exams', elliott:'elliott', autowave:'autowave', printreport:'print', bubble:'team' };   /* 2026-12-02 (b): Elliott classroom + auto wave count have their own switches */
+  var PERM_OF = { brain:'brain', exams:'exams', arena:'exams', elliott:'elliott', autowave:'autowave', printreport:'docs', bubble:'team' };   /* 2026-12-02 (b): Elliott classroom + auto wave count have their own switches */
   function accStNow(){ try { var a = window.__SPZ_ACC && window.__SPZ_ACC.state(); return a && a.status === 'linked' ? a : null; } catch(e){ return null; } }
   /* a reviewer (ผู้ประเมิน) signs in on the editor tier; some things are for the admin + editor team only */
   function isReviewerNow(){
@@ -1704,9 +1713,16 @@
       if(a && (a.role === 'editor' || a.role === 'reviewer')) return pm.exams !== false;
       return true;
     }
+    /* 2027-01-01 (b) (owner's order): only the admin prints documents. 'docs' = may LOOK at the Print Report menu: chosen account by
+       account (users page on both sites); an Editor may unless switched off, everybody else only when switched on */
+    if(p === 'print') return false;
+    if(p === 'docs'){
+      if(a && a.role === 'editor') return pm.docs !== false;
+      if(a && pm.docs === true) return true;
+      return currentTier === 'editor' && !isReviewerNow();   /* signed in with the Editor code */
+    }
     if(a && (a.role === 'editor' || a.role === 'reviewer')) return pm[p] !== false;
     if(currentTier === 'editor') return true;
-    if(p === 'print') return false;   /* 2027-01-01 (owner's order): Print Report is for the team (admin; Editor / reviewer = drafts). No member rank prints, Singularity included */
     if(a) return pm[p] === true;
     return false;
   }

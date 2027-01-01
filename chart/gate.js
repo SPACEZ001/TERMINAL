@@ -239,7 +239,7 @@
       '<button class="g-go" type="submit">' + esc(t('go')) + '</button></form>' + hint(rev ? 'hEd' : 'hMem');
   }
   function form(msg) {
-    clearInterval(poll);
+    clearInterval(poll); selfUpdate();
     var tabs = '<div class="g-tabs" role="tablist">' + TABS.map(function (k) {
       return '<button type="button" role="tab" class="g-tab' + (k === tab ? ' on' : '') + '" data-tab="' + k + '" aria-selected="' + (k === tab) + '">' + ic(k) + '<b>' + esc(t(k)) + '</b><small>' + esc(t(k + 'D')) + '</small></button>';
     }).join('') + '</div>';
@@ -477,6 +477,22 @@
     if (s && s.role !== 'admin') { var k = null; try { k = localStorage.getItem('spz.acc.token'); localStorage.removeItem('spz.acc.token'); } catch (e) { /* ignore */ } if (k) post('/api/acc/logout', { token: k }).catch(function () { /* gone anyway */ }); }
     location.reload();
   }
+  // 2027-01-01: the sign-in page takes a new version at once. Only the opened app used to do that, so a browser that stood at this page kept an old one for weeks (the owner's
+  // Windows computer showed the page of early December: no Google button, no sign-in carried over). Never while somebody is typing, and never once the app runs (p8_boot waits for a calm moment).
+  var typed = false, asked = false;
+  document.addEventListener('input', function (e) { if (e.isTrusted && e.target.closest && e.target.closest('#spzGate')) typed = true; });
+  function selfUpdate() {
+    if (asked || !('serviceWorker' in navigator) || location.protocol === 'file:') return;
+    asked = true;
+    var sw = navigator.serviceWorker, had = !!sw.controller, gone = false, here = function () { return !!root && !store.get(); };
+    sw.addEventListener('controllerchange', function () { if (!had || gone || typed || way || !here()) return; gone = true; location.reload(); });
+    sw.register('sw.js').then(function (reg) {
+      var go = function (w) { if (w && sw.controller && here()) w.postMessage({ type: 'SKIP_WAITING' }); };
+      go(reg.waiting);
+      reg.addEventListener('updatefound', function () { var w = reg.installing; if (w) w.addEventListener('statechange', function () { if (w.state === 'installed') go(w); }); });
+      reg.update().catch(function () { /* offline */ });
+    }).catch(function () { /* no service worker in this browser */ });
+  }
   // signed in on SPACEZ TERMINAL already? Then no second sign-in here
   function boot() {
     if (store.get()) { open(); return; }
@@ -497,7 +513,7 @@
     busy();
     post('/api/acc/me', { token: k }).then(function (j) {
       var a = j && j.ok && j.account;
-      if (!a || a.role === 'editor' || a.role === 'reviewer' || (a.sites && a.sites.chart === false)) { form(); return; }
+      if (!a || (a.sites && a.sites.chart === false)) { form(); return; }   // 2027-01-01: reviewer and Editor accounts too, one sign-in is enough (owner)
       busy(t('as', { n: a.displayName || a.username }));
       return post('/api/chart/login', { key: 'acc.' + k }).then(function (q) {
         if (!q.ok || !q.token) { form(q.error === 'trial_over' ? '' : errText(q)); return; }

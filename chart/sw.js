@@ -17,7 +17,7 @@
    The app then shows "New version · tap to update" in the Dynamic Island,
    or updates by itself the next time it is in the background.
    ===================================================================== */
-const VERSION = '4.21.2';
+const VERSION = '4.21.3';
 const CACHE = 'spacez-chart-' + VERSION;
 // 'spacez-chart-' (not 'spz-…'): the SPACEZ TERMINAL site's own worker clears every 'spz-…' cache it does not own,
 // and this app now lives on the same site (/TERMINAL/chart/)
@@ -58,7 +58,9 @@ self.addEventListener('install', event => {
     // first install: take over at once. An update waits until the app says SKIP_WAITING.
     const keys = await caches.keys();
     const hasOlder = keys.some(k => (k.startsWith(PREFIX) || k.startsWith(LEGACY)) && k !== CACHE && k !== HIST);
-    if (!hasOlder) await self.skipWaiting();
+    // 4.21.3: nothing of the chart is open right now (SPACEZ TERMINAL asked for the update): nobody is disturbed, so take over at once
+    const open = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).some(c => c.url.indexOf(self.registration.scope) === 0);
+    if (!hasOlder || !open) await self.skipWaiting();
   })());
 });
 

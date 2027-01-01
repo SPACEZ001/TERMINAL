@@ -491,7 +491,8 @@
    a red diagonal "DRAFT — not an official copy, printed by …" mark, (b) report
    codes show as "SPZ-XX-DRAFT" without a serial number, and (c) the deep pages
    (Market Brain, Elliott Wave classroom) print only a short excerpt. The admin
-   prints clean, official copies as before.
+   prints clean, official copies as before. Since 2027-01-01 this is only about Ctrl/Cmd+P on ordinary pages: documents
+   (Print Report, Market Brain) are printed by the admin alone, see deny().
    window.__SPZ_PRINTGUARD: role(), limited(), who(), ref(code), docCSS(sel), docMark()
    Used by the Market Brain print tab (k_print.js) and by browser printing (Ctrl/Cmd+P).
    ===================================================================== */
@@ -534,14 +535,30 @@
     if(!limited()) return html;
     return String(html).replace('</head>', '<style>' + docCSS('') + '</style></head>').replace(/<body([^>]*)>/i, function(m){ return m + docMark(); });
   }
-  window.__SPZ_PRINTGUARD = { role:role, who:who, limited:limited, ref:ref, docCSS:docCSS, docMark:docMark, texts:texts, withMark:withMark };
+  /* 2027-01-01 (owner's order): only the admin prints documents. Who may look at the Print Report menu is set account by account (part-46 'docs');
+     they see the forms and the preview, marked "view only", without print, PDF, picture and LINE buttons. */
+  var dt = null;
+  function deny(){
+    var o = document.getElementById('spzNoPrint'); if(o) o.remove();
+    o = document.createElement('div'); o.id = 'spzNoPrint'; o.setAttribute('role', 'status');
+    o.textContent = L() === 'th' ? 'พิมพ์และบันทึกเอกสารได้เฉพาะแอดมินค่ะ' : 'Only the admin can print or save documents';
+    o.style.cssText = 'position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:2147483200;max-width:86vw;padding:13px 22px;border-radius:99px;background:#16161c;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 18px 50px rgba(0,0,0,.55);font:600 15px/1.5 "Anuphan","Noto Sans Thai","Inter",sans-serif;text-align:center;';
+    document.body.appendChild(o); clearTimeout(dt); dt = setTimeout(function(){ o.remove(); }, 3600);
+  }
+  var DOCP = ['spz-printing-report', 'spz-printing-compare', 'spz-printing-journal', 'spz-printing-gb'], prevPrint = window.print;
+  window.print = function(){
+    var c = document.body.classList;
+    if(limited() && DOCP.some(function(k){ return c.contains(k); })){ DOCP.forEach(function(k){ c.remove(k); }); deny(); return; }
+    return prevPrint.apply(window, arguments);
+  };
+  window.__SPZ_PRINTGUARD = { deny:deny, role:role, who:who, limited:limited, ref:ref, docCSS:docCSS, docMark:docMark, texts:texts, withMark:withMark };
 
   /* browser printing of the site itself (Ctrl/Cmd+P) */
   var st = document.createElement('style'); st.id = 'spzPrintGuard'; document.head.appendChild(st);
   function paintCSS(){
     var t = texts(), th = L() === 'th';
     var cut = th ? 'ฉบับย่อสำหรับ ' + who() + ' — เนื้อหาเต็มของหน้านี้พิมพ์ได้เฉพาะแอดมิน' : 'Short excerpt for ' + who() + ' — the full page can only be printed by the admin';
-    var none = th ? 'หน้านี้เป็นข้อมูลเชิงลึก พิมพ์ได้เฉพาะแอดมิน · ' + who() + ' ใช้ปุ่ม "พิมพ์" ในแท็บพิมพ์ของสมองตลาดเพื่อพิมพ์ฉบับสรุปได้' : 'This page holds in-depth data and can only be printed by the admin · ' + who() + 's can print a summary from the Market Brain Print tab';
+    var none = th ? 'เอกสารหน้านี้พิมพ์ได้เฉพาะแอดมิน' : 'Only the admin can print this page';
     st.textContent = '@media print{' +
       /* big diagonal mark in the middle of every page + a small red line at the top of every page (position:fixed repeats per printed page) */
       'html.spz-pdraft body::after{content:' + cssStr(t.big) + ';white-space:nowrap;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-30deg);z-index:2147483000;pointer-events:none;text-align:center;' +
@@ -549,8 +566,8 @@
       'html.spz-pdraft body::before{content:' + cssStr(t.small) + ';position:fixed;left:0;right:0;top:0;z-index:2147483001;pointer-events:none;padding:4px 10px;text-align:center;' +
         'font:700 10px/1.35 "Sarabun","Noto Sans Thai",sans-serif;color:#b91c1c;background:#fee2e2;border-bottom:1px solid #fca5a5;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
       'html.spz-pdraft .spz-rev-badge,html.spz-pdraft #spzAdminTrigger,html.spz-pdraft .sysx-trig,html.spz-pdraft #spzAlertBar,html.spz-pdraft #spzLoginHint,html.spz-pdraft .gm-cue,html.spz-pdraft .spzc-tp,html.spz-pdraft .spz-void-comet,html.spz-pdraft .spz-void-stars{display:none !important;}' +
-      'html.spz-pdraft section#brain > *{display:none !important;}' +
-      'html.spz-pdraft section#brain::before{content:' + cssStr(none) + ';display:block;margin:120px 40px;padding:24px;border:2px solid #b91c1c;border-radius:14px;font:700 18px/1.6 "Sarabun","Noto Sans Thai",sans-serif;color:#b91c1c;}' +
+      'html.spz-pdraft section#brain > *,html.spz-pdraft section#printreport > *,html.spz-pdraft .jrp-overlay{display:none !important;}' +
+      'html.spz-pdraft section#brain::before,html.spz-pdraft section#printreport::before{content:' + cssStr(none) + ';display:block;margin:120px 40px;padding:24px;border:2px solid #b91c1c;border-radius:14px;font:700 18px/1.6 "Sarabun","Noto Sans Thai",sans-serif;color:#b91c1c;}' +
       'html.spz-pdraft #elliott .gl-nav,html.spz-pdraft #elliott .ewv-pagebg{display:none !important;}' +
       'html.spz-pdraft #elliott .gl-detail-body > :nth-child(n+4){display:none !important;}' +
       'html.spz-pdraft #elliott .gl-detail-body::after{content:' + cssStr(cut) + ';display:block;margin-top:18px;padding:12px 14px;border:1.5px dashed #b91c1c;border-radius:10px;font:700 13px/1.5 "Sarabun","Noto Sans Thai",sans-serif;color:#b91c1c;}' +

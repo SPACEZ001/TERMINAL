@@ -179,7 +179,7 @@
     pExams:{ en:'Exam room', th:'ห้องสอบ' }, pExamsD:{ en:'CEWA-style + IC Plain practice exams', th:'แนวข้อสอบสไตล์ CEWA + IC Plain' },
     pEw:{ en:'Elliott Wave classroom', th:'ห้องเรียนคลื่นเอลเลียต' }, pEwD:{ en:'Advanced · the Elliott lessons', th:'ขั้นสูง · บทเรียน Elliott Wave' },
     pAw:{ en:'Auto wave count', th:'นับคลื่นอัตโนมัติ' }, pAwD:{ en:'Advanced · counts real charts', th:'ขั้นสูง · นับคลื่นบนกราฟจริง' },
-    pPrint:{ en:'Print reports', th:'พิมพ์รายงาน · เอกสาร' }, pPrintD:{ en:'Editor and reviewer only · printed as a draft', th:'เฉพาะ Editor และผู้ประเมิน · เป็นฉบับร่าง' },
+    pPrint:{ en:'Look at the documents menu', th:'ดูเมนูพิมพ์เอกสาร' }, pPrintD:{ en:'Look only · the admin alone can print', th:'ดูได้อย่างเดียว · พิมพ์ได้เฉพาะแอดมิน' },
     permHint:{ en:'Switched off = the button is still shown, with a lock.', th:'ปิดไว้ = ยังเห็นปุ่ม แต่มีกุญแจล็อก เข้าไม่ได้' },
     gAll:{ en:'All', th:'ทั้งหมด' }, gNone:{ en:'No accounts in this group yet.', th:'ยังไม่มีบัญชีในกลุ่มนี้' },
     myNote:{ en:'My note', th:'โน้ตของฉัน' },
@@ -199,10 +199,10 @@
     cDel2:{ en:'Last check: {u} will be deleted for good and cannot be brought back.', th:'ยืนยันครั้งสุดท้าย: บัญชี {u} จะถูกลบถาวร กู้คืนไม่ได้' },
     cCreate:{ en:'Create {n} account(s) of type "{r}"?', th:'สร้างบัญชีประเภท "{r}" จำนวน {n} บัญชี ใช่ไหมคะ' },
     tH:{ en:'Account types', th:'ประเภทบัญชี' }, tS:{ en:'Who signs in where, what each can open', th:'ใครเข้าทางไหน เปิดอะไรได้บ้าง' },
-    tAdmin:{ en:'Admin', th:'แอดมิน' }, tAdminD:{ en:'You. Everything, including this page and real (non-draft) documents.', th:'คุณเอง · เข้าได้ทุกหน้า รวมหน้านี้ และพิมพ์เอกสารฉบับจริง' },
+    tAdmin:{ en:'Admin', th:'แอดมิน' }, tAdminD:{ en:'You. Everything, including this page and printing documents.', th:'คุณเอง · เข้าได้ทุกหน้า รวมหน้านี้ และพิมพ์เอกสารได้คนเดียว' },
     tMemberD:{ en:'Member pages. A plan (Class student, Elliott Wave, Pro, Ultra, Academy) switches its pages on; single switches can be changed by hand.', th:'หน้าสมาชิก · เลือกแผน (นักเรียนในคลาส · Elliott Wave · Pro · Ultra · Academy) แล้วสิทธิ์จะเปิดให้เอง · กดเปิด/ปิดทีละอันเพิ่มได้' },
-    tRevD:{ en:'Reviewer tab. Reads like an Editor; documents print as drafts.', th:'แท็บผู้ประเมิน · อ่านได้แบบ Editor · เอกสารพิมพ์เป็นฉบับร่าง' },
-    tEdD:{ en:'Editor tab (code) or Member tab (account). Read-only tools; drafts only.', th:'แท็บ Editor (รหัส) หรือแท็บสมาชิก (บัญชี) · อ่านอย่างเดียว · พิมพ์เป็นฉบับร่าง' },
+    tRevD:{ en:'Reviewer tab. Reads like an Editor; the documents menu only if you open it.', th:'แท็บผู้ประเมิน · อ่านได้แบบ Editor · เมนูเอกสารเห็นเมื่อคุณเปิดให้' },
+    tEdD:{ en:'Editor tab (code) or Member tab (account). Read-only tools; may look at the documents, not print.', th:'แท็บ Editor (รหัส) หรือแท็บสมาชิก (บัญชี) · อ่านอย่างเดียว · ดูเอกสารได้แต่พิมพ์ไม่ได้' },
     tLineD:{ en:'Google, LINE and Telegram: the account is made by itself (rank Free to start) and shows up in this list with its ID.', th:'Google · LINE · Telegram: ระบบสร้างบัญชีให้เอง เริ่มที่ยศ Free แล้วขึ้นในรายชื่อนี้พร้อมไอดี' },
     /* 2026-12-03: plans for member accounts */
     plan:{ en:'Plan · opens its pages by itself', th:'แผนสมาชิก · เลือกแล้วเปิดสิทธิ์ให้เอง' },
@@ -215,7 +215,7 @@
       member:{ en:'Member pages only', th:'หน้าสมาชิกเท่านั้น' },
       student:{ en:'Elliott classroom + classroom exam', th:'ห้องเรียนคลื่นเอลเลียต + ข้อสอบห้องเรียน' },
       elliott:{ en:'Elliott classroom + auto wave count', th:'ห้องเรียนคลื่นเอลเลียต + นับคลื่นอัตโนมัติ' },
-      pro:{ en:'Elliott + auto count (printing is for the team)', th:'เอลเลียต + นับคลื่น (พิมพ์รายงานเฉพาะทีมงาน)' },
+      pro:{ en:'Elliott + auto count ', th:'เอลเลียต + นับคลื่น' },
       ultra:{ en:'Every member page (Market Brain is never for members)', th:'ครบทุกหน้าของสมาชิก (ไม่รวม Market Brain)' },
       academy:{ en:'Study track: Elliott + auto count + exam room + classroom exam', th:'สายเรียน: เอลเลียต + นับคลื่น + ห้องสอบ + ข้อสอบห้องเรียน' }
     },
@@ -244,7 +244,7 @@
   function ask(o, v, danger){ return confirmBox(fill(o, v), danger); }
   var ROLES = ['member', 'reviewer', 'editor'];
   function roleKey(r){ return r === 'student' ? 'member' : (ROLES.indexOf(r) === -1 ? 'member' : r); }
-  var PKEYS = ['brain', 'exams', 'elliott', 'autowave', 'print', 'classexam'];
+  var PKEYS = ['brain', 'exams', 'elliott', 'autowave', 'docs', 'classexam'];   /* 2027-01-01: docs = may look at the Print Report menu; printing itself = admin only */
   /* 2026-12-03: member plans — the same table as ACC_PLANS in the Worker */
   var PLANS = { member:[], student:['elliott', 'classexam'], elliott:['elliott', 'autowave'], pro:['elliott', 'autowave', 'exams'],
     ultra:['exams', 'elliott', 'autowave', 'classexam'], academy:['elliott', 'autowave', 'exams', 'classexam'] };
@@ -252,7 +252,7 @@
   function planOf(a){ var p = a && a.plan; if(p && PLANS[p]) return p; return a && a.role === 'student' ? 'student' : 'member'; }
   function pdef(r, plan){   /* staff: all on (but the classroom exam) · member: what the plan opens */
     var staff = roleKey(r) !== 'member', on = PLANS[plan] || PLANS.member, d = {};
-    PKEYS.forEach(function(k){ d[k] = staff ? k !== 'classexam' : on.indexOf(k) !== -1; });
+    PKEYS.forEach(function(k){ d[k] = k === 'docs' ? r === 'editor' : staff ? k !== 'classexam' : on.indexOf(k) !== -1; });
     return d;
   }
   function permOf(a){ var d = pdef(a && a.role, planOf(a)), p = (a && a.perms) || {}; PKEYS.forEach(function(k){ if(typeof p[k] === 'boolean') d[k] = p[k]; }); return d; }
@@ -287,14 +287,14 @@
     elliott:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 9.5L12 4.5 2 9.5l10 5 10-5z"/><path d="M6 11.5v5c3.5 2.4 8.5 2.4 12 0v-5"/></svg>',
     autowave:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19 7 11 11 14 15 6 18 10 22 5"/><circle cx="7" cy="11" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.3" fill="currentColor" stroke="none"/></svg>',
     classexam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5h6v2.5H9z"/><path d="M8.5 11l1.6 1.6 3-3M8.5 16.5h7"/></svg>',
-    print:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9V3.5h11V9"/><path d="M5.5 17.5h-2a1 1 0 01-1-1v-6a1 1 0 011-1h17a1 1 0 011 1v6a1 1 0 01-1 1h-2"/><path d="M6.5 14h11v6.5h-11z"/></svg>'
+    docs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9V3.5h11V9"/><path d="M5.5 17.5h-2a1 1 0 01-1-1v-6a1 1 0 011-1h17a1 1 0 011 1v6a1 1 0 01-1 1h-2"/><path d="M6.5 14h11v6.5h-11z"/></svg>'
   };
   function permChips(cur, attr){
-    return '<div class="acc-sites acc-perms">' + [['brain', A.pBrain, A.pBrainD], ['exams', A.pExams, A.pExamsD], ['elliott', A.pEw, A.pEwD], ['autowave', A.pAw, A.pAwD], ['print', A.pPrint, A.pPrintD], ['classexam', A.pCx, A.pCxD]].map(function(x){
+    return '<div class="acc-sites acc-perms">' + [['brain', A.pBrain, A.pBrainD], ['exams', A.pExams, A.pExamsD], ['elliott', A.pEw, A.pEwD], ['autowave', A.pAw, A.pAwD], ['docs', A.pPrint, A.pPrintD], ['classexam', A.pCx, A.pCxD]].map(function(x){
       return '<button type="button" class="acc-site acc-perm' + (cur[x[0]] ? ' on' : '') + '" ' + attr + '="' + x[0] + '"><i>' + PIC[x[0]] + '</i><b>' + esc(T(x[1])) + '</b><span>' + esc(T(x[2])) + '</span><em class="acc-tick"></em></button>';
     }).join('') + '</div><div class="acc-hint acc-exphint">' + esc(T(A.permHint)) + '</div>';
   }
-  function permTag(a){ var p = permOf(a), L0 = { brain:A.pBrain, exams:A.pExams, elliott:A.pEw, autowave:A.pAw, print:A.pPrint, classexam:A.pCx }; return PKEYS.map(function(k){ return p[k] ? '<em class="acc-tag p">' + esc(T(L0[k])) + '</em>' : ''; }).join(''); }
+  function permTag(a){ var p = permOf(a), L0 = { brain:A.pBrain, exams:A.pExams, elliott:A.pEw, autowave:A.pAw, docs:A.pPrint, classexam:A.pCx }; return PKEYS.map(function(k){ return p[k] ? '<em class="acc-tag p">' + esc(T(L0[k])) + '</em>' : ''; }).join(''); }
   var IC = {
     t:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9l3 2.5L7 14M12 14h5M9 21h6"/></svg>',
     c:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M7 15V9M7 7V5M12 16v-5M12 9V6M17 13V7M17 5V3"/><rect x="5.5" y="9" width="3" height="6" rx=".6"/><rect x="10.5" y="11" width="3" height="5" rx=".6"/><rect x="15.5" y="7" width="3" height="6" rx=".6"/></svg>',
@@ -411,7 +411,7 @@
     }
     var cnt = { member:0, reviewer:0, editor:0 }; all.forEach(function(a){ cnt[roleKey(a.role)]++; });
     return '<div class="acc-box acc-types"><div class="acc-bh">' + esc(T(A.tH)) + '</div><div class="acc-hint" style="margin:-2px 0 10px">' + esc(T(A.tS)) + '</div>' +
-      card('t-admin', PIC.print.replace(/<path[^]*$/, '') + '<path d="M12 2.8l7.5 3v5.6c0 4.7-3.2 8.3-7.5 9.8-4.3-1.5-7.5-5.1-7.5-9.8V5.8l7.5-3z"/><path d="M8.8 12l2.2 2.2 4.4-4.6"/></svg>', T(A.tAdmin), null, T(A.tAdminD), T(A.tAdmin), '') +
+      card('t-admin', PIC.docs.replace(/<path[^]*$/, '') + '<path d="M12 2.8l7.5 3v5.6c0 4.7-3.2 8.3-7.5 9.8-4.3-1.5-7.5-5.1-7.5-9.8V5.8l7.5-3z"/><path d="M8.8 12l2.2 2.2 4.4-4.6"/></svg>', T(A.tAdmin), null, T(A.tAdminD), T(A.tAdmin), '') +
       card('t-member', IC.usr, T(A.roles.member), cnt.member, T(A.tMemberD), T({ en:'Member', th:'สมาชิก' }), names('member')) +
       card('t-reviewer', PIC.exams, T(A.roles.reviewer), cnt.reviewer, T(A.tRevD), T({ en:'Reviewer', th:'ผู้ประเมิน' }), '<div class="acc-tt">' + esc(T(A.tRe)) + '</div>' + names('reviewer')) +
       card('t-editor', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.6L15.6 5a2.1 2.1 0 0 1 3 0l.4.4a2.1 2.1 0 0 1 0 3L8.6 18.8 4 20z"/><path d="M13.5 7l3.5 3.5"/></svg>', T(A.roles.editor), cnt.editor, T(A.tEdD), 'Editor', '<div class="acc-tt">' + esc(T(A.tRe)) + '</div>' + names('editor')) +

@@ -244,9 +244,26 @@
   }
   window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred = e; paintAppsInstall(); });
   window.addEventListener('appinstalled', function(){ deferred = null; paintAppsInstall(); });
+  /* 2027-01-01: a browser that has not opened SPACEZ Chart for a while still holds its old pages (the old sign-in card without Google). Look up which version is the
+     newest; if an older one is kept here, forget its pages and let its service worker fetch the new one, so the door to the chart always opens on today's version. */
+  function freshChart(){
+    if(!window.caches || !navigator.serviceWorker.getRegistrations) return;
+    navigator.serviceWorker.getRegistrations().then(function(rs){
+      var r = rs.filter(function(x){ return /\/chart\/$/.test(x.scope); })[0]; if(!r) return;
+      return fetch('chart/sw.js', { cache:'no-store' }).then(function(x){ return x.ok ? x.text() : ''; }).then(function(t){
+        var v = (/VERSION = '([^']+)'/.exec(t) || [])[1]; if(!v) return;
+        return caches.keys().then(function(ks){
+          var old = ks.filter(function(k){ return /^(spacez|spz)-chart-\d/.test(k) && k !== 'spacez-chart-' + v; }); if(!old.length) return;
+          r.update().catch(function(){});
+          return Promise.all(old.map(function(k){ return caches.open(k).then(function(c){ return c.keys().then(function(q){ return Promise.all(q.filter(function(u){ return /\/chart\/(index\.html|gate\.js|styles\.css|app\.bin)?(\?.*)?$/.test(u.url); }).map(function(u){ return c.delete(u); })); }); }); }));
+        });
+      });
+    }).catch(function(){ /* the chart updates itself as before */ });
+  }
   if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     window.addEventListener('load', function(){
       setTimeout(function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }, 2500);
+      setTimeout(freshChart, 600);
     });
   }
   function platform(){

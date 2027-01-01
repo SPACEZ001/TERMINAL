@@ -318,7 +318,7 @@
        side (see line-qr-worker.js's computeCyclePhaseId/computeGoldVerdict);
        every report type requires the same shared admin key before it will
        render, same as the other admin tools. */
-    adminOnly: { en:'Admins only.', th:'เฉพาะแอดมินเท่านั้น' },
+    adminOnly: { en:'This menu is not open for your account. Ask the admin if you need to see it.', th:'เมนูนี้ยังไม่ได้เปิดให้บัญชีของคุณ ถ้าต้องการดู แจ้งแอดมินได้เลย' },
     keyLede: { en:'This report\'s market-cycle and gold-verdict calls are now computed on the server, not in the page you downloaded — enter the same admin key used on Connected Users / Announcements / the Classroom to generate reports.',
                th:'การตัดสินวัฏจักรตลาดและมุมมองทองคำของรายงานนี้ถูกคำนวณบนเซิร์ฟเวอร์แล้ว ไม่ได้คำนวณในหน้าเว็บที่ดาวน์โหลดมาอีกต่อไป — ใส่รหัสแอดมินเดียวกับที่ใช้ในหน้า Connected Users / ประกาศ / ห้องเรียน เพื่อสร้างรายงาน' },
     keyPh: { en:'Admin key', th:'รหัสแอดมิน' },
@@ -2027,6 +2027,7 @@
     });
   }
   function doPrint(){
+    var PG = window.__SPZ_PRINTGUARD; if(PG && PG.limited()){ PG.deny(); return; }   /* 2027-01-01: only the admin prints; others look */
     function reveal(){
       document.body.classList.add('spz-printing-report');
       keepHeadsWithCharts();
@@ -3200,7 +3201,7 @@
     // can render. She already unlocks this same key once per session for
     // the other admin tools, so in practice this rarely shows once she's
     // used any one of them.
-    if(typeof window.__SPZ_CAN === 'function' ? !window.__SPZ_CAN('print') : (window.__SPZ_TIER && window.__SPZ_TIER() !== 'full' && window.__SPZ_TIER() !== 'editor')){   /* 2026-12-02: per-account switch */
+    if(typeof window.__SPZ_CAN === 'function' ? !window.__SPZ_CAN('docs') : (window.__SPZ_TIER && window.__SPZ_TIER() !== 'full' && window.__SPZ_TIER() !== 'editor')){   /* 2026-12-02: per-account switch */
       host.innerHTML = '<div class="qrp-locked">' + esc(T(UI.adminOnly)) + '</div>';
       return;
     }
@@ -3398,6 +3399,7 @@
       }
       if(t.closest('[data-pr="printBtn"]')){ doPrint(); return; }
       if(t.closest('[data-pr="lineBtn"]')){
+        var PGL = window.__SPZ_PRINTGUARD; if(PGL && PGL.limited()){ PGL.deny(); return; }
         var lineBtnEl = t.closest('[data-pr="lineBtn"]');
         var sheetHost = sec.querySelector('[data-pr="sheet"]');
         var lineStatusEl = sec.querySelector('[data-pr="lineStatus"]');

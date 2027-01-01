@@ -979,6 +979,7 @@
     if(t.closest('[data-lt-reset]')){ fill(L()); save(); return 'form'; }
     if(t.closest('[data-lt-sigdraw]')){ sigPad(); return 'none'; }
     if(t.closest('[data-lt-sigclear]')){ SIGN.set(''); sigPreview(); return true; }
+    if(t.closest('[data-lt-pdf],[data-lt-png]')){ var PG = window.__SPZ_PRINTGUARD; if(PG && PG.limited()){ PG.deny(); return 'none'; } }   /* 2027-01-01: only the admin takes documents away */
     if(t.closest('[data-lt-pdf]')){ pdfSet(); return 'none'; }
     var p = t.closest('[data-lt-png]');
     if(p){ png(p.getAttribute('data-lt-png')); return 'none'; }
@@ -1109,7 +1110,7 @@
       I('Press <b>Sign in</b> at the bottom right of the screen.', 'กดปุ่ม <b>เข้าสู่ระบบ</b> ที่มุมขวาล่างของหน้าจอ'),
       I('Choose the <b>Reviewer</b> tab and type the username and password from the box below.', 'เลือกแท็บ <b>ผู้ประเมิน</b> แล้วกรอกชื่อผู้ใช้และรหัสผ่านจากกล่องข้อมูลเข้าระบบด้านล่าง'),
       I('Press the menu button (☰) in the top bar → <b>Executive suite</b> → the <b>Market Brain</b> card.', 'กดปุ่มเมนู (☰) บนแถบด้านบน → ส่วน <b>พื้นที่ผู้บริหาร</b> → การ์ด <b>สมองตลาด</b>'),
-      I('The tabs across the top of the Market Brain hold each part. The <b>Print / PDF</b> tab saves any part as a document.', 'แท็บด้านบนของสมองตลาดคือแต่ละส่วนของเนื้อหา แท็บ <b>พิมพ์ / PDF</b> บันทึกส่วนใดก็ได้เป็นเอกสาร')
+      I('The tabs across the top of the Market Brain hold each part.', 'แท็บด้านบนของสมองตลาดคือแต่ละส่วนของเนื้อหา')
     ];
     /* 2026-12-04 (d): reviewers see the reviewer version of the Market Brain (no licensed market data, no stock picks),
        so the parts listed here are the tabs that version has */

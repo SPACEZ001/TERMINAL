@@ -161,6 +161,16 @@
           '<span class="p99-ic">' + ico(c.ic) + '</span><span class="p99-cn"><b>' + esc(T(c.t)) + (c.nw ? '<i class="p99-new">' + esc(T(UI.nw)) + '</i>' : '') + '</b><em>' + esc(T(c.d)) + '</em></span>' + (c.go ? '<span class="p99-go">↗</span>' : '') + '</button>'; }).join('') +
       '</div></div>';
   }
+  /* 2027-01-01: somebody who may only look: a note, a mark on the preview, no print / PDF / picture / LINE buttons */
+  function viewOnly(){
+    var sec = document.getElementById('printreport'); if(!sec) return;
+    var G = window.__SPZ_PRINTGUARD, on = !!(G && G.limited());
+    sec.classList.toggle('p99-view', on);
+    if(!on) return;
+    /* the heading of the page, in the words of somebody who only looks (part-49 writes its own at every repaint) */
+    [['eb', I('View only', 'ดูได้อย่างเดียว')], ['h', I('Reports and documents', 'รายงานและเอกสาร')], ['lede', I('Look at the reports and documents of SPACEZ TERMINAL. Printing and saving files is for the admin.', 'ดูตัวอย่างรายงานและเอกสารของ SPACEZ TERMINAL ได้ทุกแบบ การพิมพ์และบันทึกไฟล์ทำได้เฉพาะแอดมิน')]].forEach(function(x){ var q = sec.querySelector('[data-pr="' + x[0] + '"]'), t = T(x[1]); if(q && q.textContent !== t) q.textContent = t; });
+  }
+  document.addEventListener('spz:prpaint', viewOnly); document.addEventListener('spz:tier', function(){ setTimeout(viewOnly, 50); }); setInterval(viewOnly, 1500);
   function paintBar(){ if(bar){ var sx = (bar.querySelector('.p99-bk') || {}).scrollLeft || 0; bar.innerHTML = barHTML(); var bk = bar.querySelector('.p99-bk'); if(bk) bk.scrollLeft = sx; } }
   function mountBar(){
     var sec = document.getElementById('printreport'), lay = sec && sec.querySelector('.pr-layout');
