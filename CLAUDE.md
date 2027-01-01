@@ -1431,3 +1431,10 @@ remote URL through `sed 's/gh[po]_[A-Za-z0-9_]*/***/g; s/github_pat_[A-Za-z0-9_]
 - **Worker** (Mac copy only, backup `line-qr-worker.before-2027-01-01.js`; must be pasted into Cloudflare): `/api/acc/redeem` takes `dev`; errors `set_used`, `one_person`, `dev_busy`, `running`; `back: true` in accounts/update; a rank set by hand no longer keeps the code's end date; the admin's private note is not sent to the
   account's owner any more. With the older Worker codes work as before, without "one person, one time".
 - Tests: private folder `new-look-src/tests` i22 (codes), i24 (letter, post, signature), i25 (one page for every rank, full storage), i26 (code typed in the chart); Worker `t7.mjs`.
+
+## Added 2027-01-01 (f) — printing is for the team only; one set of packages for both sites is a DESIGN, not built yet
+
+- **Print Report belongs to the team** (owner's order 12:46): the admin prints, Editor / reviewer get drafts as before, **no member rank prints, Singularity included**. Before, the plan "pro" (which Ultra / Elite / Singularity map to) had `print` on. Site: part-46 `canPerm('print')` = false for
+  every member, part-74 `PLANS` without `print`. Worker (Mac copy, 287,838 bytes): `ACC_PLANS` without `print`, `accPerms` always off for members. The site blocks it even with the older Worker.
+- **Packages:** the owner wants ONE set of plans for TERMINAL + Chart in the chart's card style, each card saying what it opens on which site, and a visible "อัปเกรด" button under "เมนูทั้งหมด". She asked to see a design first; it is the artifact "SPACEZ แพ็กเกจรวมสองเว็บ" in her account.
+  **Do not build it into the site until she says yes.** Singularity = every member page on both sites, but nothing that belongs to the admin. The chart's own packages page stays as it is.
