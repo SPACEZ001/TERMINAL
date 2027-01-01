@@ -791,8 +791,9 @@
   /* ---------- signature: kept in this browser only (localStorage spz.sign.v1), shared with part-95 ---------- */
   var SG_LS = 'spz.sign.v1';
   var SIGN = {
-    get:function(){ try { var v = localStorage.getItem(SG_LS); return v && /^data:image\//.test(v) ? v : ''; } catch(e){ return ''; } },
-    set:function(v){ try { if(v) localStorage.setItem(SG_LS, v); else localStorage.removeItem(SG_LS); } catch(e){} }
+    mem:'', /* 2027-01-01: when the browser's storage is full the signature still works until the page closes (the admin's copy on the server brings it back) */
+    get:function(){ if(SIGN.mem) return SIGN.mem; try { var v = localStorage.getItem(SG_LS); return v && /^data:image\//.test(v) ? v : ''; } catch(e){ return ''; } },
+    set:function(v){ SIGN.mem = v || ''; try { if(v) localStorage.setItem(SG_LS, v); else localStorage.removeItem(SG_LS); } catch(e){ try { localStorage.removeItem(SG_LS); } catch(x){} } }
   };
   window.__SPZ_SIGN = SIGN;
   /* crop to the ink and make paper-white pixels transparent (for a photo of a signature on paper) */
