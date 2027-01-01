@@ -24,14 +24,11 @@
     eyebrow:{en:'Membership',th:'สมัครสมาชิก'},
     demo:{en:'DEMO · Under development — sign-ups are not open yet',th:'เดโม · อยู่ระหว่างพัฒนา — ยังไม่เปิดรับสมัครจริง'},
     demoSub:{en:'Every price, perk and payment step on this page is a sample and may change before launch. The Free tier works in full today.',th:'ราคา สิทธิ์ และขั้นตอนชำระเงินทั้งหมดในหน้านี้ยังเป็นตัวอย่าง อาจเปลี่ยนก่อนเปิดใช้จริง ตอนนี้ใช้แพ็กฟรีได้เต็มที่'},
-    h:{en:'Choose the plan that fits how you use this terminal',th:'เลือกแพ็กเกจที่ใช่กับวิธีที่คุณใช้เว็บนี้'},
-    lede:{en:'Everything below already exists on the site — this page previews what each tier will unlock. Paid tiers are not open for sign-ups yet, so explore the Free tier while the rest is being finished.',
-          th:'ทุกอย่างด้านล่างมีอยู่จริงในเว็บนี้แล้ว หน้านี้แค่พรีวิวว่าแต่ละแพ็กจะปลดล็อกอะไรบ้าง แพ็กเสียเงินยังไม่เปิดรับสมัครจริง ลองใช้แพ็กฟรีไปก่อนระหว่างที่กำลังพัฒนาส่วนที่เหลือ'},
+    h:{en:'One plan for both sites',th:'แพ็กเดียว ใช้ได้ทั้งสองเว็บ'},
+    lede:{en:'One account and one rank open SPACEZ TERMINAL and SPACEZ Chart. Paid plans are not open for payment yet.',th:'บัญชีเดียว ยศเดียว เปิดได้ทั้ง SPACEZ TERMINAL และ SPACEZ Chart ตอนนี้ยังไม่เปิดรับชำระเงิน'},
     cmpH:{en:'Every tier, side by side',th:'เทียบทุกแพ็กในตารางเดียว'},
-    cmpL:{en:'The exact same lock the rest of the site uses — nothing here is a separate system.',
-          th:'ใช้ระบบล็อกเดียวกับที่เว็บใช้อยู่จริง ไม่ใช่ระบบแยกต่างหาก'},
-    foot:{en:'This page is a preview and prices may change before paid tiers open. The Ultra check-in is a personal read of the market from the site’s own analyst — education and opinion, never investment advice.',
-          th:'หน้านี้เป็นเวอร์ชันพรีวิว และราคาอาจเปลี่ยนแปลงก่อนเปิดรับสมัครแพ็กเสียเงินจริง ส่วนการเช็คอินของแพ็ก Ultra คือมุมมองส่วนตัวของนักวิเคราะห์เว็บนี้ เพื่อการศึกษาและความเห็นส่วนตัวเท่านั้น ไม่ใช่คำแนะนำการลงทุน'},
+    cmpL:{en:'Courses include the Ultra plan for as long as they run.',th:'คอร์สเรียนแถมแพ็ก Ultra ตลอดช่วงเรียน'},
+    foot:{en:'Prices and items may change before sales open. For learning, not investment advice.',th:'ราคาและรายการอาจเปลี่ยนก่อนเปิดขายจริง เนื้อหาเพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน'},
     testing:{en:'Coming soon — in testing',th:'เร็วๆ นี้ — อยู่ในช่วงทดสอบ'},
     testingNote:{en:'Not open for sign-ups yet. Try the Free tier in the meantime.',th:'ยังไม่เปิดรับสมัครจริง ลองใช้แพ็กฟรีไปพลางๆ ก่อนได้เลย'},
     exploreFree:{en:'Explore for free',th:'สำรวจแบบฟรี'},
@@ -42,55 +39,59 @@
   };
 
   var STATS = [
-    { n:19, s:{en:'live markets tracked on the Flow Map',th:'ตลาด/สกุลเงินที่ติดตามสดในแผนที่กระแสเงินทุน'} },
-    { n:11, s:{en:'early-warning gauges on the Turning-Point Radar',th:'ตัวชี้วัดเตือนล่วงหน้าในเรดาร์เปลี่ยนทิศ'} },
-    { n:16, s:{en:'advanced tool pages across Member + Pass',th:'หน้าเครื่องมือขั้นสูงรวมเมมเบอร์และพาส'} }
+    { n:2, s:{en:'sites with one plan, one account',th:'เว็บ ใช้แพ็กเดียว บัญชีเดียว'} },
+    { n:87, s:{en:'lessons in the Stock Classroom, free',th:'บทเรียนในห้องเรียนหุ้น เรียนฟรี'} },
+    { n:11, s:{en:'units in the Elliott Wave Classroom',th:'หน่วยในห้องเรียน Elliott Wave'} }
   ];
 
+  /* 2027-01-01 (owner's order): ONE set of plans for SPACEZ TERMINAL and SPACEZ Chart, at the chart's prices. The old TERMINAL prices (Member, Pass, Ultra) are gone, the courses stay.
+     The new look draws its own page from assets/nl/app.js (PLK / PLCD there): change both together. */
   var TIERS = [
     { id:'free', theme:'plain', icon:ICON_FREE,
-      name:{en:'Free',th:'ฟรี'}, price:0,
-      tag:{en:'Start reading the market today — no card, no code.',
-           th:'เริ่มอ่านตลาดได้เลยวันนี้ ไม่ต้องใช้บัตร ไม่ต้องมีรหัส'},
+      name:{en:'Free',th:'Free'}, price:0,
+      tag:{en:'To begin with. No card needed.',th:'เริ่มต้นใช้งาน ไม่ต้องใช้บัตร'},
       perks:[
-        {en:'Full learning library — guided tour, glossary, signal types',th:'คลังบทเรียนครบ — ทัวร์แนะนำ คำศัพท์ ประเภทสัญญาณ'},
-        {en:'Today + Outlook, updated live',th:'วันนี้ตลาดเป็นไง + แนวโน้ม อัปเดตสด'},
-        {en:'Capital Flow map — where the money is moving',th:'แผนที่กระแสเงินทุน — เงินกำลังไหลไปทางไหน'},
-        {en:'Inflation & Currency Desk',th:'โต๊ะเงินเฟ้อและค่าเงิน'}
+        {en:'SPACEZ Chart: gold and crypto charts, basic drawing tools, wave assistant 3 times a day',th:'SPACEZ Chart: กราฟทองคำและคริปโต เครื่องมือวาดพื้นฐาน ผู้ช่วยคลื่นวันละ 3 ครั้ง'},
+        {en:'SPACEZ TERMINAL: markets, stocks, economy, calendar',th:'SPACEZ TERMINAL: ตลาด หุ้น เศรษฐกิจ ปฏิทินข่าว'},
+        {en:'SPACEZ TERMINAL: Stock Classroom, 87 lessons',th:'SPACEZ TERMINAL: ห้องเรียนหุ้น 87 บทเรียน'}
       ],
       ctaRoute:'guided'
     },
-    { id:'member', theme:'silver', icon:ICON_MEMBER, days:30,
-      name:{en:'Member',th:'เมมเบอร์'}, price:300,
-      tag:{en:'For traders who want single-stock tools and the early-warning radar.',
-           th:'สำหรับคนที่อยากได้เครื่องมือดูหุ้นรายตัวและเรดาร์เตือนล่วงหน้า'},
+    { id:'pro', theme:'cyan', icon:ICON_MEMBER,
+      name:{en:'Pro',th:'Pro'}, price:299, year:2990,
+      tag:{en:'Getting serious, easy price.',th:'เริ่มจริงจัง ราคาเข้าถึงง่าย'},
       perks:[
-        {en:'Everything in Free',th:'ทุกอย่างในแพ็กฟรี'},
-        {en:'Stock pages, Watchlist, Bubble map, Chart Lab',th:'หน้าหุ้นรายตัว, Watchlist, Bubble map, Chart Lab'},
-        {en:'Stock directory across every market',th:'สารบัญหุ้นครบทุกตลาด'},
-        {en:'Turning-Point Radar — 11 early-warning gauges',th:'เรดาร์เปลี่ยนทิศ — 11 ตัวชี้วัดเตือนล่วงหน้า'}
+        {en:'Everything in Free',th:'ทุกอย่างใน Free'},
+        {en:'SPACEZ Chart: wave assistant 10 times a day, 12 more techniques, 4 charts a screen',th:'SPACEZ Chart: ผู้ช่วยคลื่นวันละ 10 ครั้ง เทคนิคเพิ่ม 12 แบบ 4 กราฟต่อจอ'},
+        {en:'SPACEZ TERMINAL: Elliott Wave Classroom, all 11 units',th:'SPACEZ TERMINAL: ห้องเรียน Elliott Wave ครบ 11 หน่วย'}
       ]
     },
-    { id:'pass', theme:'bronze', icon:ICON_ULTRA, days:30,
-      name:{en:'Pass',th:'พาส'}, price:699,
-      tag:{en:'The full workbench — every scanner, map and lab on the terminal.',
-           th:'ครบทุกเครื่องมือขั้นสูง — สแกนเนอร์ แผนที่ และห้องทดลองทุกตัว'},
+    { id:'ultra', theme:'bronze', icon:ICON_ULTRA,
+      name:{en:'Ultra',th:'Ultra'}, price:990, year:9900,
+      tag:{en:'The full Elliott Wave set.',th:'ชุด Elliott Wave เต็มรูปแบบ'},
       perks:[
-        {en:'Everything in Member',th:'ทุกอย่างในแพ็กเมมเบอร์'},
-        {en:'Global Money Map — live cross-border flow arcs',th:'แผนที่เงินทุนโลกแบบสด — เส้นกระแสเงินข้ามประเทศ'},
-        {en:'Pro Scanner, Proof Lab, Anomaly, Correlation, Rule Lab',th:'Pro Scanner, Proof Lab, จุดผิดปกติ, สหสัมพันธ์, Rule Lab'},
-        {en:'Daily Brief, Scenario planner, advanced Inflation Desk',th:'สรุปรายวัน, ฉากทัศน์, โต๊ะเงินเฟ้อขั้นสูง'}
+        {en:'Everything in Pro',th:'ทุกอย่างใน Pro'},
+        {en:'SPACEZ Chart: wave assistant without a limit, targets and where it is wrong, 6 charts a screen',th:'SPACEZ Chart: ผู้ช่วยคลื่นไม่จำกัดครั้ง บอกเป้าหมายและจุดผิดทาง 6 กราฟต่อจอ'},
+        {en:'SPACEZ TERMINAL: automatic wave count on stocks',th:'SPACEZ TERMINAL: นับคลื่นอัตโนมัติบนหุ้น'}
       ]
     },
-    { id:'ultra', theme:'red', icon:ICON_OBSIDIAN, days:30,
-      name:{en:'Ultra',th:'อัลตร้า'}, price:899,
-      tag:{en:'Everything in Pass, plus my own daily read of the market.',
-           th:'ทุกอย่างในพาส บวกมุมมองวิเคราะห์ส่วนตัวของผมทุกวัน'},
+    { id:'elite', theme:'purple', icon:ICON_OBSIDIAN,
+      name:{en:'Elite',th:'Elite'}, price:1990, year:19900,
+      tag:{en:'For professional analysts.',th:'สำหรับนักวิเคราะห์มืออาชีพ'},
       perks:[
-        {en:'Everything in Pass — the entire terminal',th:'ทุกอย่างในพาส — ทั้งเว็บครบ'},
-        {en:'My personal daily market check-in (gold, crypto, index)',th:'เช็คอินวิเคราะห์ส่วนตัวจากผมทุกวัน (ทอง คริปโต ดัชนี)'},
-        {en:'First look at new tools before anyone else',th:'ได้ลองเครื่องมือใหม่ก่อนใคร'},
-        {en:'Priority DM about your own positions',th:'ทักถามเรื่องพอร์ตของคุณโดยตรง ได้คิวก่อน'}
+        {en:'Everything in Ultra',th:'ทุกอย่างใน Ultra'},
+        {en:'SPACEZ Chart: 10 charts a screen, any number of alerts',th:'SPACEZ Chart: 10 กราฟต่อจอ แจ้งเตือนไม่จำกัด'},
+        {en:'One-to-one help',th:'ช่วยเหลือแบบตัวต่อตัว'}
+      ]
+    },
+    { id:'hole', theme:'black', icon:ICON_OBSIDIAN, top:true,
+      name:{en:'Singularity',th:'Singularity'}, price:5990, year:59900,
+      tag:{en:'Everything a member can have, on both sites.',th:'ใช้ได้ทุกอย่างของสมาชิก ทั้งสองเว็บ'},
+      perks:[
+        {en:'Everything in Elite',th:'ทุกอย่างใน Elite'},
+        {en:'SPACEZ Chart: a living black hole behind the chart, the Singularity card',th:'SPACEZ Chart: หลุมดำมีชีวิตหลังกราฟ การ์ดยศ Singularity'},
+        {en:'SPACEZ TERMINAL: every member page',th:'SPACEZ TERMINAL: เปิดได้ทุกหน้าของสมาชิก'},
+        {en:'Answers before every other plan',th:'ตอบคำถามก่อนทุกแพ็ก'}
       ]
     },
     { id:'cryptolab', theme:'gold', icon:ICON_CRYPTO, oneTime:true, days:90,
@@ -98,29 +99,29 @@
       tag:{en:'A focused course on crypto — fundamentals plus how to actually use it safely, with full terminal access while you learn.',
            th:'คอร์สคริปโตแบบเจาะลึก ทั้งพื้นฐานและวิธีใช้งานจริงอย่างปลอดภัย พร้อมใช้เว็บได้เต็มรูปแบบตลอดคอร์ส'},
       perks:[
-        {en:'Everything in Ultra — included through the course',th:'ทุกอย่างในอัลตร้า — ใช้ได้ตลอดคอร์ส'},
+        {en:'The Ultra plan for both sites — included through the course',th:'แถมแพ็ก Ultra ทั้งสองเว็บ ตลอดคอร์ส'},
         {en:'Crypto fundamentals: blockchain, wallets, exchanges, security',th:'พื้นฐานคริปโต: บล็อกเชน กระเป๋าเงิน เอ็กซ์เชนจ์ ความปลอดภัย'},
         {en:'Hands-on: buying, sending & receiving coins step by step',th:'ลงมือจริง: ซื้อ โอน และรับเหรียญทีละขั้นตอน'},
         {en:'One-time payment — not a monthly subscription',th:'จ่ายครั้งเดียว ไม่ใช่ค่าสมาชิกรายเดือน'}
       ]
     },
-    { id:'stocklab', theme:'purple', icon:ICON_STOCKS, oneTime:true, days:90,
+    { id:'stocklab', theme:'emerald', icon:ICON_STOCKS, oneTime:true, days:90,
       name:{en:'Stock Lab',th:'Stock Lab'}, price:20000,
       tag:{en:'Learn to read financial statements and analyze stocks using the exact tools on this terminal, with full site access while you learn.',
            th:'เรียนอ่านงบการเงินและวิเคราะห์หุ้น โดยใช้เครื่องมือชุดเดียวกับที่มีอยู่ในเว็บนี้จริง พร้อมใช้เว็บได้เต็มรูปแบบตลอดคอร์ส'},
       perks:[
-        {en:'Everything in Ultra — included through the course',th:'ทุกอย่างในอัลตร้า — ใช้ได้ตลอดคอร์ส'},
+        {en:'The Ultra plan for both sites — included through the course',th:'แถมแพ็ก Ultra ทั้งสองเว็บ ตลอดคอร์ส'},
         {en:'How to read financial statements & key ratios',th:'วิธีอ่านงบการเงินและอัตราส่วนสำคัญ'},
         {en:'Applying it directly inside this terminal\'s own tools',th:'ลงมือใช้เครื่องมือในเว็บนี้จริงประกอบการวิเคราะห์'},
         {en:'One-time payment — not a monthly subscription',th:'จ่ายครั้งเดียว ไม่ใช่ค่าสมาชิกรายเดือน'}
       ]
     },
-    { id:'academy', theme:'black', top:true, icon:ICON_ACADEMY, oneTime:true, days:120,
-      name:{en:'Wave Academy',th:'เวฟ อคาเดมี'}, price:34999,
+    { id:'academy', theme:'red', icon:ICON_ACADEMY, oneTime:true, days:120,
+      name:{en:'Wave Academy',th:'Wave Academy'}, price:34999,
       tag:{en:'A 12-week live Elliott Wave course, zero to advanced — plus everything else on the terminal.',
            th:'คอร์สเรียน Elliott Wave สด 12 สัปดาห์ ตั้งแต่ศูนย์ถึงขั้นสูง พร้อมทุกอย่างในเว็บ'},
       perks:[
-        {en:'Everything in Ultra — the entire terminal',th:'ทุกอย่างในอัลตร้า — ทั้งเว็บครบ'},
+        {en:'The Ultra plan for both sites',th:'แถมแพ็ก Ultra ทั้งสองเว็บ'},
         {en:'Live course every Saturday for 12 weeks, beginner to advanced',th:'เรียนสดทุกวันเสาร์ 12 สัปดาห์ ตั้งแต่มือใหม่ถึงขั้นสูง'},
         {en:'Full terminal access included through the course, plus a bonus month after',th:'ใช้เว็บได้ฟรีเต็มรูปแบบตลอดคอร์ส แถมอีก 1 เดือนหลังจบ'},
         {en:'One-time payment — not a monthly subscription',th:'จ่ายครั้งเดียว ไม่ใช่ค่าสมาชิกรายเดือน'}
@@ -128,28 +129,24 @@
     }
   ];
 
-  /* Exposed read-only so the Connected Users admin page can offer "pick a
-     package" (name + price + days + short description) instead of the
-     admin having to remember what each tier means and how many days it
-     should grant -- single source of truth, same list the public pricing
-     page above renders from. The `days` field only exists for this reuse;
-     it isn't shown on the public cards. */
-  window.__SPZ_MEMBERSHIP_TIERS = TIERS;
+  /* The older Connected Users page (part-50, LINE links) offers these as ready-made "rights + days". They are names of rights there, not plans on sale, so no price. */
+  window.__SPZ_MEMBERSHIP_TIERS = [
+    { id:'member', name:{en:'Member',th:'เมมเบอร์'}, days:30, tag:{en:'Member pages',th:'หน้าของสมาชิก'} },
+    { id:'pass', name:{en:'Pass',th:'พาส'}, days:30, tag:{en:'Member pages and the advanced tools',th:'หน้าของสมาชิกและเครื่องมือขั้นสูง'} },
+    { id:'ultra', name:{en:'Ultra',th:'อัลตร้า'}, days:30, tag:{en:'Every member page',th:'ทุกหน้าของสมาชิก'} }
+  ].concat(TIERS.filter(function(t){ return t.oneTime; }));
 
   var ROWS = [
-    { f:{en:'Learning library, guided tour, glossary',th:'คลังบทเรียน, ทัวร์แนะนำ, คำศัพท์'}, v:[1,1,1,1,1,1,1] },
-    { f:{en:'Today + Outlook',th:'วันนี้ตลาดเป็นไง + แนวโน้ม'}, v:[1,1,1,1,1,1,1] },
-    { f:{en:'Capital Flow map',th:'แผนที่กระแสเงินทุน'}, v:[1,1,1,1,1,1,1] },
-    { f:{en:'Inflation & Currency Desk',th:'โต๊ะเงินเฟ้อและค่าเงิน'}, v:[1,1,1,1,1,1,1] },
-    { f:{en:'Stock pages, Watchlist, Bubble map, Chart Lab, Directory',th:'หน้าหุ้น, Watchlist, Bubble map, Chart Lab, สารบัญหุ้น'}, v:[0,1,1,1,1,1,1] },
-    { f:{en:'Turning-Point Radar (11 gauges)',th:'เรดาร์เปลี่ยนทิศ (11 ตัวชี้วัด)'}, v:[0,1,1,1,1,1,1] },
-    { f:{en:'Global Money Map — live flow arcs',th:'แผนที่เงินทุนโลกแบบสด'}, v:[0,0,1,1,1,1,1] },
-    { f:{en:'Pro Scanner, Proof Lab, Anomaly, Correlation, Rule Lab, Daily Brief, Scenarios, Advanced Inflation Desk',
-         th:'Pro Scanner, Proof Lab, จุดผิดปกติ, สหสัมพันธ์, Rule Lab, สรุปรายวัน, ฉากทัศน์, โต๊ะเงินเฟ้อขั้นสูง'}, v:[0,0,1,1,1,1,1] },
-    { f:{en:'My personal daily market check-in',th:'เช็คอินวิเคราะห์ส่วนตัวจากผมทุกวัน'}, v:[0,0,0,1,1,1,1] },
-    { f:{en:'Crypto Lab course — wallets, blockchain, hands-on trading',th:'คอร์ส Crypto Lab — กระเป๋าเงิน บล็อกเชน ลงมือเทรดจริง'}, v:[0,0,0,0,1,0,0] },
-    { f:{en:'Stock Lab course — reading financial statements & ratios',th:'คอร์ส Stock Lab — อ่านงบการเงินและอัตราส่วนสำคัญ'}, v:[0,0,0,0,0,1,0] },
-    { f:{en:'Live 12-week Elliott Wave course',th:'คอร์สเรียน Elliott Wave สด 12 สัปดาห์'}, v:[0,0,0,0,0,0,1] }
+    { f:{en:'Chart: wave assistant',th:'Chart: ผู้ช่วยคลื่น'}, v:[['3 ครั้ง/วัน','3 a day'],['10 ครั้ง/วัน','10 a day'],['ไม่จำกัด','no limit'],['ไม่จำกัด','no limit'],['ไม่จำกัด','no limit'],['ไม่จำกัด','no limit'],['ไม่จำกัด','no limit'],['ไม่จำกัด','no limit']] },
+    { f:{en:'Chart: targets and where it is wrong',th:'Chart: บอกเป้าหมายและจุดผิดทาง'}, v:[0,0,1,1,1,1,1,1] },
+    { f:{en:'Chart: other techniques (SMC, ICT, Wyckoff)',th:'Chart: เทคนิคอื่น เช่น SMC ICT Wyckoff'}, v:[0,1,1,1,1,1,1,1] },
+    { f:{en:'Chart: charts on one screen',th:'Chart: จำนวนกราฟต่อจอ'}, v:['1','4','6','10','10','6','6','6'] },
+    { f:{en:'Terminal: markets, stocks, economy, Stock Classroom',th:'Terminal: ตลาด หุ้น เศรษฐกิจ ห้องเรียนหุ้น'}, v:[1,1,1,1,1,1,1,1] },
+    { f:{en:'Terminal: Elliott Wave Classroom',th:'Terminal: ห้องเรียน Elliott Wave'}, v:[0,1,1,1,1,1,1,1] },
+    { f:{en:'Terminal: automatic wave count on stocks',th:'Terminal: นับคลื่นอัตโนมัติบนหุ้น'}, v:[0,0,1,1,1,1,1,1] },
+    { f:{en:'Crypto Lab course',th:'คอร์ส Crypto Lab'}, v:[0,0,0,0,0,1,0,0] },
+    { f:{en:'Stock Lab course',th:'คอร์ส Stock Lab'}, v:[0,0,0,0,0,0,1,0] },
+    { f:{en:'Live 12-week Elliott Wave course',th:'คอร์สเรียน Elliott Wave สด 12 สัปดาห์'}, v:[0,0,0,0,0,0,0,1] }
   ];
 
   var CONTACT = [
@@ -167,7 +164,7 @@
       return '<span class="mem-p-num">' + esc(tx(COPY.free)) + '</span>';
     }
     var per = tier.oneTime ? tx(COPY.oneTime) : tx(COPY.perMo);
-    return '<span class="mem-p-num">฿' + fmtPrice(tier.price) + '</span><span class="mem-p-per">' + esc(per) + '</span>';
+    return '<span class="mem-p-num">฿' + fmtPrice(tier.price) + '</span><span class="mem-p-per">' + esc(per) + '</span>' + (tier.year ? '<span class="mem-p-per" style="display:block;margin-top:4px">' + (L() === 'th' ? 'รายปี ฿' + fmtPrice(tier.year) + ' ฟรี 2 เดือน' : '฿' + fmtPrice(tier.year) + ' a year, 2 months free') + '</span>' : '');
   }
 
   function contactHTML(){
@@ -201,7 +198,7 @@
     }
 
     return '<div class="mem-card mem-' + tier.theme + (tier.top ? ' mem-top' : '') + ' reveal" data-tier="' + tier.id + '" style="transition-delay:' + (idx * 70) + 'ms"><span class="mem-spot" aria-hidden="true"></span>' +
-      (tier.id === 'pass' ? '<span class="mem-ribbon">' + esc(th ? 'คุ้มที่สุด' : 'Best value') + '</span>' : '') +
+      (tier.id === 'ultra' ? '<span class="mem-ribbon">' + esc(th ? 'คุ้มที่สุด' : 'Best value') + '</span>' : '') +
       (tier.theme === 'black' ? '<span class="mem-flagship">' + esc(th ? 'เด่นสุด' : 'Flagship') + '</span><span class="mem-grid"></span><span class="mem-stars"></span><span class="mem-wave"></span><span class="mem-sweep"></span><span class="mem-sweep2"></span>' :
        (tier.theme === 'gold' || tier.theme === 'red' || tier.theme === 'purple' || tier.theme === 'cyan' || tier.theme === 'emerald' || tier.theme === 'silver' || tier.theme === 'bronze') ? '<span class="mem-sweep"></span><span class="mem-sweep2"></span>' : '') +
       '<div class="mem-icon">' + tier.icon + '</div>' +
@@ -230,7 +227,7 @@
       for (var c = 0; c < row.v.length; c++){
         var colTheme = TIERS[c].theme;
         var cls = colTheme === 'plain' ? '' : ' class="mem-col-' + colTheme + '"';
-        body += '<td' + cls + '>' + (row.v[c] ? '<span class="mem-yes">✓</span>' : '<span class="mem-no">—</span>') + '</td>';
+        body += '<td' + cls + '>' + (Array.isArray(row.v[c]) ? esc(row.v[c][L() === 'th' ? 0 : 1]) : typeof row.v[c] === 'string' ? esc(row.v[c]) : row.v[c] ? '<span class="mem-yes">✓</span>' : '<span class="mem-no">—</span>') + '</td>';
       }
       body += '</tr>';
     }
@@ -288,7 +285,7 @@
     if (cardsHostA && cardsHostB){
       var cHtmlA = '', cHtmlB = '';
       for (var j = 0; j < TIERS.length; j++){
-        if (j < 4) cHtmlA += cardHTML(TIERS[j], j);
+        if (!TIERS[j].oneTime) cHtmlA += cardHTML(TIERS[j], j);
         else cHtmlB += cardHTML(TIERS[j], j);
       }
       cardsHostA.innerHTML = cHtmlA;
@@ -336,9 +333,9 @@
 
     window.__spzAddRoute({
       id:'membership', after:'home',
-      t:{en:'Membership — Plans & Perks',th:'สมัครสมาชิก — แพ็กเกจและสิทธิพิเศษ'},
-      d:{en:'Compare what Free, Member, Pass, Ultra, Crypto Lab, Stock Lab and Wave Academy unlock, and how to join.',
-         th:'เปรียบเทียบสิทธิ์ของฟรี เมมเบอร์ พาส อัลตร้า Crypto Lab, Stock Lab และ Wave Academy พร้อมวิธีสมัคร'}
+      t:{en:'Plans — for both sites',th:'แพ็กเกจ — ใช้ได้ทั้งสองเว็บ'},
+      d:{en:'What Free, Pro, Ultra, Elite, Singularity and the courses open on SPACEZ TERMINAL and SPACEZ Chart.',
+         th:'Free Pro Ultra Elite Singularity และคอร์สเรียน เปิดอะไรให้บ้างบน SPACEZ TERMINAL และ SPACEZ Chart'}
     });
 
     sec.__render = paint;

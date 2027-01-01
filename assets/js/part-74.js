@@ -208,12 +208,13 @@
     plan:{ en:'Plan · opens its pages by itself', th:'แผนสมาชิก · เลือกแล้วเปิดสิทธิ์ให้เอง' },
     planHint:{ en:'Pick a plan and its switches below are set for you. You can still flip any single switch afterwards.', th:'เลือกแผนแล้วสิทธิ์ด้านล่างจะตั้งให้อัตโนมัติ · ยังกดเปิด/ปิดทีละอันเพิ่มเองได้' },
     plans:{
-      member:{ en:'Member', th:'สมาชิกทั่วไป' }, student:{ en:'Class student', th:'นักเรียนในคลาส' }, elliott:{ en:'Elliott Wave member', th:'สมาชิก Elliott Wave' },
+      member:{ en:'Member', th:'สมาชิกทั่วไป' }, student:{ en:'Class student', th:'นักเรียนในคลาส' }, wave:{ en:'Elliott classroom', th:'ห้องเรียน Elliott Wave' }, elliott:{ en:'Elliott Wave member', th:'สมาชิก Elliott Wave' },
       pro:{ en:'Pro', th:'Pro' }, ultra:{ en:'Ultra', th:'Ultra' }, academy:{ en:'Academy', th:'Academy' }
     },
     planD:{
       member:{ en:'Member pages only', th:'หน้าสมาชิกเท่านั้น' },
       student:{ en:'Elliott classroom + classroom exam', th:'ห้องเรียนคลื่นเอลเลียต + ข้อสอบห้องเรียน' },
+      wave:{ en:'The Elliott classroom (rank Pro)', th:'ห้องเรียนคลื่นเอลเลียต (ยศ Pro)' },
       elliott:{ en:'Elliott classroom + auto wave count', th:'ห้องเรียนคลื่นเอลเลียต + นับคลื่นอัตโนมัติ' },
       pro:{ en:'Elliott + auto count ', th:'เอลเลียต + นับคลื่น' },
       ultra:{ en:'Every member page (Market Brain is never for members)', th:'ครบทุกหน้าของสมาชิก (ไม่รวม Market Brain)' },
@@ -246,9 +247,9 @@
   function roleKey(r){ return r === 'student' ? 'member' : (ROLES.indexOf(r) === -1 ? 'member' : r); }
   var PKEYS = ['brain', 'exams', 'elliott', 'autowave', 'docs', 'classexam'];   /* 2027-01-01: docs = may look at the Print Report menu; printing itself = admin only */
   /* 2026-12-03: member plans — the same table as ACC_PLANS in the Worker */
-  var PLANS = { member:[], student:['elliott', 'classexam'], elliott:['elliott', 'autowave'], pro:['elliott', 'autowave', 'exams'],
+  var PLANS = { member:[], student:['elliott', 'classexam'], wave:['elliott'], elliott:['elliott', 'autowave'], pro:['elliott', 'autowave', 'exams'],
     ultra:['exams', 'elliott', 'autowave', 'classexam'], academy:['elliott', 'autowave', 'exams', 'classexam'] };
-  var PLAN_KEYS = ['member', 'student', 'elliott', 'pro', 'ultra', 'academy'];
+  var PLAN_KEYS = ['member', 'student', 'wave', 'elliott', 'pro', 'ultra', 'academy'];
   function planOf(a){ var p = a && a.plan; if(p && PLANS[p]) return p; return a && a.role === 'student' ? 'student' : 'member'; }
   function pdef(r, plan){   /* staff: all on (but the classroom exam) · member: what the plan opens */
     var staff = roleKey(r) !== 'member', on = PLANS[plan] || PLANS.member, d = {};
@@ -263,7 +264,7 @@
   }
   function planTag(a){ return roleKey(a && a.role) === 'member' ? '<em class="acc-tag pl pl-' + planOf(a) + '">' + esc(T(A.plans[planOf(a)])) + '</em>' : ''; }
   /* 2026-12-31: ONE rank per account, for both sites (the same table as ACC_RANKS in the Worker). Plans and single switches stay, folded, for special cases. */
-  var RANKS = [['free', 'Free'], ['pro', 'Pro'], ['ultra', 'Ultra'], ['elite', 'Elite'], ['hole', 'Singularity'], ['reviewer', ''], ['editor', '']], RPLAN = { free:'member', pro:'elliott', ultra:'pro', elite:'pro', hole:'pro' };
+  var RANKS = [['free', 'Free'], ['pro', 'Pro'], ['ultra', 'Ultra'], ['elite', 'Elite'], ['hole', 'Singularity'], ['reviewer', ''], ['editor', '']], RPLAN = { free:'member', pro:'wave', ultra:'pro', elite:'pro', hole:'pro' };
   var RT = {
     h:{ en:'Rank · for SPACEZ TERMINAL and SPACEZ Chart', th:'ยศ · ใช้ทั้ง SPACEZ TERMINAL และ SPACEZ Chart' }, more:{ en:'Set things one by one', th:'ตั้งละเอียดทีละอย่าง' },
     tb:{ en:'What each rank may do', th:'ดูว่าแต่ละยศทำอะไรได้บ้าง' }, sure:{ en:'Make {u} "{r}" on both sites?', th:'เปลี่ยน {u} เป็นยศ "{r}" ทั้งสองเว็บ ใช่ไหมคะ' },
